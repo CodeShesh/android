@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">קוד שש</string>
-    <string name="preview_banner">גרסת תצוגה מקדימה עם נתוני דוגמה</string>
     <string name="common_cancel">ביטול</string>
     <string name="common_ok">אישור</string>
     <string name="common_close">סגירה</string>
@@ -22,10 +21,10 @@
     <string name="unlock_password_placeholder">סיסמת כספת</string>
     <string name="unlock_submit">פתחו</string>
     <string name="unlock_unlocking">פותחים...</string>
-    <string name="unlock_shortcut_button">פתיחה בטביעת אצבע או בזיהוי פנים</string>
-    <string name="unlock_shortcut_invalidated">הפתיחה המהירה כובתה כי טביעות האצבע או נעילת המסך במכשיר השתנו. פתחו עם הסיסמה והפעילו אותה שוב בהגדרות.</string>
+    <string name="unlock_shortcut_button">פתיחה בטביעת אצבע או בנעילת המסך</string>
+    <string name="unlock_shortcut_invalidated">לא הצלחנו להשתמש בפתיחה המהירה, ולכן היא כובתה. פתחו עם הסיסמה. אפשר להפעיל אותה שוב בהגדרות.</string>
     <string name="unlock_shortcut_prompt_title">פתיחה מהירה</string>
-    <string name="unlock_shortcut_prompt_text">בגרסת התצוגה המקדימה אין בדיקת טביעת אצבע. המשיכו כדי לפתוח את כספת הדוגמה.</string>
+    <string name="unlock_shortcut_prompt_text">השתמשו בטביעת אצבע או בנעילת המסך של הטלפון כדי לפתוח את הכספת.</string>
     <string name="codes_search">חיפוש...</string>
     <string name="codes_empty">אין קודים עדיין</string>
     <string name="codes_empty_desc">הוסיפו קוד אימות חדש כדי להתחיל</string>

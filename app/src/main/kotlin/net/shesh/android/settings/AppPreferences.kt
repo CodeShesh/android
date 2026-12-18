@@ -11,6 +11,8 @@ enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 
 enum class CrashConsent { UNASKED, SEND, DONT_SEND }
 
+const val DEFAULT_CLIPBOARD_CLEAR_SECONDS = 30
+
 class AppPreferences(private val prefs: SharedPreferences) {
 
     constructor(context: Context) : this(context.getSharedPreferences(FILE, Context.MODE_PRIVATE))
@@ -23,6 +25,9 @@ class AppPreferences(private val prefs: SharedPreferences) {
 
     private val _hiddenCollectionAccounts = MutableStateFlow(prefs.getStringSet(KEY_HIDE_COLLECTIONS, emptySet()).orEmpty())
     val hiddenCollectionAccounts: StateFlow<Set<String>> = _hiddenCollectionAccounts.asStateFlow()
+
+    private val _clipboardClearSeconds = MutableStateFlow(readClipboardClear())
+    val clipboardClearSeconds: StateFlow<Int?> = _clipboardClearSeconds.asStateFlow()
 
     var followAccountLanguage: Boolean
         get() = prefs.getBoolean(KEY_FOLLOW_ACCOUNT_LANGUAGE, true)
@@ -42,6 +47,11 @@ class AppPreferences(private val prefs: SharedPreferences) {
         _crashConsent.value = consent
     }
 
+    fun setClipboardClear(seconds: Int?) {
+        prefs.edit { putInt(KEY_CLIPBOARD_CLEAR, seconds ?: CLIPBOARD_CLEAR_NEVER) }
+        _clipboardClearSeconds.value = seconds
+    }
+
     fun setCollectionsHidden(account: String, hidden: Boolean) {
         val updated = if (hidden) _hiddenCollectionAccounts.value + account else _hiddenCollectionAccounts.value - account
         prefs.edit { putStringSet(KEY_HIDE_COLLECTIONS, updated) }
@@ -50,6 +60,9 @@ class AppPreferences(private val prefs: SharedPreferences) {
 
     private fun readTheme(): ThemeChoice =
         prefs.getString(KEY_THEME, null)?.let { runCatching { ThemeChoice.valueOf(it) }.getOrNull() } ?: ThemeChoice.SYSTEM
+
+    private fun readClipboardClear(): Int? =
+        prefs.getInt(KEY_CLIPBOARD_CLEAR, DEFAULT_CLIPBOARD_CLEAR_SECONDS).takeIf { it > 0 }
 
     private fun readConsent(): CrashConsent =
         prefs.getString(KEY_CRASH_CONSENT, null)?.let { runCatching { CrashConsent.valueOf(it) }.getOrNull() } ?: CrashConsent.UNASKED
@@ -61,5 +74,7 @@ class AppPreferences(private val prefs: SharedPreferences) {
         const val KEY_FOLLOW_ACCOUNT_LANGUAGE = "follow_account_language"
         const val KEY_LAST_APPLIED_LOCALE = "last_applied_locale"
         const val KEY_HIDE_COLLECTIONS = "hide_collections"
+        const val KEY_CLIPBOARD_CLEAR = "clipboard_clear_seconds"
+        const val CLIPBOARD_CLEAR_NEVER = 0
     }
 }

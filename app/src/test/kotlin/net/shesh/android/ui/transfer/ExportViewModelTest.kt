@@ -1,5 +1,6 @@
 package net.shesh.android.ui.transfer
 
+import kotlinx.coroutines.runBlocking
 import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
@@ -26,6 +27,38 @@ class ExportViewModelTest {
         onMasterPasswordChange(password)
         exportWithPassword()
         main.settle()
+    }
+
+    @Test
+    fun theFileIsHandedToTheSaveDialogOnceAndKeptUntilItReturns() {
+        val export = exportOver(unlockedFakeCore())
+        export.exportJson(MASTER_PASSWORD)
+        val file = export.startSaving()
+        assertTrue(file != null)
+        assertNull(export.state.value.file)
+        assertNull(export.startSaving())
+        assertEquals(file, export.takePending())
+        assertNull(export.takePending())
+    }
+
+    @Test
+    fun theWriteOutcomeIsShown() {
+        val export = exportOver(unlockedFakeCore())
+        export.onWritten(ExportOutcome.SAVED)
+        assertTrue(export.state.value.saved)
+        export.onWritten(ExportOutcome.FAILED_PARTIAL_LEFT)
+        assertEquals(ExportViewModel.PARTIAL_FILE_LEFT_ERROR, export.state.value.errorCode)
+    }
+
+    @Test
+    fun lockingForgetsAFileWaitingForTheSaveDialog() {
+        val core = unlockedFakeCore()
+        val export = exportOver(core)
+        export.exportJson(MASTER_PASSWORD)
+        export.startSaving()
+        runBlocking { core.lock() }
+        main.settle()
+        assertNull(export.takePending())
     }
 
     @Test

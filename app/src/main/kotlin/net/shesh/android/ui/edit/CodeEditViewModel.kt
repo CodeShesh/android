@@ -11,10 +11,13 @@ import net.shesh.android.core.CodeDraft
 import net.shesh.android.core.CoreException
 import net.shesh.android.core.Folder
 import net.shesh.android.core.OtpAlgorithm
+import net.shesh.android.core.OtpLink
+import net.shesh.android.core.Reauth
 import net.shesh.android.core.OtpAuth
 import net.shesh.android.core.Phone
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
+import net.shesh.android.ui.app.Authenticate
 import net.shesh.android.ui.app.launchCore
 
 enum class FieldError { LABEL_REQUIRED, SECRET_REQUIRED, DIGITS_INVALID, PERIOD_INVALID }
@@ -124,8 +127,11 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
         }
     }
 
-    fun fillFromLink(link: String) = launchCore(::setBusy, ::setError) {
-        val parsed = core.parseOtpLink(link)
+    fun fillFromLink(link: String) = launchCore(::setBusy, ::setError) { fill(core.parseOtpLink(link)) }
+
+    fun fillFromScan(link: OtpLink) = fill(link)
+
+    private fun fill(parsed: OtpLink) {
         _state.update {
             it.copy(
                 label = parsed.label,
@@ -167,8 +173,8 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
     }
     fun onReauthPasswordChange(value: String) = _state.update { it.copy(reauth = it.reauth.copy(password = value, errorCode = null)) }
     fun cancelReauth() = _state.update { it.copy(reauth = ReauthUiState()) }
-    fun reauthWithPassword() = reveal { core.verifyMasterPassword(_state.value.reauth.password) }
-    fun reauthWithShortcut() = reveal { }
+    fun reauthWithPassword() = reveal { Reauth.Password(_state.value.reauth.password) }
+    fun reauthWithShortcut(authenticate: Authenticate) = reveal { Reauth.Shortcut(authenticate(core.shortcutCipher()) ?: return@reveal null) }
     fun hideSecret() = _state.update { it.copy(revealedSecret = null) }
 
     fun syncThenLoadPhones() = launchCore(::setBusy, ::setError) {
@@ -181,16 +187,22 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
 
     fun clearError() = _state.update { it.copy(errorCode = null) }
 
-    private fun reveal(check: suspend () -> Unit) {
+    private fun reveal(reauth: suspend () -> Reauth?) {
         val id = _state.value.codeId ?: return
         viewModelScope.launch {
             _state.update { it.copy(reauth = it.reauth.copy(busy = true)) }
             try {
-                check()
-                val secret = core.revealSecret(id)
+                val proof = reauth()
+                if (proof == null) {
+                    _state.update { it.copy(reauth = it.reauth.copy(busy = false)) }
+                    return@launch
+                }
+                val secret = core.revealSecret(id, proof)
                 _state.update { it.copy(reauth = ReauthUiState(), revealedSecret = secret) }
             } catch (e: CoreException) {
-                _state.update { it.copy(reauth = it.reauth.copy(busy = false, errorCode = e.code)) }
+                _state.update {
+                    it.copy(reauth = it.reauth.copy(busy = false, errorCode = e.code, shortcutAvailable = core.shortcut.value == ShortcutState.ON))
+                }
             }
         }
     }

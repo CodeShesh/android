@@ -1,5 +1,6 @@
 package net.shesh.android.core
 
+import javax.crypto.Cipher
 import kotlinx.coroutines.flow.StateFlow
 
 interface SheshCore {
@@ -14,18 +15,20 @@ interface SheshCore {
 
     suspend fun createVault(masterPassword: String)
     suspend fun unlock(masterPassword: String)
-    suspend fun unlockWithShortcut()
+    suspend fun shortcutCipher(): Cipher
+    suspend fun unlockWithShortcut(cipher: Cipher)
     suspend fun lock()
     suspend fun changeMasterPassword(current: String, new: String)
-    suspend fun verifyMasterPassword(password: String)
     suspend fun setShortcutEnabled(enabled: Boolean)
+    suspend fun isCurrent(generation: Long): Boolean
 
-    fun codeValues(now: Long): Map<String, CodeValue>
+    suspend fun codeValues(): Map<String, CodeValue>
     suspend fun addCode(draft: CodeDraft): Code
     suspend fun updateCode(id: String, draft: CodeDraft)
     suspend fun deleteCode(id: String)
-    suspend fun revealSecret(id: String): String
+    suspend fun revealSecret(id: String, reauth: Reauth): String
     suspend fun parseOtpLink(link: String): OtpLink
+    suspend fun scanQr(image: ByteArray, fileName: String): QrScan
 
     suspend fun bulkPreview(action: BulkAction, ids: List<String>, targetId: String?): BulkPreview
     suspend fun bulkApply(action: BulkAction, ids: List<String>, targetId: String?): BulkResult
@@ -34,13 +37,14 @@ interface SheshCore {
     suspend fun renameFolder(id: String, name: String)
     suspend fun deleteFolder(id: String)
 
-    suspend fun importPreview(source: ImportSource, content: ByteArray, password: String?): ImportPreview
+    suspend fun importPreview(content: ByteArray, fileName: String, password: String?): ImportPreview
     suspend fun importApply(selected: List<Int>, skipDuplicates: Boolean): ImportResult
-    suspend fun export(format: ExportFormat, filePassword: String?): ExportFile
+    suspend fun export(format: ExportFormat, filePassword: String?, reauth: Reauth): ExportFile
 
     suspend fun securitySettings(): SecuritySettings
     suspend fun setAutoLock(minutes: Int?)
-    suspend fun setClipboardClear(seconds: Int?)
+    suspend fun activityPing()
+    suspend fun autoLockTick()
 
     suspend fun linkStart(serverUrl: String?): String
     suspend fun linkPoll(): LinkProgress

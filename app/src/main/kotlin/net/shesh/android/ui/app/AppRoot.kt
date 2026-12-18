@@ -1,44 +1,57 @@
 package net.shesh.android.ui.app
 
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
-import android.os.PersistableBundle
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.shesh.android.AppContainer
 import net.shesh.android.core.AppWall
+import net.shesh.android.core.BulkAction
+import net.shesh.android.core.CoreException
+import net.shesh.android.core.OtpAuth
+import net.shesh.android.core.QrScan
 import net.shesh.android.core.VaultState
 import net.shesh.android.navigation.PlatformKeys
 import net.shesh.android.navigation.Routes
@@ -52,24 +65,28 @@ import net.shesh.android.ui.codes.CardAction
 import net.shesh.android.ui.codes.CodesActions
 import net.shesh.android.ui.codes.CodesScreen
 import net.shesh.android.ui.codes.CodesViewModel
+import net.shesh.android.ui.components.InfoDialog
 import net.shesh.android.ui.edit.CodeEditActions
 import net.shesh.android.ui.edit.CodeEditScreen
 import net.shesh.android.ui.edit.CodeEditViewModel
 import net.shesh.android.ui.edit.PasteLinkActions
 import net.shesh.android.ui.edit.PasteLinkSheet
+import net.shesh.android.ui.edit.QrCameraPreview
 import net.shesh.android.ui.edit.ScanActions
 import net.shesh.android.ui.edit.ScanScreen
 import net.shesh.android.ui.edit.ScanState
 import net.shesh.android.ui.folders.FoldersActions
 import net.shesh.android.ui.folders.FoldersScreen
 import net.shesh.android.ui.folders.FoldersViewModel
+import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.phones.PhonesActions
 import net.shesh.android.ui.phones.PhonesScreen
 import net.shesh.android.ui.phones.PhonesViewModel
 import net.shesh.android.ui.settings.AboutScreen
 import net.shesh.android.ui.settings.ChangePasswordActions
-import net.shesh.android.ui.settings.ChangePasswordViewModel
 import net.shesh.android.ui.settings.ChangePasswordScreen
+import net.shesh.android.ui.settings.ChangePasswordViewModel
+import net.shesh.android.ui.settings.LicencesScreen
 import net.shesh.android.ui.settings.PolicyScreen
 import net.shesh.android.ui.settings.SettingsActions
 import net.shesh.android.ui.settings.SettingsScreen
@@ -86,25 +103,33 @@ import net.shesh.android.ui.start.UnlockActions
 import net.shesh.android.ui.start.UnlockScreen
 import net.shesh.android.ui.start.WelcomeScreen
 import net.shesh.android.ui.theme.SheshTheme
+import net.shesh.android.ui.transfer.ContentDocuments
 import net.shesh.android.ui.transfer.ExportActions
 import net.shesh.android.ui.transfer.ExportScreen
 import net.shesh.android.ui.transfer.ExportViewModel
+import net.shesh.android.ui.transfer.ExportWriter
+import net.shesh.android.ui.transfer.FileGate
 import net.shesh.android.ui.transfer.ImportActions
 import net.shesh.android.ui.transfer.ImportScreen
+import net.shesh.android.ui.transfer.ImportStep
 import net.shesh.android.ui.transfer.ImportViewModel
+import net.shesh.android.ui.transfer.SaveDocument
 
 @Composable
 fun AppRoot(container: AppContainer) {
     val appVm = viewModel {
-        AppViewModel(container.core, container.crashReports, container.preferences, container.language, container.fakeCore)
+        AppViewModel(container.core, container.crashReports, container.preferences, container.language, container.accountFeatures)
     }
     val settingsVm = viewModel {
-        SettingsViewModel(container.core, container.preferences, container.language, container.appVersion)
+        SettingsViewModel(container.core, container.preferences, container.language, container.appVersion, container.accountFeatures) {
+            container.autoLock.reload()
+        }
     }
     val startVm = viewModel { StartViewModel(container.core) }
     val app by appVm.state.collectAsStateWithLifecycle()
     val settings by settingsVm.state.collectAsStateWithLifecycle()
     val showWelcome by startVm.showWelcome.collectAsStateWithLifecycle()
+    val authenticate = rememberAuthenticate()
     val dark = when (app.theme) {
         ThemeChoice.SYSTEM -> isSystemInDarkTheme()
         ThemeChoice.LIGHT -> false
@@ -119,40 +144,38 @@ fun AppRoot(container: AppContainer) {
     )
 
     SheshTheme(dark = dark) {
-        Column(Modifier.fillMaxSize()) {
-            PreviewBanner(Modifier.fillMaxWidth())
-            Box(Modifier.weight(1f)) {
-                when {
-                    app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(
-                        onClose = {
-                            appVm.closeUpdateWall()
-                            activity?.finish()
-                        },
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(SheshTheme.colors.bgPrimary)
+                .windowInsetsPadding(WindowInsets.statusBars),
+        ) {
+            when {
+                app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(onClose = { activity?.finish() })
+                app.vaultState == VaultState.NO_VAULT -> {
+                    val state by startVm.create.collectAsStateWithLifecycle()
+                    CreateVaultScreen(
+                        state = state,
+                        actions = CreateVaultActions(startVm::onPasswordChange, startVm::onConfirmationChange, startVm::createVault),
+                        appearance = appearance,
                     )
-                    app.vaultState == VaultState.NO_VAULT -> {
-                        val state by startVm.create.collectAsStateWithLifecycle()
-                        CreateVaultScreen(
-                            state = state,
-                            actions = CreateVaultActions(startVm::onPasswordChange, startVm::onConfirmationChange, startVm::createVault),
-                            appearance = appearance,
-                        )
-                    }
-                    app.vaultState == VaultState.LOCKED -> {
-                        val state by startVm.unlock.collectAsStateWithLifecycle()
-                        LaunchedEffect(Unit) { startVm.onUnlockScreenShown() }
-                        UnlockScreen(
-                            state = state,
-                            actions = UnlockActions(
-                                onPasswordChange = startVm::onUnlockPasswordChange,
-                                onSubmit = startVm::unlockWithPassword,
-                                onOpenShortcut = startVm::openShortcutPrompt,
-                                onShortcutAccepted = startVm::onShortcutAccepted,
-                                onShortcutCancelled = startVm::onShortcutCancelled,
-                            ),
-                            appearance = appearance,
-                        )
-                    }
-                    else -> MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked)
+                }
+                app.vaultState == VaultState.LOCKED -> {
+                    val state by startVm.unlock.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { startVm.onUnlockScreenShown(authenticate) }
+                    UnlockScreen(
+                        state = state,
+                        actions = UnlockActions(
+                            onPasswordChange = startVm::onUnlockPasswordChange,
+                            onSubmit = startVm::unlockWithPassword,
+                            onOpenShortcut = { startVm.unlockWithShortcut(authenticate) },
+                        ),
+                        appearance = appearance,
+                    )
+                }
+                else -> {
+                    if (showWelcome && !container.accountFeatures) LaunchedEffect(Unit) { startVm.finishWelcome() }
+                    MainContent(container, appVm, settingsVm, startVm, showWelcome && container.accountFeatures, app.linked, authenticate)
                 }
             }
         }
@@ -174,15 +197,28 @@ private fun MainContent(
     startVm: StartViewModel,
     showWelcome: Boolean,
     linked: Boolean,
+    authenticate: Authenticate,
 ) {
     val nav = rememberNavController()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clipboard = container.clipboard
+    val handoff = container.handoff
     var addSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var pasteLink by rememberSaveable { mutableStateOf<String?>(null) }
+    var pasteLink by remember { mutableStateOf<String?>(null) }
     var pasteError by remember { mutableStateOf<String?>(null) }
+    var addError by remember { mutableStateOf<String?>(null) }
     var connectAfterWelcome by rememberSaveable { mutableStateOf(false) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) nav.navigate(Routes.edit())
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) { FileGate.read(context.contentResolver, uri) }
+                openScan(nav, handoff, container.core.scanQr(file.bytes, file.name))
+            } catch (e: CoreException) {
+                addError = e.code
+            }
+        }
     }
 
     if (showWelcome) {
@@ -215,24 +251,24 @@ private fun MainContent(
             }
             NavHost(navController = nav, startDestination = Routes.CODES) {
                 composable(Routes.CODES) {
-                    val vm = viewModel { CodesViewModel(container.core, container.preferences) }
+                    val vm = viewModel { CodesViewModel(container.core, container.preferences, container.accountFeatures) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     CodesScreen(
                         state = state,
                         actions = CodesActions(
                             onCopy = { row ->
-                                row.value?.let { copySensitive(context, it.current) }
+                                row.value?.let { clipboard.copy(it.current) }
                                 vm.onCopied(row.code.id)
                             },
                             onCardAction = { row, action ->
                                 when (action) {
                                     CardAction.COPY -> {
-                                        row.value?.let { copySensitive(context, it.current) }
+                                        row.value?.let { clipboard.copy(it.current) }
                                         vm.onCopied(row.code.id)
                                     }
                                     CardAction.SELECT -> vm.startSelecting(row.code.id)
                                     CardAction.EDIT, CardAction.ASSIGN_PHONES -> nav.navigate(Routes.edit(row.code.id))
-                                    CardAction.DELETE -> vm.requestBulk(net.shesh.android.core.BulkAction.DELETE, ids = listOf(row.code.id))
+                                    CardAction.DELETE -> vm.requestBulk(BulkAction.DELETE, ids = listOf(row.code.id))
                                 }
                             },
                             onLongPress = { vm.startSelecting(it.code.id) },
@@ -337,14 +373,21 @@ private fun MainContent(
                 }
                 composable(
                     route = Routes.EDIT_PATTERN,
-                    arguments = listOf(
-                        navArgument(Routes.ARG_CODE_ID) { type = NavType.StringType; defaultValue = "" },
-                        navArgument(Routes.ARG_LINK) { type = NavType.StringType; defaultValue = "" },
-                    ),
+                    arguments = listOf(navArgument(Routes.ARG_CODE_ID) { type = NavType.StringType; defaultValue = "" }),
                 ) { entry ->
                     val codeId = entry.arguments?.getString(Routes.ARG_CODE_ID).orEmpty().ifEmpty { null }
-                    val link = entry.arguments?.getString(Routes.ARG_LINK).orEmpty().ifEmpty { null }
-                    val vm = viewModel { CodeEditViewModel(container.core).apply { load(codeId, link) } }
+                    val vm = viewModel {
+                        CodeEditViewModel(container.core).apply {
+                            load(codeId)
+                            if (codeId == null) {
+                                when (val item = handoff.take()) {
+                                    is CodeHandoff.Item.Link -> fillFromLink(item.text)
+                                    is CodeHandoff.Item.Fields -> fillFromScan(item.link)
+                                    else -> Unit
+                                }
+                            }
+                        }
+                    }
                     val state by vm.state.collectAsStateWithLifecycle()
                     LaunchedEffect(state.saved) { if (state.saved) nav.popBackStack() }
                     CodeEditScreen(
@@ -353,7 +396,7 @@ private fun MainContent(
                             onLabelChange = vm::onLabelChange,
                             onAccountChange = vm::onAccountChange,
                             onSecretChange = vm::onSecretChange,
-                            onPasteSecret = { readClipboard(context)?.let(vm::onSecretChange) },
+                            onPasteSecret = { clipboard.readText()?.let(vm::onSecretChange) },
                             onAlgorithmChange = vm::onAlgorithmChange,
                             onDigitsChange = vm::onDigitsChange,
                             onPeriodChange = vm::onPeriodChange,
@@ -375,7 +418,7 @@ private fun MainContent(
                             onRequestReveal = vm::requestReveal,
                             onReauthPasswordChange = vm::onReauthPasswordChange,
                             onReauthWithPassword = vm::reauthWithPassword,
-                            onReauthWithShortcut = vm::reauthWithShortcut,
+                            onReauthWithShortcut = { vm.reauthWithShortcut(authenticate) },
                             onCancelReauth = vm::cancelReauth,
                             onHideSecret = vm::hideSecret,
                             onDismissError = vm::clearError,
@@ -384,15 +427,40 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.SCAN) {
-                    var scanState by rememberSaveable { mutableStateOf(ScanState.NEEDS_PERMISSION) }
+                    var scanState by remember { mutableStateOf(if (cameraAllowed(context)) ScanState.SCANNING else ScanState.NEEDS_PERMISSION) }
+                    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        scanState = if (granted) ScanState.SCANNING else ScanState.DENIED
+                    }
+                    LifecycleResumeEffect(Unit) {
+                        if (scanState != ScanState.SCANNING && cameraAllowed(context)) scanState = ScanState.SCANNING
+                        onPauseOrDispose { }
+                    }
                     ScanScreen(
                         state = scanState,
                         actions = ScanActions(
-                            onRequestPermission = { scanState = ScanState.SCANNING },
+                            onRequestPermission = { askCamera.launch(Manifest.permission.CAMERA) },
                             onOpenSettings = { openAppSettings(context) },
                             onTypeIn = { nav.navigate(Routes.edit()) { popUpTo(Routes.SCAN) { inclusive = true } } },
                             onBack = { nav.popBackStack() },
                         ),
+                        camera = { modifier ->
+                            QrCameraPreview(
+                                onFrame = { image, name ->
+                                    val scan = try {
+                                        container.core.scanQr(image, name)
+                                    } catch (_: CoreException) {
+                                        null
+                                    }
+                                    if (scan != null) {
+                                        withContext(Dispatchers.Main) {
+                                            openScan(nav, handoff, scan) { popUpTo(Routes.SCAN) { inclusive = true } }
+                                        }
+                                    }
+                                    scan != null
+                                },
+                                modifier = modifier,
+                            )
+                        },
                     )
                 }
                 composable(Routes.FOLDERS) {
@@ -412,14 +480,26 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.IMPORT) {
-                    val vm = viewModel { ImportViewModel(container.core) }
+                    val vm = viewModel {
+                        ImportViewModel(container.core).apply {
+                            (handoff.take() as? CodeHandoff.Item.Several)?.let { useScan(it.preview) }
+                        }
+                    }
                     val state by vm.state.collectAsStateWithLifecycle()
-                    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                        if (uri != null) vm.useFile(ByteArray(0))
+                    val readPicked: (Uri?) -> Unit = { uri ->
+                        if (uri != null) {
+                            scope.launch {
+                                try {
+                                    val file = withContext(Dispatchers.IO) { FileGate.read(context.contentResolver, uri) }
+                                    vm.useFile(file.bytes, file.name)
+                                } catch (e: CoreException) {
+                                    vm.failWith(e.code)
+                                }
+                            }
+                        }
                     }
-                    val openImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-                        if (uri != null) vm.useFile(ByteArray(0))
-                    }
+                    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), readPicked)
+                    val openImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), readPicked)
                     ImportScreen(
                         state = state,
                         actions = ImportActions(
@@ -434,7 +514,7 @@ private fun MainContent(
                             onSelectAll = vm::selectAll,
                             onSkipDuplicatesChange = vm::onSkipDuplicatesChange,
                             onImport = vm::import,
-                            onBack = { if (state.step == net.shesh.android.ui.transfer.ImportStep.SOURCE) nav.popBackStack() else vm.back() },
+                            onBack = { if (state.step == ImportStep.SOURCE) nav.popBackStack() else vm.back() },
                             onDone = {
                                 vm.reset()
                                 nav.navigate(Routes.CODES) { popUpTo(Routes.CODES) { inclusive = true } }
@@ -445,7 +525,14 @@ private fun MainContent(
                 composable(Routes.EXPORT) {
                     val vm = viewModel { ExportViewModel(container.core) }
                     val state by vm.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(state.file) { if (state.file != null) vm.onSaved() }
+                    val writer = remember { ExportWriter(container.core, ContentDocuments(context.contentResolver)) }
+                    val save = rememberLauncherForActivityResult(SaveDocument()) { uri ->
+                        val file = vm.takePending()
+                        if (uri != null && file != null) {
+                            container.scope.launch { vm.onWritten(writer.save(file, uri)) }
+                        }
+                    }
+                    LaunchedEffect(state.file) { vm.startSaving()?.let(save::launch) }
                     ExportScreen(
                         state = state,
                         actions = ExportActions(
@@ -454,7 +541,8 @@ private fun MainContent(
                             onFilePasswordChange = vm::onFilePasswordChange,
                             onMasterPasswordChange = vm::onMasterPasswordChange,
                             onExportWithPassword = vm::exportWithPassword,
-                            onExportWithShortcut = vm::exportWithShortcut,
+                            onExportWithShortcut = { vm.exportWithShortcut(authenticate) },
+                            onDismissSaved = vm::clearSaved,
                             onBack = { nav.popBackStack() },
                         ),
                     )
@@ -510,15 +598,15 @@ private fun MainContent(
                 }
                 composable(Routes.ABOUT) {
                     val state by settingsVm.state.collectAsStateWithLifecycle()
-                    AboutScreen(
-                        state = state,
-                        scenarios = appVm.scenarios,
-                        onScenario = {
-                            appVm.applyScenario(it)
-                            nav.navigate(Routes.CODES) { popUpTo(Routes.CODES) { inclusive = true } }
-                        },
-                        onBack = { nav.popBackStack() },
-                    )
+                    AboutScreen(state = state, onLicences = { nav.navigate(Routes.LICENCES) }, onBack = { nav.popBackStack() })
+                }
+                composable(Routes.LICENCES) {
+                    val text by produceState<String?>(null) {
+                        value = withContext(Dispatchers.IO) {
+                            context.assets.open(NOTICES_ASSET).bufferedReader().use { it.readText() }
+                        }
+                    }
+                    LicencesScreen(text = text, onBack = { nav.popBackStack() })
                 }
             }
         }
@@ -575,11 +663,12 @@ private fun MainContent(
                     pasteLink = it
                     pasteError = null
                 },
-                onPasteFromClipboard = { readClipboard(context)?.let { pasteLink = it } },
+                onPasteFromClipboard = { clipboard.readText()?.let { pasteLink = it } },
                 onContinue = {
-                    if (net.shesh.android.core.OtpAuth.looksLikeLink(link)) {
+                    if (OtpAuth.looksLikeLink(link)) {
                         pasteLink = null
-                        nav.navigate(Routes.edit(link = link))
+                        handoff.put(CodeHandoff.Item.Link(link))
+                        nav.navigate(Routes.edit())
                     } else {
                         pasteError = PlatformKeys.INVALID_LINK_ERROR
                     }
@@ -587,6 +676,28 @@ private fun MainContent(
                 onDismiss = { pasteLink = null },
             ),
         )
+    }
+
+    addError?.let { code ->
+        InfoDialog(text = stringResource(ErrorText.of(code)), onDismiss = { addError = null }, icon = SheshIcons.AlertTriangle)
+    }
+}
+
+private fun openScan(
+    nav: NavHostController,
+    handoff: CodeHandoff,
+    scan: QrScan,
+    options: NavOptionsBuilder.() -> Unit = {},
+) {
+    when (scan) {
+        is QrScan.OneCode -> {
+            handoff.put(CodeHandoff.Item.Fields(scan.link))
+            nav.navigate(Routes.edit(), options)
+        }
+        is QrScan.SeveralCodes -> {
+            handoff.put(CodeHandoff.Item.Several(scan.preview))
+            nav.navigate(Routes.IMPORT, options)
+        }
     }
 }
 
@@ -596,21 +707,13 @@ private fun NavHostController.navigateTab(route: String) = navigate(route) {
     restoreState = true
 }
 
-private fun copySensitive(context: Context, text: String) {
-    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    val clip = ClipData.newPlainText(null, text)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-    }
-    clipboard.setPrimaryClip(clip)
-}
-
-private fun readClipboard(context: Context): String? =
-    context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }
-        ?.getItemAt(0)?.coerceToText(context)?.toString()
+private fun cameraAllowed(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 private fun openAppSettings(context: Context) {
     context.startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts(PlatformKeys.PACKAGE_SCHEME, context.packageName, null)),
     )
 }
+
+private const val NOTICES_ASSET = "THIRD_PARTY_NOTICES.md"

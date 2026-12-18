@@ -5,15 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -26,7 +23,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
@@ -34,7 +30,6 @@ import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.InfoDialog
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.SheshDialog
-import net.shesh.android.ui.components.bottomDivider
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.start.AuthBackground
 import net.shesh.android.ui.theme.SheshTheme
@@ -148,27 +143,6 @@ fun CrashConsentDialog(onSend: () -> Unit, onDontSend: () -> Unit) {
             text = stringResource(R.string.wall_crash_send),
             onClick = onSend,
             modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-fun PreviewBanner(modifier: Modifier = Modifier) {
-    val colors = SheshTheme.colors
-    Box(
-        modifier = modifier
-            .background(colors.bgSecondary)
-            .background(colors.accentBg)
-            .bottomDivider(colors.accentLight)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.preview_banner),
-            style = SheshTheme.type.caption.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
         )
     }
 }

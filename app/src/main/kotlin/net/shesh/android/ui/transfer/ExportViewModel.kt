@@ -8,11 +8,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import net.shesh.android.core.CodesLock
 import net.shesh.android.core.ExportFile
 import net.shesh.android.core.ExportFormat
+import net.shesh.android.core.Reauth
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
+import net.shesh.android.core.VaultState
+import net.shesh.android.navigation.PlatformKeys
+import net.shesh.android.ui.app.Authenticate
 import net.shesh.android.ui.app.launchCore
 
 data class ExportUiState(
@@ -24,6 +29,7 @@ data class ExportUiState(
     val forbidden: Boolean = false,
     val locked: Boolean = false,
     val file: ExportFile? = null,
+    val saved: Boolean = false,
     val busy: Boolean = false,
     val errorCode: String? = null,
 ) {
@@ -38,6 +44,7 @@ data class ExportUiState(
 
 class ExportViewModel(private val core: SheshCore) : ViewModel() {
     private val local = MutableStateFlow(ExportUiState())
+    private var pending: ExportFile? = null
 
     val state: StateFlow<ExportUiState> = combine(local, core.policy, core.snapshot, core.shortcut) { ui, policy, snapshot, shortcut ->
         ui.copy(
@@ -52,17 +59,50 @@ class ExportViewModel(private val core: SheshCore) : ViewModel() {
     fun onFilePasswordChange(value: String) = local.update { it.copy(filePassword = value, errorCode = null) }
     fun onMasterPasswordChange(value: String) = local.update { it.copy(masterPassword = value, errorCode = null) }
 
-    fun exportWithPassword() = run { core.verifyMasterPassword(local.value.masterPassword) }
-    fun exportWithShortcut() = run { }
-    fun onSaved() = local.update { ExportUiState() }
+    fun exportWithPassword() = run { Reauth.Password(local.value.masterPassword) }
+    fun exportWithShortcut(authenticate: Authenticate) = run { authenticate(core.shortcutCipher())?.let(Reauth::Shortcut) }
+    init {
+        viewModelScope.launch {
+            core.vaultState.collect { if (it != VaultState.UNLOCKED) forget() }
+        }
+    }
 
-    private fun run(check: suspend () -> Unit) = launchCore(::setBusy, ::setError) {
-        check()
+    fun startSaving(): ExportFile? {
+        val file = local.value.file ?: return null
+        pending = file
+        local.update { it.copy(file = null) }
+        return file
+    }
+
+    fun takePending(): ExportFile? = pending.also { pending = null }
+
+    fun onWritten(outcome: ExportOutcome) = local.update {
+        when (outcome) {
+            ExportOutcome.SAVED -> ExportUiState(saved = true)
+            ExportOutcome.NOT_SAVED -> it.copy(file = null)
+            ExportOutcome.FAILED_REMOVED -> it.copy(file = null, errorCode = PlatformKeys.FILE_WRITE_FAILED)
+            ExportOutcome.FAILED_PARTIAL_LEFT -> it.copy(file = null, errorCode = PARTIAL_FILE_LEFT_ERROR)
+        }
+    }
+
+    private fun forget() {
+        pending = null
+        local.update { ExportUiState() }
+    }
+
+    fun clearSaved() = local.update { it.copy(saved = false) }
+
+    private fun run(reauth: suspend () -> Reauth?) = launchCore(::setBusy, ::setError) {
+        val proof = reauth() ?: return@launchCore
         val ui = state.value
-        val file = core.export(ui.format, ui.filePassword.takeIf { ui.needsFilePassword })
+        val file = core.export(ui.format, ui.filePassword.takeIf { ui.needsFilePassword }, proof)
         local.update { it.copy(file = file, masterPassword = "") }
     }
 
     private fun setBusy(busy: Boolean) = local.update { it.copy(busy = busy) }
     private fun setError(code: String) = local.update { it.copy(errorCode = code) }
+
+    companion object {
+        const val PARTIAL_FILE_LEFT_ERROR = "export_partial_file_left"
+    }
 }

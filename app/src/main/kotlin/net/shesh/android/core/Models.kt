@@ -1,5 +1,7 @@
 package net.shesh.android.core
 
+import javax.crypto.Cipher
+
 enum class OtpAlgorithm { SHA1, SHA256, SHA512 }
 
 data class Code(
@@ -151,7 +153,6 @@ data class ImportItem(
     val account: String,
     val maskedSecret: String,
     val tags: List<String>,
-    val duplicate: Boolean,
 )
 
 data class ImportPreview(
@@ -160,17 +161,26 @@ data class ImportPreview(
     val needsPassword: Boolean,
 )
 
-data class ImportResult(val imported: Int, val skippedDuplicates: Int, val skippedOverQuota: Int)
+data class ImportResult(val imported: Int, val skipped: Int, val skippedOverQuota: Int, val foldersCreated: Int)
+
+sealed interface QrScan {
+    data class OneCode(val link: OtpLink) : QrScan
+    data class SeveralCodes(val preview: ImportPreview) : QrScan
+}
 
 enum class ExportFormat { AEGIS_ENCRYPTED, JSON, CSV, URI }
 
-data class ExportFile(val fileName: String, val mimeType: String, val bytes: ByteArray)
+class ExportFile(val fileName: String, val mimeType: String, val bytes: ByteArray, val generation: Long)
 
 data class SecuritySettings(
     val autoLockMinutes: Int?,
     val autoLockChoices: List<Int?>,
-    val clipboardClearSeconds: Int?,
 )
+
+sealed interface Reauth {
+    class Password(val password: String) : Reauth
+    class Shortcut(val cipher: Cipher) : Reauth
+}
 
 enum class AppWall { NONE, UPDATE_REQUIRED, UNLINKED_BY_SERVER }
 

@@ -43,7 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalFocusManager
@@ -79,8 +80,8 @@ import net.shesh.android.core.Phone
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
-import net.shesh.android.ui.components.BrandLogos
 import net.shesh.android.ui.components.BrandTile
+import net.shesh.android.ui.components.rememberBrandCatalog
 import net.shesh.android.ui.components.ConfirmDialog
 import net.shesh.android.ui.components.DangerButton
 import net.shesh.android.ui.components.EmptyState
@@ -145,6 +146,7 @@ private const val SCAN_FRAME_FILL_ALPHA = 0.05f
 private val DigitChoices = listOf(6, 7, 8)
 private val LogoPreviewSize = 44.dp
 private val LogoOptionSize = 52.dp
+private const val LOGO_BATCH = 60
 private val ChipIconSize = 13.dp
 private val ScanFrameMaxSize = 260.dp
 private val ScanCornerLength = 34.dp
@@ -318,7 +320,7 @@ private fun fieldError(state: CodeFormUiState, error: FieldError, message: Int):
 private fun LogoField(state: CodeFormUiState, onOpen: () -> Unit) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.control
-    val hasLogo = BrandLogos.drawableFor(state.logo) != null
+    val hasLogo = rememberBrandCatalog()?.logoFor(state.logo, state.label) != null
     FormField(label = stringResource(R.string.edit_logo)) {
         Row(
             modifier = Modifier
@@ -367,8 +369,10 @@ private fun LogoPickerSheet(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val wanted = query.trim().lowercase()
-    val matches = remember(wanted) { BrandLogos.slugs.filter { wanted in it }.sorted() }
-    val selectedSlug = selected?.takeIf { BrandLogos.drawableFor(it) != null }
+    val catalog = rememberBrandCatalog()
+    val selectedSlug = selected?.lowercase()?.trim()?.takeIf { catalog != null && it in catalog }
+    val matches = remember(catalog, wanted, selectedSlug) { catalog?.pickerSlugs(wanted, selectedSlug).orEmpty() }
+    var shown by remember(catalog, wanted) { mutableIntStateOf(LOGO_BATCH) }
     SheshBottomSheet(onDismissRequest = onDismiss) {
         SheetHeader(title = stringResource(R.string.edit_logo), icon = SheshIcons.Image)
         SearchField(
@@ -389,11 +393,11 @@ private fun LogoPickerSheet(
                     logo = null,
                     label = label,
                     selected = selectedSlug == null,
-                    description = stringResource(R.string.edit_logo_none),
+                    description = stringResource(R.string.edit_logo_auto),
                     onClick = { onSelect(null) },
                 )
             }
-            matches.forEach { slug ->
+            matches.take(shown).forEach { slug ->
                 LogoOption(
                     logo = slug,
                     label = label,
@@ -403,7 +407,20 @@ private fun LogoPickerSheet(
                 )
             }
         }
-        if (matches.isEmpty()) {
+        if (matches.size > shown) {
+            Text(
+                text = stringResource(R.string.edit_logo_more, shown),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { coordinates ->
+                        if (coordinates.boundsInWindow().height > 0f) shown += LOGO_BATCH
+                    },
+                style = SheshTheme.type.rowText,
+                color = SheshTheme.colors.textMuted,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (catalog != null && matches.isEmpty()) {
             Text(
                 text = stringResource(R.string.edit_logo_no_results),
                 modifier = Modifier
@@ -956,6 +973,7 @@ fun ScanScreen(
     state: ScanState,
     actions: ScanActions,
     modifier: Modifier = Modifier,
+    camera: @Composable (Modifier) -> Unit = {},
 ) {
     val colors = SheshTheme.colors
     Column(
@@ -982,7 +1000,7 @@ fun ScanScreen(
                 onAction = actions.onOpenSettings,
                 onTypeIn = actions.onTypeIn,
             )
-            ScanState.SCANNING -> ScanSurface(onTypeIn = actions.onTypeIn)
+            ScanState.SCANNING -> ScanSurface(onTypeIn = actions.onTypeIn, camera = camera)
         }
     }
 }
@@ -1021,7 +1039,7 @@ private fun ColumnScope.ScanNotice(
 }
 
 @Composable
-private fun ColumnScope.ScanSurface(onTypeIn: () -> Unit) {
+private fun ColumnScope.ScanSurface(onTypeIn: () -> Unit, camera: @Composable (Modifier) -> Unit) {
     val colors = SheshTheme.colors
     val frameColor = colors.accentLight
     val frameFill = colors.onAccent.copy(alpha = SCAN_FRAME_FILL_ALPHA)
@@ -1043,9 +1061,14 @@ private fun ColumnScope.ScanSurface(onTypeIn: () -> Unit) {
                 .aspectRatio(1f)
                 .clip(SheshTheme.shapes.card)
                 .background(frameFill)
-                .drawBehind { drawScanCorners(frameColor) }
+                .drawWithContent {
+                    drawContent()
+                    drawScanCorners(frameColor)
+                }
                 .semantics { contentDescription = frameDescription },
-        )
+        ) {
+            camera(Modifier.fillMaxSize())
+        }
         Text(
             text = stringResource(R.string.scan_hint),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

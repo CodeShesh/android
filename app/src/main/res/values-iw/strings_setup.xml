@@ -52,10 +52,11 @@
     <string name="edit_paste">הדבקה</string>
     <string name="edit_logo">בחירת לוגו</string>
     <string name="edit_logo_pick">בחירת לוגו</string>
-    <string name="edit_logo_none">ללא לוגו</string>
+    <string name="edit_logo_auto">נבחר אוטומטית לפי שם השירות</string>
     <string name="edit_logo_none_hint">מוצגת האות הראשונה של שם השירות</string>
     <string name="edit_logo_search">חיפוש לוגו...</string>
     <string name="edit_logo_no_results">לא נמצא לוגו</string>
+    <string name="edit_logo_more">מציג %1$d תוצאות ראשונות. הוסיפו אותיות לחיפוש מדויק</string>
     <string name="edit_logo_a11y">לוגו: %1$s</string>
     <string name="edit_advanced">הגדרות מתקדמות</string>
     <string name="edit_algorithm">אלגוריתם</string>

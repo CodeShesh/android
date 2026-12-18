@@ -2,6 +2,7 @@ package net.shesh.android.core.fake
 
 import java.security.SecureRandom
 import java.util.UUID
+import javax.crypto.Cipher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +28,6 @@ import net.shesh.android.core.Folder
 import net.shesh.android.core.ImportItem
 import net.shesh.android.core.ImportPreview
 import net.shesh.android.core.ImportResult
-import net.shesh.android.core.ImportSource
 import net.shesh.android.core.LinkInfo
 import net.shesh.android.core.LinkProgress
 import net.shesh.android.core.OrgCollection
@@ -35,7 +35,9 @@ import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.OtpLink
 import net.shesh.android.core.Phone
 import net.shesh.android.core.PolicyStatus
+import net.shesh.android.core.QrScan
 import net.shesh.android.core.Quota
+import net.shesh.android.core.Reauth
 import net.shesh.android.core.SecuritySettings
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
@@ -58,7 +60,7 @@ class FakeCore(
     private var phones = mutableListOf<Phone>()
     private var devices = mutableListOf<Device>()
     private var autoLockMinutes: Int? = 5
-    private var clipboardClearSeconds: Int? = 30
+    private var generation = 0L
     private var linkAttempt: Int = 0
     private var pendingImport: List<ImportItem> = emptyList()
     private val values = HashMap<Pair<String, Long>, String>()
@@ -114,6 +116,7 @@ class FakeCore(
         if (masterPassword.length < MIN_PASSWORD) throw CoreException("password_too_short")
         this.masterPassword = masterPassword
         seedDemo()
+        generation++
         _vaultState.value = VaultState.UNLOCKED
         publish()
     }
@@ -121,21 +124,33 @@ class FakeCore(
     override suspend fun unlock(masterPassword: String) {
         work()
         if (masterPassword != this.masterPassword) throw CoreException("wrong_password")
+        generation++
         _vaultState.value = VaultState.UNLOCKED
         publish()
     }
 
-    override suspend fun unlockWithShortcut() {
+    override suspend fun shortcutCipher(): Cipher {
+        if (_shortcut.value != ShortcutState.ON) throw CoreException("shortcut_unusable")
+        return Cipher.getInstance(SHORTCUT_CIPHER)
+    }
+
+    override suspend fun unlockWithShortcut(cipher: Cipher) {
         work()
-        if (_shortcut.value != ShortcutState.ON) throw CoreException("shortcut_unavailable")
+        if (_shortcut.value != ShortcutState.ON) throw CoreException("shortcut_unusable")
+        generation++
         _vaultState.value = VaultState.UNLOCKED
         publish()
     }
 
     override suspend fun lock() {
+        generation++
+        pendingImport = emptyList()
         _vaultState.value = VaultState.LOCKED
         _snapshot.value = null
     }
+
+    override suspend fun isCurrent(generation: Long): Boolean =
+        _vaultState.value == VaultState.UNLOCKED && generation == this.generation
 
     override suspend fun changeMasterPassword(current: String, new: String) {
         work()
@@ -144,9 +159,11 @@ class FakeCore(
         masterPassword = new
     }
 
-    override suspend fun verifyMasterPassword(password: String) {
-        work()
-        if (password != masterPassword) throw CoreException("wrong_password")
+    private fun checkReauth(reauth: Reauth) {
+        when (reauth) {
+            is Reauth.Password -> if (reauth.password != masterPassword) throw CoreException("wrong_password")
+            is Reauth.Shortcut -> if (_shortcut.value != ShortcutState.ON) throw CoreException("shortcut_unusable")
+        }
     }
 
     override suspend fun setShortcutEnabled(enabled: Boolean) {
@@ -154,7 +171,9 @@ class FakeCore(
         _shortcut.value = if (enabled) ShortcutState.ON else ShortcutState.OFF
     }
 
-    override fun codeValues(now: Long): Map<String, CodeValue> = codes.associate { code ->
+    override suspend fun codeValues(): Map<String, CodeValue> = codeValuesAt(clock())
+
+    fun codeValuesAt(now: Long): Map<String, CodeValue> = codes.associate { code ->
         val window = now / 1000 / code.period
         val secondsLeft = (code.period - (now / 1000 % code.period)).toInt()
         code.id to CodeValue(
@@ -219,8 +238,9 @@ class FakeCore(
         publish()
     }
 
-    override suspend fun revealSecret(id: String): String {
+    override suspend fun revealSecret(id: String, reauth: Reauth): String {
         work()
+        checkReauth(reauth)
         if (lockState() != CodesLock.NONE) throw CoreException("server_check_required_by_org")
         if (codes.none { it.id == id }) throw CoreException("not_found")
         return randomBase32(32)
@@ -233,6 +253,13 @@ class FakeCore(
         } catch (_: IllegalArgumentException) {
             throw CoreException("invalid_otpauth_link")
         }
+    }
+
+    override suspend fun scanQr(image: ByteArray, fileName: String): QrScan {
+        work()
+        val text = String(image, Charsets.UTF_8)
+        if (!text.trim().lowercase().startsWith(OTPAUTH_PREFIX)) throw CoreException("qr_decode_failed")
+        return QrScan.OneCode(parseLink(text))
     }
 
     private fun parseLink(link: String): OtpLink {
@@ -338,9 +365,9 @@ class FakeCore(
         publish()
     }
 
-    override suspend fun importPreview(source: ImportSource, content: ByteArray, password: String?): ImportPreview {
+    override suspend fun importPreview(content: ByteArray, fileName: String, password: String?): ImportPreview {
         work()
-        if (source == ImportSource.AEGIS && password == null) return ImportPreview(emptyList(), 0, needsPassword = true)
+        if (fileName.contains(ENCRYPTED_MARKER) && password == null) return ImportPreview(emptyList(), 0, needsPassword = true)
         val count = 6
         pendingImport = List(count) { index ->
             ImportItem(
@@ -349,7 +376,6 @@ class FakeCore(
                 account = DEMO_ACCOUNT,
                 maskedSecret = MASKED_SECRET,
                 tags = if (index % 2 == 0) listOf(DEMO_IMPORT_TAG) else emptyList(),
-                duplicate = index == 0,
             )
         }
         return ImportPreview(pendingImport, skippedUnsupported = 1, needsPassword = false)
@@ -357,22 +383,25 @@ class FakeCore(
 
     override suspend fun importApply(selected: List<Int>, skipDuplicates: Boolean): ImportResult {
         work()
+        if (pendingImport.isEmpty()) throw CoreException("locked")
         val chosen = pendingImport.filter { it.index in selected }
-        val duplicates = if (skipDuplicates) chosen.count { it.duplicate } else 0
-        val wanted = chosen.filterNot { skipDuplicates && it.duplicate }
+        val duplicates = if (skipDuplicates) chosen.count { it.index == 0 } else 0
+        val wanted = chosen.filterNot { skipDuplicates && it.index == 0 }
         val room = quotaLeft() ?: Int.MAX_VALUE
         val accepted = wanted.take(room)
+        val foldersBefore = folders.size
         val folderId = if (accepted.any { it.tags.isNotEmpty() }) ensureFolder(DEMO_IMPORT_TAG) else null
         accepted.forEach { item ->
             codes.add(demoCode(item.label, item.account, logo = null, folderIds = listOfNotNull(folderId.takeIf { item.tags.isNotEmpty() })))
         }
         pendingImport = emptyList()
         publish()
-        return ImportResult(accepted.size, duplicates, wanted.size - accepted.size)
+        return ImportResult(accepted.size, duplicates, wanted.size - accepted.size, folders.size - foldersBefore)
     }
 
-    override suspend fun export(format: ExportFormat, filePassword: String?): ExportFile {
+    override suspend fun export(format: ExportFormat, filePassword: String?, reauth: Reauth): ExportFile {
         work()
+        checkReauth(reauth)
         if (conditions.forbidExport || conditions.failClosed) throw CoreException("export_forbidden_by_org")
         if (lockState() != CodesLock.NONE) throw CoreException("server_check_required_by_org")
         if (format == ExportFormat.AEGIS_ENCRYPTED && (filePassword?.length ?: 0) < MIN_PASSWORD) throw CoreException("password_too_short")
@@ -382,7 +411,7 @@ class FakeCore(
             ExportFormat.CSV -> EXT_CSV to MIME_CSV
             ExportFormat.URI -> EXT_TXT to MIME_TEXT
         }
-        return ExportFile(EXPORT_NAME + extension, mime, ByteArray(0))
+        return ExportFile(EXPORT_NAME + extension, mime, EXPORT_CONTENT.toByteArray(), generation)
     }
 
     override suspend fun securitySettings(): SecuritySettings {
@@ -397,7 +426,7 @@ class FakeCore(
             if (effective != null && effective !in this) add(effective)
             if (ceiling == null) add(null)
         }.sortedWith(compareBy(nullsLast()) { it })
-        return SecuritySettings(effective, choices, clipboardClearSeconds)
+        return SecuritySettings(effective, choices)
     }
 
     override suspend fun setAutoLock(minutes: Int?) {
@@ -405,10 +434,9 @@ class FakeCore(
         autoLockMinutes = minutes
     }
 
-    override suspend fun setClipboardClear(seconds: Int?) {
-        work()
-        clipboardClearSeconds = seconds
-    }
+    override suspend fun activityPing() = Unit
+
+    override suspend fun autoLockTick() = Unit
 
     override suspend fun linkStart(serverUrl: String?): String {
         work()
@@ -719,6 +747,9 @@ class FakeCore(
         const val DEFAULT_SERVER = "https://shesh.net"
         const val CONNECT_PATH = "/connect/android?token="
         const val EXPORT_NAME = "code-shesh-export"
+        const val EXPORT_CONTENT = "{}"
+        const val ENCRYPTED_MARKER = "encrypted"
+        const val SHORTCUT_CIPHER = "AES/GCM/NoPadding"
         const val EXT_JSON = ".json"
         const val EXT_CSV = ".csv"
         const val EXT_TXT = ".txt"

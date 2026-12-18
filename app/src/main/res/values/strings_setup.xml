@@ -52,10 +52,11 @@
     <string name="edit_paste">Paste</string>
     <string name="edit_logo">Choose a logo</string>
     <string name="edit_logo_pick">Pick a logo</string>
-    <string name="edit_logo_none">No logo</string>
+    <string name="edit_logo_auto">Auto-detected from the service name</string>
     <string name="edit_logo_none_hint">The first letter of the service name is shown</string>
     <string name="edit_logo_search">Search logo...</string>
     <string name="edit_logo_no_results">No logo found</string>
+    <string name="edit_logo_more">Showing the first %1$d. Type more to narrow the search</string>
     <string name="edit_logo_a11y">Logo: %1$s</string>
     <string name="edit_advanced">Advanced settings</string>
     <string name="edit_algorithm">Algorithm</string>

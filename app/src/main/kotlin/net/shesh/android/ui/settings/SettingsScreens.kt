@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,6 +55,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import net.shesh.android.R
@@ -60,8 +63,8 @@ import net.shesh.android.core.LinkInfo
 import net.shesh.android.core.PolicyStatus
 import net.shesh.android.core.SecuritySettings
 import net.shesh.android.core.ShortcutState
-import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.settings.CrashConsent
+import net.shesh.android.settings.DEFAULT_CLIPBOARD_CLEAR_SECONDS
 import net.shesh.android.settings.LanguageChoice
 import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.app.ErrorText
@@ -116,7 +119,6 @@ private enum class SettingsSection { DATA, SECURITY, DISPLAY, ABOUT }
 
 private enum class SettingsPicker { AUTO_LOCK, THEME, LANGUAGE }
 
-private const val DEFAULT_CLIPBOARD_CLEAR_SECONDS = 30
 private const val LINE_BREAK = "\n"
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val MINUTES_PER_HOUR = 60L
@@ -156,10 +158,12 @@ fun SettingsScreen(
                 .padding(start = ScreenEdge, end = ScreenEdge, top = 18.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (link != null) {
-                UserCard(link = link, onClick = actions.onAccount)
-            } else {
-                LocalCard(onConnect = actions.onConnect)
+            if (state.accountFeatures) {
+                if (link != null) {
+                    UserCard(link = link, onClick = actions.onAccount)
+                } else {
+                    LocalCard(onConnect = actions.onConnect)
+                }
             }
             state.errorCode?.let { code ->
                 Banner(
@@ -624,17 +628,14 @@ private fun ColumnScope.SecuritySection(
             PolicyNote(text = pluralStringResource(R.plurals.settings_auto_lock_ceiling, ceiling, ceiling))
         }
     }
-    if (security != null) {
-        val clearSeconds = security.clipboardClearSeconds ?: DEFAULT_CLIPBOARD_CLEAR_SECONDS
-        SettingsGroup {
-            ToggleRow(
-                title = stringResource(R.string.settings_clipboard_clear),
-                checked = security.clipboardClearSeconds != null,
-                onCheckedChange = { on -> actions.onClipboardClearChange(if (on) DEFAULT_CLIPBOARD_CLEAR_SECONDS else null) },
-                description = pluralStringResource(R.plurals.settings_clipboard_clear_desc, clearSeconds, clearSeconds),
-                enabled = !state.busy,
-            )
-        }
+    val clearSeconds = state.clipboardClearSeconds ?: DEFAULT_CLIPBOARD_CLEAR_SECONDS
+    SettingsGroup {
+        ToggleRow(
+            title = stringResource(R.string.settings_clipboard_clear),
+            checked = state.clipboardClearSeconds != null,
+            onCheckedChange = { on -> actions.onClipboardClearChange(if (on) DEFAULT_CLIPBOARD_CLEAR_SECONDS else null) },
+            description = pluralStringResource(R.plurals.settings_clipboard_clear_desc, clearSeconds, clearSeconds),
+        )
     }
     SettingsGroup {
         ToggleRow(
@@ -674,7 +675,7 @@ private fun ColumnScope.AboutSection(
             icon = SheshIcons.Info,
         )
     }
-    SettingsGroup {
+    if (state.accountFeatures) SettingsGroup {
         ToggleRow(
             title = stringResource(R.string.settings_analytics),
             checked = state.analyticsEnabled,
@@ -963,8 +964,7 @@ private fun formatRelativeTime(then: Long, now: Long, locale: Locale): String {
 @Composable
 fun AboutScreen(
     state: SettingsUiState,
-    scenarios: List<FakeScenario>,
-    onScenario: (FakeScenario) -> Unit,
+    onLicences: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1006,12 +1006,35 @@ fun AboutScreen(
                     ValueRow(label = stringResource(R.string.about_install_id), value = state.installId, mono = true)
                 }
             }
-            if (scenarios.isNotEmpty()) {
-                SectionHeader(text = stringResource(R.string.about_scenarios_title), modifier = Modifier.padding(top = 14.dp))
-                SettingsHint(text = stringResource(R.string.about_scenarios_desc))
-                scenarios.forEach { scenario ->
-                    ListRow(title = stringResource(scenarioTitle(scenario)), onClick = { onScenario(scenario) })
-                }
+            ListRow(title = stringResource(R.string.about_licences), onClick = onLicences)
+        }
+    }
+}
+
+@Composable
+fun LicencesScreen(text: String?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = SheshTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.bgPrimary)
+            .navigationBarsPadding(),
+    ) {
+        ScreenHeader(title = stringResource(R.string.about_licences), onBack = onBack)
+        if (text == null) {
+            Spinner(modifier = Modifier.padding(ScreenEdge))
+        } else {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = text,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = ScreenEdge, vertical = 16.dp),
+                    style = SheshTheme.type.caption,
+                    color = colors.textSecondary,
+                )
             }
         }
     }

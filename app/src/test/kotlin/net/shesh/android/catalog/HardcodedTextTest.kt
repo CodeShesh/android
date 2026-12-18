@@ -64,8 +64,12 @@ class HardcodedTextTest {
         const val KOTLIN = "kt"
 
         val DATA_AND_IDENTIFIER_FILES = setOf(
-            "core/fake/FakeCore.kt",
-            "core/fake/FakeScenario.kt",
+            "AppContainer.kt",
+            "core/ffi/FfiCore.kt",
+            "core/ffi/OkHttpHost.kt",
+            "core/shortcut/KeystoreShortcutKeys.kt",
+            "ui/transfer/ExportWriter.kt",
+            "ui/transfer/PickedFile.kt",
             "navigation/Routes.kt",
             "navigation/PlatformKeys.kt",
             "settings/AppPreferences.kt",
@@ -86,6 +90,10 @@ class HardcodedTextTest {
             "ui/codes/CodesScreen.kt" to setOf("folder:", "collection:"),
             "ui/start/StartScreens.kt" to setOf("he", "iw"),
             "ui/theme/Type.kt" to setOf("tnum"),
+            "ui/app/AppRoot.kt" to setOf("THIRD_PARTY_NOTICES.md"),
+            "ui/edit/QrCamera.kt" to setOf("frame.jpg"),
+            "ui/transfer/ExportViewModel.kt" to setOf("export_partial_file_left"),
+            "ui/transfer/ImportViewModel.kt" to setOf("pasted.txt"),
         )
     }
 }

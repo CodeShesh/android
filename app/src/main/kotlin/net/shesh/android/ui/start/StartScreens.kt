@@ -226,8 +226,6 @@ data class UnlockActions(
     val onPasswordChange: (String) -> Unit,
     val onSubmit: () -> Unit,
     val onOpenShortcut: () -> Unit,
-    val onShortcutAccepted: () -> Unit,
-    val onShortcutCancelled: () -> Unit,
 )
 
 private const val HEBREW_LANGUAGE = "he"
@@ -403,25 +401,6 @@ fun UnlockScreen(
                 }
                 Spacer(Modifier.padding(bottom = spacing.xxl))
             }
-        }
-    }
-    if (state.shortcutPromptOpen) {
-        SheshDialog(
-            onDismissRequest = actions.onShortcutCancelled,
-            title = stringResource(R.string.unlock_shortcut_prompt_title),
-            text = stringResource(R.string.unlock_shortcut_prompt_text),
-            icon = SheshIcons.ShieldCheck,
-        ) {
-            GhostButton(
-                text = stringResource(R.string.common_cancel),
-                onClick = actions.onShortcutCancelled,
-                modifier = Modifier.weight(1f),
-            )
-            PrimaryButton(
-                text = stringResource(R.string.common_continue),
-                onClick = actions.onShortcutAccepted,
-                modifier = Modifier.weight(1f),
-            )
         }
     }
 }

@@ -54,6 +54,7 @@ data class CodesUiState(
     val selecting: Boolean = false,
     val selected: Set<String> = emptySet(),
     val linked: Boolean = false,
+    val accountFeatures: Boolean = false,
     val needsReauth: Boolean = false,
     val syncStatus: SyncStatus = SyncStatus.IDLE,
     val codesLock: CodesLock = CodesLock.NONE,
@@ -72,10 +73,10 @@ data class CodesUiState(
 class CodesViewModel(
     private val core: SheshCore,
     private val preferences: AppPreferences,
-    private val clock: () -> Long = System::currentTimeMillis,
+    accountFeatures: Boolean = false,
 ) : ViewModel() {
 
-    private val local = MutableStateFlow(CodesUiState())
+    private val local = MutableStateFlow(CodesUiState(accountFeatures = accountFeatures))
     private val values = MutableStateFlow<Map<String, CodeValue>>(emptyMap())
 
     val state: StateFlow<CodesUiState> = combine(
@@ -111,12 +112,12 @@ class CodesViewModel(
             quota = snapshot?.quota,
             totalCodes = codes.size,
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, CodesUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
     init {
         viewModelScope.launch {
             while (isActive) {
-                values.value = core.codeValues(clock())
+                values.value = core.codeValues()
                 delay(TICK_MILLIS)
             }
         }

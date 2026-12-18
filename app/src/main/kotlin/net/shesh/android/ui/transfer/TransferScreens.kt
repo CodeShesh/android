@@ -57,13 +57,11 @@ import net.shesh.android.core.ImportPreview
 import net.shesh.android.core.ImportResult
 import net.shesh.android.core.ImportSource
 import net.shesh.android.ui.app.ErrorText
-import net.shesh.android.ui.components.BadgeTone
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
 import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.InlineMessage
 import net.shesh.android.ui.components.LogoMark
-import net.shesh.android.ui.components.MiniBadge
 import net.shesh.android.ui.components.PasswordField
 import net.shesh.android.ui.components.PillTag
 import net.shesh.android.ui.components.PrimaryButton
@@ -100,7 +98,6 @@ private const val LARGE_TEXT_SCALE = 1.3f
 private const val SOURCE_COLUMNS = 3
 private const val SOURCE_COLUMNS_LARGE_TEXT = 2
 private const val FORMAT_COLUMNS = 2
-private const val SKIPPED_ITEM_ALPHA = 0.55f
 private const val DISABLED_FORM_ALPHA = 0.55f
 private val ScreenEdge = 14.dp
 private val SourceLogo = 34.dp
@@ -171,7 +168,6 @@ fun ImportScreen(
                 .padding(horizontal = ScreenEdge, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Banner(text = stringResource(R.string.import_preview_note), tone = BannerTone.INFO)
             when {
                 state.step == ImportStep.SOURCE || source == null -> SourceStep(onSource = actions.onSource)
                 state.step == ImportStep.INPUT -> InputStep(source = source, state = state, actions = actions)
@@ -618,7 +614,6 @@ private fun ColumnScope.PreviewStep(
             ImportItemRow(
                 item = item,
                 checked = item.index in state.selected,
-                skipped = state.skipDuplicates && item.duplicate,
                 onToggle = { actions.onToggleItem(item.index) },
             )
         }
@@ -646,16 +641,14 @@ private fun ColumnScope.PreviewStep(
 private fun ImportItemRow(
     item: ImportItem,
     checked: Boolean,
-    skipped: Boolean,
     onToggle: () -> Unit,
 ) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.control
-    val active = checked && !skipped
+    val active = checked
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (skipped) SKIPPED_ITEM_ALPHA else 1f)
             .clip(shape)
             .background(if (active) colors.accentBg else colors.bgCard)
             .border(1.dp, if (active) colors.accentLight else colors.border, shape)
@@ -676,14 +669,11 @@ private fun ImportItemRow(
                 style = SheshTheme.type.mono.copy(textDirection = TextDirection.Ltr),
                 color = colors.textMuted,
             )
-            if (item.tags.isNotEmpty() || item.duplicate) {
+            if (item.tags.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (item.duplicate) {
-                        MiniBadge(text = stringResource(R.string.import_duplicate), tone = BadgeTone.WARNING)
-                    }
                     item.tags.forEach { tag -> PillTag(text = tag, icon = SheshIcons.Folder) }
                 }
             }
@@ -728,12 +718,12 @@ private fun ColumnScope.DoneStep(
             color = colors.textPrimary,
             textAlign = TextAlign.Center,
         )
-        if (result.skippedDuplicates > 0) {
+        if (result.skipped > 0) {
             Text(
                 text = pluralStringResource(
-                    R.plurals.import_skipped_duplicates,
-                    result.skippedDuplicates,
-                    result.skippedDuplicates,
+                    R.plurals.import_skipped,
+                    result.skipped,
+                    result.skipped,
                 ),
                 style = SheshTheme.type.emptyText,
                 color = colors.textMuted,
@@ -760,6 +750,7 @@ data class ExportActions(
     val onMasterPasswordChange: (String) -> Unit,
     val onExportWithPassword: () -> Unit,
     val onExportWithShortcut: () -> Unit,
+    val onDismissSaved: () -> Unit,
     val onBack: () -> Unit,
 )
 
@@ -815,7 +806,13 @@ fun ExportScreen(
                 .padding(horizontal = ScreenEdge, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Banner(text = stringResource(R.string.export_preview_note), tone = BannerTone.INFO)
+            if (state.saved) {
+                Banner(
+                    text = stringResource(R.string.export_saved),
+                    tone = BannerTone.SUCCESS,
+                    onDismiss = actions.onDismissSaved,
+                )
+            }
             if (state.forbidden) {
                 Banner(
                     text = stringResource(R.string.error_export_forbidden_by_org),

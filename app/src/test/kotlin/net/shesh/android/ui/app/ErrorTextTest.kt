@@ -11,10 +11,16 @@ class ErrorTextTest {
     private val sourceRoot = File(SOURCE_ROOT)
 
     @Test
-    fun everyCodeTheFakeCoreThrowsHasAMessage() {
-        val thrown = THROWN_CODE.findAll(File(sourceRoot, FAKE_CORE).readText()).map { it.groupValues[1] }.toSet()
-        assertTrue("no CoreException codes found in $FAKE_CORE", WRONG_PASSWORD in thrown)
-        assertEquals(emptySet<String>(), thrown - ErrorText.knownCodes)
+    fun everyCoreErrorCodeHasAMessage() {
+        val coreCodes = File(CORE_ERROR_CODES).readLines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        assertTrue("no codes in $CORE_ERROR_CODES", coreCodes.isNotEmpty())
+        assertTrue(WRONG_PASSWORD in coreCodes)
+        assertEquals(emptySet<String>(), coreCodes - ErrorText.knownCodes)
+    }
+
+    @Test
+    fun appSideErrorCodesHaveMessages() {
+        assertEquals(emptySet<String>(), APP_SIDE_CODES - ErrorText.knownCodes)
     }
 
     @Test
@@ -49,11 +55,20 @@ class ErrorTextTest {
 
     private companion object {
         const val SOURCE_ROOT = "src/main/kotlin/net/shesh/android"
-        const val FAKE_CORE = "core/fake/FakeCore.kt"
+        const val CORE_ERROR_CODES = "src/test/resources/core-error-codes.txt"
         const val KOTLIN = "kt"
         const val ERROR_PREFIX = "error_"
         const val WRONG_PASSWORD = "wrong_password"
-        val THROWN_CODE = Regex("""CoreException\("([a-z0-9_]+)"\)""")
+        val APP_SIDE_CODES = setOf(
+            "account_suspended",
+            "desktop_transport_token_stale",
+            "internal_error",
+            "import_file_too_large",
+            "image_too_large",
+            "image_decode_failed",
+            "shortcut_unusable",
+            "export_partial_file_left",
+        )
         val ERROR_CONSTANT = Regex("""const val \w*(?:ERROR|FAILED)\w* = "([a-z0-9_]+)"""")
     }
 }
