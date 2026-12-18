@@ -57,7 +57,6 @@
     <string name="error_link_account_mismatch">בדפדפן אושר חשבון אחר מזה שהטלפון מחובר אליו. לא שונה דבר. התחברו לחשבון הנכון ונסו שוב.</string>
     <string name="error_credential_in_trash">הקוד הזה נמצא בסל המיחזור של החשבון באתר. שחזרו אותו שם, או מחקו אותו מהטלפון הזה.</string>
     <string name="error_file_read_failed">לא הצלחנו לפתוח את הקובץ. נסו קובץ אחר.</string>
-    <string name="error_file_write_failed">לא הצלחנו לשמור את הקובץ. נסו לשמור אותו במקום אחר.</string>
     <string name="error_android_unlinked">החשבון נותק מהאתר. הקודים המסונכרנים הוסרו מהטלפון הזה.</string>
     <string name="error_android_transport_key_required">צריך לחבר את הטלפון הזה לחשבון מחדש. חברו אותו בלשונית החשבון.</string>
     <string name="error_android_transport_token_stale">החיבור של הטלפון הזה לחשבון הוחלף. חברו אותו מחדש בלשונית החשבון.</string>

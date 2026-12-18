@@ -645,13 +645,12 @@ private fun ImportItemRow(
 ) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.control
-    val active = checked
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (active) colors.accentBg else colors.bgCard)
-            .border(1.dp, if (active) colors.accentLight else colors.border, shape)
+            .background(if (checked) colors.accentBg else colors.bgCard)
+            .border(1.dp, if (checked) colors.accentLight else colors.border, shape)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
             .heightIn(min = SheshTheme.spacing.touchTarget)
             .padding(horizontal = 10.dp, vertical = 8.dp),

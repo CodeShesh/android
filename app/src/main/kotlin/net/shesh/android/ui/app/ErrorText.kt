@@ -62,7 +62,6 @@ object ErrorText {
         "link_account_mismatch" to R.string.error_link_account_mismatch,
         "credential_in_trash" to R.string.error_credential_in_trash,
         "file_read_failed" to R.string.error_file_read_failed,
-        "file_write_failed" to R.string.error_file_write_failed,
         "android_unlinked" to R.string.error_android_unlinked,
         "android_transport_key_required" to R.string.error_android_transport_key_required,
         "android_transport_token_stale" to R.string.error_android_transport_token_stale,

@@ -13,7 +13,6 @@ import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -32,32 +31,17 @@ class ExportWriterTest {
     }
 
     @Test
-    fun anExportFromBeforeALockIsNotWrittenAndTheEmptyDocumentIsRemoved() = runBlocking {
+    fun anExportFromBeforeALockIsNotWritten() = runBlocking {
         val file = exported()
         core.lock()
         assertEquals(ExportOutcome.NOT_SAVED, writer.save(file, uri))
-        assertEquals(null, documents.written)
-        assertTrue(documents.deleted)
+        assertNull(documents.written)
     }
 
     @Test
-    fun aFailedWriteRemovesThePartialFile() = runBlocking {
+    fun aFailedWriteIsReported() = runBlocking {
         documents.failWrite = true
-        assertEquals(ExportOutcome.FAILED_REMOVED, writer.save(exported(), uri))
-        assertTrue(documents.deleted)
-    }
-
-    @Test
-    fun aFailedWriteThatCannotBeRemovedSaysSo() = runBlocking {
-        documents.failWrite = true
-        documents.refuseDelete = true
-        assertEquals(ExportOutcome.FAILED_PARTIAL_LEFT, writer.save(exported(), uri))
-    }
-
-    @Test
-    fun aDocumentCreatedAfterTheExportWasForgottenIsRemoved() = runBlocking {
-        writer.discard(uri)
-        assertTrue(documents.deleted)
+        assertEquals(ExportOutcome.FAILED, writer.save(exported(), uri))
     }
 
     @Test
@@ -71,18 +55,11 @@ class ExportWriterTest {
 
     private class MemoryDocuments : ExportWriter.Documents {
         var failWrite = false
-        var refuseDelete = false
         var written: ByteArray? = null
-        var deleted = false
 
         override fun write(uri: Uri, bytes: ByteArray) {
             if (failWrite) throw IOException()
             written = bytes.copyOf()
-        }
-
-        override fun delete(uri: Uri): Boolean {
-            deleted = true
-            return !refuseDelete
         }
     }
 

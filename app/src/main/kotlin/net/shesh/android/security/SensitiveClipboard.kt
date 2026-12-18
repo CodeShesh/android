@@ -25,7 +25,7 @@ class SystemClipboard(private val context: Context) : ClipboardAccess {
     }
 
     override fun readText(): String? =
-        manager?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+        manager?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
 
     override fun clear() {
         manager?.clearPrimaryClip()

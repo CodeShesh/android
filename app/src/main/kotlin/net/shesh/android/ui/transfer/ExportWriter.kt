@@ -5,7 +5,6 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.activity.result.contract.ActivityResultContract
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -23,32 +22,23 @@ class SaveDocument : ActivityResultContract<ExportFile, Uri?>() {
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent?.data.takeIf { resultCode == Activity.RESULT_OK }
 }
 
-enum class ExportOutcome { SAVED, NOT_SAVED, FAILED_REMOVED, FAILED_PARTIAL_LEFT }
+enum class ExportOutcome { SAVED, NOT_SAVED, FAILED }
 
 class ExportWriter(private val core: SheshCore, private val documents: Documents) {
     interface Documents {
         fun write(uri: Uri, bytes: ByteArray)
-        fun delete(uri: Uri): Boolean
-    }
-
-    suspend fun discard(uri: Uri) {
-        withContext(Dispatchers.IO) { documents.delete(uri) }
     }
 
     suspend fun save(file: ExportFile, uri: Uri): ExportOutcome {
-        val current = core.isCurrent(file.generation)
+        if (!core.isCurrent(file.generation)) return ExportOutcome.NOT_SAVED
         return withContext(Dispatchers.IO) {
-            if (!current) {
-                documents.delete(uri)
-                return@withContext ExportOutcome.NOT_SAVED
-            }
             try {
                 documents.write(uri, file.bytes)
                 ExportOutcome.SAVED
             } catch (_: IOException) {
-                if (documents.delete(uri)) ExportOutcome.FAILED_REMOVED else ExportOutcome.FAILED_PARTIAL_LEFT
+                ExportOutcome.FAILED
             } catch (_: SecurityException) {
-                if (documents.delete(uri)) ExportOutcome.FAILED_REMOVED else ExportOutcome.FAILED_PARTIAL_LEFT
+                ExportOutcome.FAILED
             }
         }
     }
@@ -59,9 +49,6 @@ class ContentDocuments(private val resolver: ContentResolver) : ExportWriter.Doc
         val stream = resolver.openOutputStream(uri, WRITE_TRUNCATE) ?: throw IOException()
         stream.use { it.write(bytes) }
     }
-
-    override fun delete(uri: Uri): Boolean =
-        runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
 
     private companion object {
         const val WRITE_TRUNCATE = "wt"

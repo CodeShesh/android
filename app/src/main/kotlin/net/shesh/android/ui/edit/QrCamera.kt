@@ -7,6 +7,7 @@ import androidx.camera.core.CameraInfoUnavailableException
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.InitializationException
 import androidx.camera.core.Preview
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
@@ -16,8 +17,11 @@ import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -36,9 +40,16 @@ fun QrCameraPreview(onFrame: QrFrameHandler, onUnavailable: () -> Unit, modifier
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
     val executor = remember { Executors.newSingleThreadExecutor() }
     val analyzer = remember { FrameAnalyzer { image, name -> handler.value(image, name) } }
+    var obtained by remember { mutableStateOf<ProcessCameraProvider?>(null) }
 
     LaunchedEffect(lifecycleOwner) {
-        val provider = ProcessCameraProvider.awaitInstance(context)
+        val provider = try {
+            ProcessCameraProvider.awaitInstance(context)
+        } catch (_: InitializationException) {
+            onUnavailable()
+            return@LaunchedEffect
+        }
+        obtained = provider
         val resolution = ResolutionSelector.Builder()
             .setResolutionStrategy(ResolutionStrategy(ANALYSIS_SIZE, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
             .build()
@@ -67,8 +78,7 @@ fun QrCameraPreview(onFrame: QrFrameHandler, onUnavailable: () -> Unit, modifier
     DisposableEffect(Unit) {
         onDispose {
             analyzer.stop()
-            val provider = ProcessCameraProvider.getInstance(context)
-            if (provider.isDone) provider.get().unbindAll()
+            obtained?.unbindAll()
             executor.shutdown()
         }
     }

@@ -46,8 +46,9 @@ class ExportViewModelTest {
         val export = exportOver(unlockedFakeCore())
         export.onWritten(ExportOutcome.SAVED)
         assertTrue(export.state.value.saved)
-        export.onWritten(ExportOutcome.FAILED_PARTIAL_LEFT)
+        export.onWritten(ExportOutcome.FAILED)
         assertEquals(ExportViewModel.PARTIAL_FILE_LEFT_ERROR, export.state.value.errorCode)
+        assertFalse(export.state.value.saved)
     }
 
     @Test
@@ -55,7 +56,7 @@ class ExportViewModelTest {
         val export = exportOver(unlockedFakeCore())
         export.onWriting()
         assertTrue(export.state.value.busy)
-        export.onWritten(ExportOutcome.FAILED_REMOVED)
+        export.onWritten(ExportOutcome.FAILED)
         assertFalse(export.state.value.busy)
         export.onWriting()
         export.onWritten(ExportOutcome.SAVED)

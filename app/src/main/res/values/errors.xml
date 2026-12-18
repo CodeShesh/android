@@ -57,7 +57,6 @@
     <string name="error_link_account_mismatch">The browser approved a different account than the one this phone is connected to. Nothing was changed. Sign in to the right account and try again.</string>
     <string name="error_credential_in_trash">This code is in the account\'s trash on the website. Restore it there, or delete it from this phone.</string>
     <string name="error_file_read_failed">Couldn\'t open that file. Try another one.</string>
-    <string name="error_file_write_failed">Couldn\'t save the file. Try saving it somewhere else.</string>
     <string name="error_android_unlinked">The account was disconnected from the website. The synced codes were removed from this phone.</string>
     <string name="error_android_transport_key_required">This phone needs to be connected to the account again. Connect it from the Account tab.</string>
     <string name="error_android_transport_token_stale">This phone\'s connection to the account was replaced. Connect it again from the Account tab.</string>

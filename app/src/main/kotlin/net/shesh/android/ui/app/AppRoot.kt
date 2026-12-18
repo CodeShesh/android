@@ -216,10 +216,12 @@ private fun MainContent(
     var connectAfterWelcome by rememberSaveable { mutableStateOf(false) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
+        val origin = nav.currentBackStackEntry
         scope.launch {
             try {
                 val file = withContext(Dispatchers.IO) { FileGate.read(context.contentResolver, uri) }
-                openScan(nav, handoff, container.core.scanQr(file.bytes, file.name))
+                val scan = container.core.scanQr(file.bytes, file.name)
+                if (nav.currentBackStackEntry == origin) openScan(nav, handoff, scan)
             } catch (e: CoreException) {
                 addError = e.code
             }
@@ -431,7 +433,7 @@ private fun MainContent(
                         ),
                     )
                 }
-                composable(Routes.SCAN) {
+                composable(Routes.SCAN) { entry ->
                     val scanScope = rememberCoroutineScope()
                     var scanState by remember { mutableStateOf(if (cameraAllowed(context)) ScanState.SCANNING else ScanState.NEEDS_PERMISSION) }
                     val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -459,7 +461,9 @@ private fun MainContent(
                                         null
                                     }
                                     if (scan != null) {
-                                        scanScope.launch { openScan(nav, handoff, scan) { popUpTo(Routes.SCAN) { inclusive = true } } }
+                                        scanScope.launch {
+                                            if (nav.currentBackStackEntry == entry) openScan(nav, handoff, scan) { popUpTo(Routes.SCAN) { inclusive = true } }
+                                        }
                                     }
                                     scan != null
                                 },
@@ -534,13 +538,9 @@ private fun MainContent(
                     val writer = remember { ExportWriter(container.core, ContentDocuments(context.contentResolver)) }
                     val save = rememberLauncherForActivityResult(SaveDocument()) { uri ->
                         val file = vm.takePending()
-                        when {
-                            uri == null -> Unit
-                            file == null -> container.scope.launch { writer.discard(uri) }
-                            else -> {
-                                vm.onWriting()
-                                container.scope.launch { vm.onWritten(writer.save(file, uri)) }
-                            }
+                        if (uri != null && file != null) {
+                            vm.onWriting()
+                            container.scope.launch { vm.onWritten(writer.save(file, uri)) }
                         }
                     }
                     LaunchedEffect(state.file) { vm.startSaving()?.let(save::launch) }

@@ -34,7 +34,7 @@ class ErrorTextTest {
 
     @Test
     fun platformErrorCodesHaveMessages() {
-        val platformErrors = setOf(PlatformKeys.INVALID_LINK_ERROR, PlatformKeys.FILE_READ_FAILED, PlatformKeys.FILE_WRITE_FAILED)
+        val platformErrors = setOf(PlatformKeys.INVALID_LINK_ERROR, PlatformKeys.FILE_READ_FAILED)
         assertEquals(emptySet<String>(), platformErrors - ErrorText.knownCodes)
     }
 
