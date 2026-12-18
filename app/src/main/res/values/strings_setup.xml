@@ -44,7 +44,7 @@
     <string name="edit_label">Service / brand name</string>
     <string name="edit_label_placeholder">e.g., Google, GitHub, Facebook</string>
     <string name="edit_account">Account identifier (email or username)</string>
-    <string name="edit_account_placeholder">e.g., user@email.com</string>
+    <string name="edit_account_placeholder">e.g., name@example.com</string>
     <string name="edit_secret">Secret Key</string>
     <string name="edit_secret_hint">Paste the key the website shows when you set up two-factor authentication (a string of letters and numbers).</string>
     <string name="edit_secret_placeholder">ABCD EFGH IJKL...</string>

@@ -20,6 +20,8 @@ val HeeboFamily = FontFamily(
 
 val CodeFamily: FontFamily = FontFamily.Monospace
 
+val CodeDigitsFamily = FontFamily(Font(R.font.jetbrains_mono_800, FontWeight.ExtraBold))
+
 private const val TABULAR_NUMBERS = "tnum"
 private val CodeTracking = (-0.025).em
 
@@ -70,17 +72,17 @@ data class SheshTypography(
     val menuHeader: TextStyle = heebo(10f, FontWeight.Bold).copy(letterSpacing = 0.04.em),
     val countBadge: TextStyle = heebo(12f, FontWeight.Bold),
     val codeDigits: TextStyle = TextStyle(
-        fontFamily = CodeFamily,
+        fontFamily = CodeDigitsFamily,
         fontSize = 23.sp,
-        fontWeight = FontWeight.Black,
+        fontWeight = FontWeight.ExtraBold,
         letterSpacing = CodeTracking,
         fontFeatureSettings = TABULAR_NUMBERS,
     ),
     val codeNext: TextStyle = heebo(10.5f, FontWeight.SemiBold, 1.35f),
     val codeNextDigits: TextStyle = TextStyle(
-        fontFamily = CodeFamily,
+        fontFamily = CodeDigitsFamily,
         fontSize = 10.5.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.ExtraBold,
         letterSpacing = CodeTracking,
         fontFeatureSettings = TABULAR_NUMBERS,
     ),

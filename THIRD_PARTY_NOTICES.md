@@ -4,11 +4,12 @@ Code Shesh is not open source (see `LICENSE`). This file lists the third-party m
 
 ## Fonts
 
-`app/src/main/res/font/` bundles the Heebo font family under the SIL Open Font License 1.1. The full licence text ships with the app in `app/src/main/assets/licenses/OFL-Heebo.txt`.
+`app/src/main/res/font/` bundles two font families under the SIL Open Font License 1.1. The full licence texts ship with the app in `app/src/main/assets/licenses/`.
 
-| Files | Family | Copyright |
-| --- | --- | --- |
-| `heebo_400.ttf`, `heebo_500.ttf`, `heebo_600.ttf`, `heebo_700.ttf` | Heebo 3.100 | Copyright 2014 The Heebo Project Authors (https://github.com/OdedEzer/heebo) |
+| Files | Family | Copyright | Licence text |
+| --- | --- | --- | --- |
+| `heebo_400.ttf`, `heebo_500.ttf`, `heebo_600.ttf`, `heebo_700.ttf` | Heebo 3.100 | Copyright 2014 The Heebo Project Authors (https://github.com/OdedEzer/heebo) | `OFL-Heebo.txt` |
+| `jetbrains_mono_800.ttf`, a subset of JetBrains Mono ExtraBold | JetBrains Mono 2.304 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) | `OFL-JetBrainsMono.txt` |
 
 ## Brand icons
 

@@ -44,7 +44,7 @@
     <string name="edit_label">שם השירות / מותג</string>
     <string name="edit_label_placeholder">לדוגמה: Google, GitHub, Facebook</string>
     <string name="edit_account">מזהה חשבון (אימייל או שם משתמש)</string>
-    <string name="edit_account_placeholder">לדוגמה: user@email.com</string>
+    <string name="edit_account_placeholder">לדוגמה: name@example.com</string>
     <string name="edit_secret">מפתח סודי (Secret)</string>
     <string name="edit_secret_hint">הדביקו את המפתח שהאתר מציג בעת הגדרת אימות דו-שלבי (רצף אותיות ומספרים).</string>
     <string name="edit_secret_placeholder">ABCD EFGH IJKL...</string>

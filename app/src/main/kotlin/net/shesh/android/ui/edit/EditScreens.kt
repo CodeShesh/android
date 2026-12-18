@@ -299,6 +299,7 @@ private fun DetailsFields(state: CodeFormUiState, actions: CodeEditActions) {
                 ),
                 isError = FieldError.SECRET_REQUIRED in state.fieldErrors,
                 onImeAction = { focusManager.clearFocus() },
+                leftToRight = true,
             )
             SecondaryButton(
                 text = stringResource(R.string.edit_paste),

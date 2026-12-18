@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import net.shesh.android.ui.components.SheshBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -544,7 +544,7 @@ private fun MainContent(
     }
 
     if (addSheetOpen) {
-        ModalBottomSheet(onDismissRequest = { addSheetOpen = false }) {
+        SheshBottomSheet(onDismissRequest = { addSheetOpen = false }) {
             AddCodeSheet(
                 actions = AddCodeActions(
                     onScan = {
@@ -574,7 +574,7 @@ private fun MainContent(
     }
 
     pasteLink?.let { link ->
-        ModalBottomSheet(onDismissRequest = { pasteLink = null }) {
+        SheshBottomSheet(onDismissRequest = { pasteLink = null }) {
             PasteLinkSheet(
                 link = link,
                 errorCode = pasteError,

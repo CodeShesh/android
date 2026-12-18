@@ -121,7 +121,7 @@ fun SheshTextField(
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (value.isEmpty() && placeholder != null) {
-                        Text(text = placeholder, style = textStyle, color = colors.textMuted, maxLines = if (singleLine) 1 else Int.MAX_VALUE)
+                        Text(text = placeholder, style = textStyle.copy(textDirection = resolvedStyle.textDirection), color = colors.textMuted, maxLines = if (singleLine) 1 else Int.MAX_VALUE)
                     }
                     innerTextField()
                 }
@@ -141,6 +141,7 @@ fun PasswordField(
     isError: Boolean = false,
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: () -> Unit = {},
+    leftToRight: Boolean = false,
 ) {
     var revealed by rememberSaveable { mutableStateOf(false) }
     val colors = SheshTheme.colors
@@ -151,6 +152,7 @@ fun PasswordField(
         placeholder = placeholder,
         enabled = enabled,
         isError = isError,
+        leftToRight = leftToRight,
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Password,
             imeAction = imeAction,
