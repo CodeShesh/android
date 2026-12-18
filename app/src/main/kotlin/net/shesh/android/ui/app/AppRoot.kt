@@ -47,6 +47,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.shesh.android.AppContainer
@@ -214,16 +215,18 @@ private fun MainContent(
     var pasteError by remember { mutableStateOf<String?>(null) }
     var addError by remember { mutableStateOf<String?>(null) }
     var connectAfterWelcome by rememberSaveable { mutableStateOf(false) }
+    val imageScan = remember { mutableStateOf<Job?>(null) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val origin = nav.currentBackStackEntry
-        scope.launch {
+        imageScan.value?.cancel()
+        imageScan.value = scope.launch {
             try {
                 val file = withContext(Dispatchers.IO) { FileGate.read(context.contentResolver, uri) }
                 val scan = container.core.scanQr(file.bytes, file.name)
                 if (nav.currentBackStackEntry == origin) openScan(nav, handoff, scan)
             } catch (e: CoreException) {
-                addError = e.code
+                if (nav.currentBackStackEntry == origin) addError = e.code
             }
         }
     }

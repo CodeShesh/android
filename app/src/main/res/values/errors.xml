@@ -80,5 +80,5 @@
     <string name="error_image_too_large">This image is larger than 4096 pixels on a side. Use a smaller image.</string>
     <string name="error_image_decode_failed">Couldn\'t read this image. Use a PNG, JPEG, WebP, BMP or GIF image.</string>
     <string name="error_shortcut_unusable">Couldn\'t unlock with your fingerprint or screen lock. Use your vault password. You can turn this on again in Settings.</string>
-    <string name="error_export_partial_file_left">Saving stopped partway, and a partial file may be left where you chose to save it. Delete that file and export again.</string>
+    <string name="error_export_partial_file_left">Couldn\'t finish saving the file. A partial file may be left where you chose to save it, and a file you chose to replace may now be incomplete. Export again under a new name.</string>
 </resources>

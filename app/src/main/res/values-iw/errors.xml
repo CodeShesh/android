@@ -80,5 +80,5 @@
     <string name="error_image_too_large">התמונה הזו גדולה מ-4096 פיקסלים באחד הצדדים. השתמשו בתמונה קטנה יותר.</string>
     <string name="error_image_decode_failed">לא הצלחנו לקרוא את התמונה. השתמשו בתמונה מסוג PNG, JPEG, WebP, BMP או GIF.</string>
     <string name="error_shortcut_unusable">לא ניתן היה לפתוח בטביעת אצבע או בנעילת המסך. השתמשו בסיסמת הכספת. אפשר להפעיל את האפשרות שוב בהגדרות.</string>
-    <string name="error_export_partial_file_left">השמירה נעצרה באמצע, וייתכן שנשאר קובץ חלקי במקום שבחרתם. מחקו את הקובץ הזה וייצאו שוב.</string>
+    <string name="error_export_partial_file_left">לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש.</string>
 </resources>

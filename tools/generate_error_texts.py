@@ -18,7 +18,6 @@ new = {
  'link_account_mismatch': ("The browser approved a different account than the one this phone is connected to. Nothing was changed. Sign in to the right account and try again.", "בדפדפן אושר חשבון אחר מזה שהטלפון מחובר אליו. לא שונה דבר. התחברו לחשבון הנכון ונסו שוב."),
  'credential_in_trash': ("This code is in the account's trash on the website. Restore it there, or delete it from this phone.", "הקוד הזה נמצא בסל המיחזור של החשבון באתר. שחזרו אותו שם, או מחקו אותו מהטלפון הזה."),
  'file_read_failed': ("Couldn't open that file. Try another one.", "לא הצלחנו לפתוח את הקובץ. נסו קובץ אחר."),
- 'file_write_failed': ("Couldn't save the file. Try saving it somewhere else.", "לא הצלחנו לשמור את הקובץ. נסו לשמור אותו במקום אחר."),
  'android_unlinked': ("The account was disconnected from the website. The synced codes were removed from this phone.", "החשבון נותק מהאתר. הקודים המסונכרנים הוסרו מהטלפון הזה."),
  'android_transport_key_required': ("This phone needs to be connected to the account again. Connect it from the Account tab.", "צריך לחבר את הטלפון הזה לחשבון מחדש. חברו אותו בלשונית החשבון."),
  'android_transport_token_stale': ("This phone's connection to the account was replaced. Connect it again from the Account tab.", "החיבור של הטלפון הזה לחשבון הוחלף. חברו אותו מחדש בלשונית החשבון."),
@@ -42,7 +41,7 @@ new = {
  'image_too_large': ("This image is larger than 4096 pixels on a side. Use a smaller image.", "התמונה הזו גדולה מ-4096 פיקסלים באחד הצדדים. השתמשו בתמונה קטנה יותר."),
  'image_decode_failed': ("Couldn't read this image. Use a PNG, JPEG, WebP, BMP or GIF image.", "לא הצלחנו לקרוא את התמונה. השתמשו בתמונה מסוג PNG, JPEG, WebP, BMP או GIF."),
  'shortcut_unusable': ("Couldn't unlock with your fingerprint or screen lock. Use your vault password. You can turn this on again in Settings.", "לא ניתן היה לפתוח בטביעת אצבע או בנעילת המסך. השתמשו בסיסמת הכספת. אפשר להפעיל את האפשרות שוב בהגדרות."),
- 'export_partial_file_left': ("Saving stopped partway, and a partial file may be left where you chose to save it. Delete that file and export again.", "השמירה נעצרה באמצע, וייתכן שנשאר קובץ חלקי במקום שבחרתם. מחקו את הקובץ הזה וייצאו שוב."),
+ 'export_partial_file_left': ("Couldn't finish saving the file. A partial file may be left where you chose to save it, and a file you chose to replace may now be incomplete. Export again under a new name.", "לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש."),
 }
 app_side = ['account_suspended','desktop_transport_token_stale','internal_error','import_file_too_large','image_too_large','image_decode_failed','shortcut_unusable','export_partial_file_left']
 phone_wording = {
