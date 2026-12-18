@@ -14,7 +14,6 @@ fun scenarioTitle(scenario: FakeScenario): Int = when (scenario) {
     FakeScenario.GRACE_EXPIRED -> R.string.scenario_grace_expired
     FakeScenario.DENIED -> R.string.scenario_denied
     FakeScenario.FAIL_CLOSED -> R.string.scenario_fail_closed
-    FakeScenario.REVOKED -> R.string.scenario_revoked
     FakeScenario.UPDATE_REQUIRED -> R.string.scenario_update_required
     FakeScenario.UNLINKED_BY_SERVER -> R.string.scenario_unlinked_by_server
     FakeScenario.NEEDS_REAUTH -> R.string.scenario_needs_reauth

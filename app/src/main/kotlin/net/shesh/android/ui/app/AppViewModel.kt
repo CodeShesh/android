@@ -68,6 +68,10 @@ class AppViewModel(
 
     fun applyScenario(scenario: FakeScenario) = fake?.applyScenario(scenario)
 
+    fun closeUpdateWall() {
+        fake?.applyScenario(FakeScenario.LOCAL)
+    }
+
     fun lock() = viewModelScope.launch { core.lock() }
 
     fun dismissWall() = viewModelScope.launch { core.dismissWall() }

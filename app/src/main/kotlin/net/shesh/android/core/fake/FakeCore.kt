@@ -90,6 +90,7 @@ class FakeCore(
             else -> _shortcut.value
         }
         _crashReportWaiting.value = conditions.crashReportWaiting
+        _syncStatus.value = if (conditions.linked) syncOutcome() else SyncStatus.IDLE
         _wall.value = when {
             conditions.updateRequired -> AppWall.UPDATE_REQUIRED
             conditions.unlinkedByServer -> AppWall.UNLINKED_BY_SERVER
@@ -441,16 +442,18 @@ class FakeCore(
         if (!conditions.linked) return
         _syncStatus.value = SyncStatus.SYNCING
         delay(latencyMillis * 2)
-        _syncStatus.value = when {
-            conditions.offline -> SyncStatus.OFFLINE
-            conditions.syncErrorOnCode -> SyncStatus.ERROR
-            else -> SyncStatus.SYNCED
-        }
+        _syncStatus.value = syncOutcome()
         if (_syncStatus.value == SyncStatus.SYNCED) {
             codes.replaceAll { if (it.isShared) it else it.copy(onAccount = true) }
             _link.value = _link.value?.copy(lastSyncAt = clock())
         }
         publish()
+    }
+
+    private fun syncOutcome(): SyncStatus = when {
+        conditions.offline -> SyncStatus.OFFLINE
+        conditions.syncErrorOnCode -> SyncStatus.ERROR
+        else -> SyncStatus.SYNCED
     }
 
     override suspend fun accountInfo(): AccountInfo {
@@ -619,7 +622,7 @@ class FakeCore(
     private fun seedDemo() {
         val work = Folder(UUID.randomUUID().toString(), DEMO_FOLDER)
         folders = mutableListOf(work)
-        collections = if (conditions.organization || conditions.revoked) {
+        collections = if (conditions.organization) {
             listOf(OrgCollection(UUID.randomUUID().toString(), DEMO_COLLECTION_SERVERS), OrgCollection(UUID.randomUUID().toString(), DEMO_COLLECTION_MARKETING))
         } else {
             emptyList()

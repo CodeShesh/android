@@ -358,4 +358,6 @@
     <string name="wall_crash_remembered">הבחירה שלכם נשמרת. אפשר לשנות אותה בהגדרות.</string>
     <string name="wall_crash_send">שליחה</string>
     <string name="wall_crash_dont_send">לא לשלוח</string>
+    <string name="import_preview_note">גרסת תצוגה מקדימה: הקובץ שתבחרו לא נקרא, והקודים שיוצגו הם דוגמה. אל תזינו סיסמה של גיבוי אמיתי.</string>
+    <string name="export_preview_note">גרסת תצוגה מקדימה: לא נשמר קובץ. אל תזינו כאן סיסמה אמיתית.</string>
 </resources>

@@ -322,4 +322,6 @@
     <string name="wall_crash_remembered">Your choice is remembered. You can change it in Settings.</string>
     <string name="wall_crash_send">Send</string>
     <string name="wall_crash_dont_send">Don\'t send</string>
+    <string name="import_preview_note">Preview build: the file you choose is not read, and the codes shown are samples. Do not enter the password of a real backup.</string>
+    <string name="export_preview_note">Preview build: no file is saved. Do not enter a real password here.</string>
 </resources>

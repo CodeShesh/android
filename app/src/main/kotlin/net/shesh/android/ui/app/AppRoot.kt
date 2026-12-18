@@ -68,6 +68,7 @@ import net.shesh.android.ui.phones.PhonesScreen
 import net.shesh.android.ui.phones.PhonesViewModel
 import net.shesh.android.ui.settings.AboutScreen
 import net.shesh.android.ui.settings.ChangePasswordActions
+import net.shesh.android.ui.settings.ChangePasswordViewModel
 import net.shesh.android.ui.settings.ChangePasswordScreen
 import net.shesh.android.ui.settings.PolicyScreen
 import net.shesh.android.ui.settings.SettingsActions
@@ -122,7 +123,12 @@ fun AppRoot(container: AppContainer) {
             PreviewBanner(Modifier.fillMaxWidth())
             Box(Modifier.weight(1f)) {
                 when {
-                    app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(onClose = { activity?.finish() })
+                    app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(
+                        onClose = {
+                            appVm.closeUpdateWall()
+                            activity?.finish()
+                        },
+                    )
                     app.vaultState == VaultState.NO_VAULT -> {
                         val state by startVm.create.collectAsStateWithLifecycle()
                         CreateVaultScreen(
@@ -482,29 +488,18 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.CHANGE_PASSWORD) {
-                    val state by settingsVm.state.collectAsStateWithLifecycle()
-                    var formOpened by rememberSaveable { mutableStateOf(false) }
-                    LaunchedEffect(Unit) {
-                        if (!formOpened) {
-                            formOpened = true
-                            settingsVm.resetChangePassword()
-                        }
-                    }
-                    LaunchedEffect(state.changePassword.done) {
-                        if (state.changePassword.done) {
-                            settingsVm.resetChangePassword()
-                            nav.popBackStack()
-                        }
-                    }
+                    val vm = viewModel { ChangePasswordViewModel(container.core) }
+                    val state by vm.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
                     ChangePasswordScreen(
-                        state = state.changePassword,
+                        state = state,
                         busy = state.busy,
                         errorCode = state.errorCode,
                         actions = ChangePasswordActions(
-                            onCurrentChange = settingsVm::onCurrentPasswordChange,
-                            onNewChange = settingsVm::onNewPasswordChange,
-                            onConfirmationChange = settingsVm::onConfirmPasswordChange,
-                            onSubmit = settingsVm::changePassword,
+                            onCurrentChange = vm::onCurrentChange,
+                            onNewChange = vm::onNewChange,
+                            onConfirmationChange = vm::onConfirmationChange,
+                            onSubmit = vm::submit,
                             onBack = { nav.popBackStack() },
                         ),
                     )

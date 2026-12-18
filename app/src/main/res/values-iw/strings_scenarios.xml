@@ -8,7 +8,6 @@
     <string name="scenario_grace_expired">בדיקת הארגון באיחור</string>
     <string name="scenario_denied">הארגון חסם את הגישה</string>
     <string name="scenario_fail_closed">ארגון שנועל כשאין חיבור</string>
-    <string name="scenario_revoked">הטלפון הוסר מהחשבון</string>
     <string name="scenario_update_required">נדרש עדכון לאפליקציה</string>
     <string name="scenario_unlinked_by_server">החשבון נותק על ידי השרת</string>
     <string name="scenario_needs_reauth">צריך להתחבר מחדש</string>

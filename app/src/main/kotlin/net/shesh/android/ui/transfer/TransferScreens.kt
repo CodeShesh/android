@@ -171,6 +171,7 @@ fun ImportScreen(
                 .padding(horizontal = ScreenEdge, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Banner(text = stringResource(R.string.import_preview_note), tone = BannerTone.INFO)
             when {
                 state.step == ImportStep.SOURCE || source == null -> SourceStep(onSource = actions.onSource)
                 state.step == ImportStep.INPUT -> InputStep(source = source, state = state, actions = actions)
@@ -814,6 +815,7 @@ fun ExportScreen(
                 .padding(horizontal = ScreenEdge, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Banner(text = stringResource(R.string.export_preview_note), tone = BannerTone.INFO)
             if (state.forbidden) {
                 Banner(
                     text = stringResource(R.string.error_export_forbidden_by_org),

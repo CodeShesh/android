@@ -8,7 +8,6 @@
     <string name="scenario_grace_expired">Organization check overdue</string>
     <string name="scenario_denied">Organization denied access</string>
     <string name="scenario_fail_closed">Organization that locks when offline</string>
-    <string name="scenario_revoked">This phone was removed from the account</string>
     <string name="scenario_update_required">App update required</string>
     <string name="scenario_unlinked_by_server">Disconnected by the server</string>
     <string name="scenario_needs_reauth">Sign in again</string>

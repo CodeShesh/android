@@ -20,7 +20,7 @@ Code Shesh is a 2FA hub, not a password manager: it stores the second factor, ne
 
 ## Installation
 
-The app is not released yet. It will be available on Google Play. The current build is a preview: it runs on sample data that is gone when the app closes, and it does not connect to a server. It keeps only its own settings, such as the theme and the language.
+The app is not released yet. It will be available on Google Play. The current build is a preview: it runs on sample data that it keeps only in memory, so the data is gone once Android stops the app, and it does not connect to a server. It keeps only its own settings, such as the theme and the language.
 
 ## Common questions
 

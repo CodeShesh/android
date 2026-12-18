@@ -20,14 +20,6 @@ import net.shesh.android.settings.LanguageController
 import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.app.launchCore
 
-data class ChangePasswordUiState(
-    val current: String = "",
-    val new: String = "",
-    val confirmation: String = "",
-    val mismatch: Boolean = false,
-    val done: Boolean = false,
-)
-
 data class SettingsUiState(
     val security: SecuritySettings? = null,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
@@ -38,7 +30,6 @@ data class SettingsUiState(
     val shortcutExplainOpen: Boolean = false,
     val link: LinkInfo? = null,
     val policy: PolicyStatus? = null,
-    val changePassword: ChangePasswordUiState = ChangePasswordUiState(),
     val appVersion: String = "",
     val installId: String = "",
     val busy: Boolean = false,
@@ -100,25 +91,9 @@ class SettingsViewModel(
         applyShortcut(true)
     }
 
-    fun onCurrentPasswordChange(value: String) = updatePassword { it.copy(current = value) }
-    fun onNewPasswordChange(value: String) = updatePassword { it.copy(new = value, mismatch = false) }
-    fun onConfirmPasswordChange(value: String) = updatePassword { it.copy(confirmation = value, mismatch = false) }
-    fun changePassword() {
-        val form = local.value.changePassword
-        if (form.new != form.confirmation) return updatePassword { it.copy(mismatch = true) }
-        launchCore(::setBusy, ::setError) {
-            core.changeMasterPassword(form.current, form.new)
-            updatePassword { ChangePasswordUiState(done = true) }
-        }
-    }
-    fun resetChangePassword() = updatePassword { ChangePasswordUiState() }
-
     fun clearError() = local.update { it.copy(errorCode = null) }
 
     private fun applyShortcut(enabled: Boolean) = launchCore(::setBusy, ::setError) { core.setShortcutEnabled(enabled) }
-    private fun updatePassword(change: (ChangePasswordUiState) -> ChangePasswordUiState) {
-        local.update { it.copy(changePassword = change(it.changePassword), errorCode = null) }
-    }
     private fun setBusy(busy: Boolean) = local.update { it.copy(busy = busy) }
     private fun setError(code: String) = local.update { it.copy(errorCode = code) }
 }
