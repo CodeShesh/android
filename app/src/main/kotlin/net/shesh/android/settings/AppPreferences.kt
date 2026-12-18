@@ -1,0 +1,65 @@
+package net.shesh.android.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class ThemeChoice { SYSTEM, LIGHT, DARK }
+
+enum class CrashConsent { UNASKED, SEND, DONT_SEND }
+
+class AppPreferences(private val prefs: SharedPreferences) {
+
+    constructor(context: Context) : this(context.getSharedPreferences(FILE, Context.MODE_PRIVATE))
+
+    private val _theme = MutableStateFlow(readTheme())
+    val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
+
+    private val _crashConsent = MutableStateFlow(readConsent())
+    val crashConsent: StateFlow<CrashConsent> = _crashConsent.asStateFlow()
+
+    private val _hiddenCollectionAccounts = MutableStateFlow(prefs.getStringSet(KEY_HIDE_COLLECTIONS, emptySet()).orEmpty())
+    val hiddenCollectionAccounts: StateFlow<Set<String>> = _hiddenCollectionAccounts.asStateFlow()
+
+    var followAccountLanguage: Boolean
+        get() = prefs.getBoolean(KEY_FOLLOW_ACCOUNT_LANGUAGE, true)
+        set(value) = prefs.edit { putBoolean(KEY_FOLLOW_ACCOUNT_LANGUAGE, value) }
+
+    var lastAppliedLocale: String?
+        get() = prefs.getString(KEY_LAST_APPLIED_LOCALE, null)
+        set(value) = prefs.edit { putString(KEY_LAST_APPLIED_LOCALE, value) }
+
+    fun setTheme(choice: ThemeChoice) {
+        prefs.edit { putString(KEY_THEME, choice.name) }
+        _theme.value = choice
+    }
+
+    fun setCrashConsent(consent: CrashConsent) {
+        prefs.edit { putString(KEY_CRASH_CONSENT, consent.name) }
+        _crashConsent.value = consent
+    }
+
+    fun setCollectionsHidden(account: String, hidden: Boolean) {
+        val updated = if (hidden) _hiddenCollectionAccounts.value + account else _hiddenCollectionAccounts.value - account
+        prefs.edit { putStringSet(KEY_HIDE_COLLECTIONS, updated) }
+        _hiddenCollectionAccounts.value = updated
+    }
+
+    private fun readTheme(): ThemeChoice =
+        prefs.getString(KEY_THEME, null)?.let { runCatching { ThemeChoice.valueOf(it) }.getOrNull() } ?: ThemeChoice.SYSTEM
+
+    private fun readConsent(): CrashConsent =
+        prefs.getString(KEY_CRASH_CONSENT, null)?.let { runCatching { CrashConsent.valueOf(it) }.getOrNull() } ?: CrashConsent.UNASKED
+
+    private companion object {
+        const val FILE = "app_preferences"
+        const val KEY_THEME = "theme"
+        const val KEY_CRASH_CONSENT = "crash_consent"
+        const val KEY_FOLLOW_ACCOUNT_LANGUAGE = "follow_account_language"
+        const val KEY_LAST_APPLIED_LOCALE = "last_applied_locale"
+        const val KEY_HIDE_COLLECTIONS = "hide_collections"
+    }
+}
