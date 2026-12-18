@@ -228,7 +228,6 @@ data class UnlockActions(
     val onOpenShortcut: () -> Unit,
     val onShortcutAccepted: () -> Unit,
     val onShortcutCancelled: () -> Unit,
-    val onTurnShortcutOnAgain: () -> Unit,
 )
 
 private const val HEBREW_LANGUAGE = "he"
@@ -327,7 +326,7 @@ fun UnlockScreen(
     val colors = SheshTheme.colors
     val type = SheshTheme.type
     val spacing = SheshTheme.spacing
-    val submit = if (state.shortcut == ShortcutState.INVALIDATED) actions.onTurnShortcutOnAgain else actions.onSubmit
+    val submit = actions.onSubmit
     AuthBackground(modifier = modifier) {
         Column(
             modifier = Modifier
@@ -445,15 +444,7 @@ fun ConnectScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = SheshTheme.spacing
-    var openedUrl by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = state.step == ConnectStep.WAITING, onBack = actions.onCancel)
-    LaunchedEffect(state.approvalUrl) {
-        val url = state.approvalUrl
-        if (url != null && url != openedUrl) {
-            openedUrl = url
-            actions.onOpenBrowser(url)
-        }
-    }
     AuthBackground(modifier = modifier) {
         AuthColumn(
             modifier = Modifier

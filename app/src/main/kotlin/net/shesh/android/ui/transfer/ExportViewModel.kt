@@ -55,7 +55,6 @@ class ExportViewModel(private val core: SheshCore) : ViewModel() {
     fun exportWithPassword() = run { core.verifyMasterPassword(local.value.masterPassword) }
     fun exportWithShortcut() = run { }
     fun onSaved() = local.update { ExportUiState() }
-    fun onFileError(code: String) = setError(code)
 
     private fun run(check: suspend () -> Unit) = launchCore(::setBusy, ::setError) {
         check()

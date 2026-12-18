@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scenario_local">בטלפון בלבד, בלי חשבון</string>
+    <string name="scenario_linked">מחובר לחשבון</string>
+    <string name="scenario_organization">ארגון שמחייב חשבון</string>
+    <string name="scenario_organization_autolock_7">ארגון עם נעילה אוטומטית אחרי 7 דקות</string>
+    <string name="scenario_organization_export_forbidden">ארגון שחוסם ייצוא</string>
+    <string name="scenario_grace_expired">בדיקת הארגון באיחור</string>
+    <string name="scenario_denied">הארגון חסם את הגישה</string>
+    <string name="scenario_fail_closed">ארגון שנועל כשאין חיבור</string>
+    <string name="scenario_revoked">הטלפון הוסר מהחשבון</string>
+    <string name="scenario_update_required">נדרש עדכון לאפליקציה</string>
+    <string name="scenario_unlinked_by_server">החשבון נותק על ידי השרת</string>
+    <string name="scenario_needs_reauth">צריך להתחבר מחדש</string>
+    <string name="scenario_link_expired">בקשת החיבור פגה</string>
+    <string name="scenario_link_account_mismatch">חיבור לחשבון אחר</string>
+    <string name="scenario_link_offline">אין חיבור בזמן ההתחברות</string>
+    <string name="scenario_offline">אין חיבור</string>
+    <string name="scenario_sync_error_on_code">קוד אחד לא סונכרן</string>
+    <string name="scenario_quota_reached">הגעתם למגבלת החבילה</string>
+    <string name="scenario_disconnect_sync_failed">ניתוק אחרי סנכרון שנכשל</string>
+    <string name="scenario_disconnect_offline">ניתוק בלי חיבור</string>
+    <string name="scenario_disconnect_server_unreachable">ניתוק כשהשרת לא עונה</string>
+    <string name="scenario_revoke_fails">הסרת מכשיר נכשלת</string>
+    <string name="scenario_shortcut_invalidated">הפתיחה המהירה כובתה על ידי המכשיר</string>
+    <string name="scenario_crash_report_waiting">דוח קריסה ממתין</string>
+</resources>

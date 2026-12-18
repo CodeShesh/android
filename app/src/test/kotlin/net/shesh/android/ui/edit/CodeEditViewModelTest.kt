@@ -4,6 +4,7 @@ import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MASTER_PASSWORD
+import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.code
 import net.shesh.android.support.codes
@@ -208,15 +209,15 @@ class CodeEditViewModelTest {
         const val NEW_LABEL = "Example"
         const val RENAMED = "Renamed"
         const val ACCOUNT = "someone@example.com"
-        const val SECRET = "JBSWY3DPEHPK3PXP"
+        val SECRET = randomOtpSecret()
         const val SHARED_ID = "shared"
         const val GOOGLE = "Google"
         const val SLACK = "Slack"
         const val ISSUER = "Example"
         const val LINK_ACCOUNT = "alice@example.com"
-        const val OTP_LINK =
-            "otpauth://totp/Example:alice%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=SHA256&digits=8&period=60"
-        const val HOTP_LINK = "otpauth://hotp/Example:alice%40example.com?secret=JBSWY3DPEHPK3PXP&counter=1"
+        val OTP_LINK =
+            "otpauth://totp/Example:alice%40example.com?secret=$SECRET&issuer=Example&algorithm=SHA256&digits=8&period=60"
+        val HOTP_LINK = "otpauth://hotp/Example:alice%40example.com?secret=$SECRET&counter=1"
         const val WRONG_SUFFIX = "x"
         const val WRONG_PASSWORD = "wrong_password"
         const val INVALID_LINK = "invalid_otpauth_link"

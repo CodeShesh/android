@@ -93,7 +93,6 @@ import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.ScreenHeader
 import net.shesh.android.ui.components.SearchField
 import net.shesh.android.ui.components.SecondaryButton
-import net.shesh.android.ui.components.SheetContent
 import net.shesh.android.ui.components.SheetHeader
 import net.shesh.android.ui.components.SheshBottomSheet
 import net.shesh.android.ui.components.SheshDialog
@@ -1098,7 +1097,7 @@ fun PasteLinkSheet(
     actions: PasteLinkActions,
     modifier: Modifier = Modifier,
 ) {
-    SheetContent(modifier = modifier) {
+    SheshBottomSheet(onDismissRequest = actions.onDismiss, modifier = modifier) {
         SheetHeader(
             title = stringResource(R.string.add_paste_link),
             icon = SheshIcons.Link,

@@ -72,8 +72,9 @@ fun SheshBottomSheet(
         tonalElevation = 0.dp,
         scrimColor = colors.bgOverlay,
         dragHandle = { SheetHandle() },
-        content = content,
-    )
+    ) {
+        SheetContent(content = content)
+    }
 }
 
 @Composable

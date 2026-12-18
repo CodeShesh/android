@@ -4,6 +4,7 @@ import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MASTER_PASSWORD
+import net.shesh.android.support.randomPassword
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
@@ -108,7 +109,7 @@ class ExportViewModelTest {
         const val WRONG_PASSWORD = "wrong_password"
         const val WRONG_SUFFIX = "x"
         const val JSON_EXTENSION = ".json"
-        const val SHORT_FILE_PASSWORD = "1234567"
-        const val FILE_PASSWORD = "12345678"
+        val SHORT_FILE_PASSWORD = randomPassword(7)
+        val FILE_PASSWORD = randomPassword(8)
     }
 }

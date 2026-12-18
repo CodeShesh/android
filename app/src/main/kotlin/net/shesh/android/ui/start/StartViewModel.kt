@@ -74,8 +74,12 @@ class StartViewModel(private val core: SheshCore) : ViewModel() {
         val password = _unlock.value.password
         launchCore({ busy -> _unlock.update { it.copy(busy = busy) } }, { code -> _unlock.update { it.copy(errorCode = code) } }) {
             core.unlock(password)
-            _unlock.value = UnlockUiState(shortcut = core.shortcut.value)
+            resetUnlockForm()
         }
+    }
+
+    private fun resetUnlockForm() {
+        _unlock.value = UnlockUiState(shortcut = core.shortcut.value)
     }
 
     fun openShortcutPrompt() = _unlock.update { it.copy(shortcutPromptOpen = true) }
@@ -86,6 +90,7 @@ class StartViewModel(private val core: SheshCore) : ViewModel() {
         _unlock.update { it.copy(shortcutPromptOpen = false) }
         launchCore({ busy -> _unlock.update { it.copy(busy = busy) } }, { code -> _unlock.update { it.copy(errorCode = code) } }) {
             core.unlockWithShortcut()
+            resetUnlockForm()
         }
     }
 

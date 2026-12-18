@@ -51,7 +51,6 @@ class AppViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 
     init {
-        language.onStart()
         viewModelScope.launch { core.link.collect { language.onAccountLanguage(it?.language) } }
         viewModelScope.launch {
             combine(crashReports.reportWaiting, preferences.crashConsent) { w, c -> w to c }.collect { (waiting, consent) ->

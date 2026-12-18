@@ -178,6 +178,19 @@ class LanguageControllerTest {
         assertEquals(emptyList<String>(), locales.applied)
     }
 
+    @Test
+    fun languageChangedInSystemSettingsWhileTheAppRunsStopsFollowingAtTheNextStart() {
+        val controller = controller()
+        controller.onStart()
+        controller.onAccountLanguage(HEBREW)
+        locales.currentTag = ENGLISH
+        controller.onStart()
+        controller.onAccountLanguage(HEBREW)
+        assertEquals(LanguageChoice.ENGLISH, controller.choice.value)
+        assertFalse(prefs.followAccountLanguage)
+        assertEquals(ENGLISH, locales.currentTag)
+    }
+
     private companion object {
         const val HEBREW = "he"
         const val LEGACY_HEBREW = "iw"

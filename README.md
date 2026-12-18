@@ -20,7 +20,7 @@ Code Shesh is a 2FA hub, not a password manager: it stores the second factor, ne
 
 ## Installation
 
-The app is not released yet. It will be available on Google Play. The current build is a preview that runs on sample data and saves nothing.
+The app is not released yet. It will be available on Google Play. The current build is a preview: it runs on sample data that is gone when the app closes, and it does not connect to a server. It keeps only its own settings, such as the theme and the language.
 
 ## Common questions
 
@@ -56,4 +56,4 @@ Contact us through the form at <https://shesh.net/contact>. To report a security
 
 Copyright (c) Code Shesh. All rights reserved. The source is published so that it can be read; no licence is granted beyond viewing and forking on GitHub. See [LICENSE](LICENSE).
 
-The Heebo font, brand icons and libraries come from third parties and keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The Heebo and JetBrains Mono fonts, brand icons and libraries come from third parties and keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

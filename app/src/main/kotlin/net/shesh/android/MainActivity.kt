@@ -13,4 +13,9 @@ class MainActivity : AppCompatActivity() {
         val container = (application as SheshApplication).container
         setContent { AppRoot(container) }
     }
+
+    override fun onStart() {
+        super.onStart()
+        (application as SheshApplication).container.language.onStart()
+    }
 }

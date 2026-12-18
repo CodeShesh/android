@@ -27,7 +27,6 @@ data class AccountUiState(
     val confirmRevoke: Device? = null,
     val disconnectPreview: DisconnectPreview? = null,
     val disconnectResult: DisconnectResult? = null,
-    val loading: Boolean = false,
     val busy: Boolean = false,
     val errorCode: String? = null,
 )
@@ -39,7 +38,7 @@ class AccountViewModel(private val core: SheshCore) : ViewModel() {
         ui.copy(link = link, policy = policy, syncStatus = sync)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AccountUiState())
 
-    fun load() = launchCore({ b -> local.update { it.copy(loading = b) } }, ::setError) {
+    fun load() = launchCore({}, ::setError) {
         val info = core.accountInfo()
         val devices = core.devices()
         local.update { it.copy(info = info, devices = devices, errorCode = null) }

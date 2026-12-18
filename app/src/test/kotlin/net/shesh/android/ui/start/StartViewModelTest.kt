@@ -3,6 +3,7 @@ package net.shesh.android.ui.start
 import net.shesh.android.core.VaultState
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.support.MASTER_PASSWORD
+import net.shesh.android.support.randomPassword
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.blocking
 import org.junit.Assert.assertEquals
@@ -125,6 +126,23 @@ class StartViewModelTest {
     }
 
     @Test
+    fun shortcutUnlockClearsAWrongPasswordTypedBefore() {
+        createVault(MASTER_PASSWORD)
+        blocking {
+            core.setShortcutEnabled(true)
+            core.lock()
+        }
+        viewModel.onUnlockPasswordChange(MASTER_PASSWORD + EXTRA)
+        viewModel.unlockWithPassword()
+        main.settle()
+        viewModel.onShortcutAccepted()
+        main.settle()
+        assertEquals(VaultState.UNLOCKED, core.vaultState.value)
+        assertEquals("", viewModel.unlock.value.password)
+        assertNull(viewModel.unlock.value.errorCode)
+    }
+
+    @Test
     fun strengthGrowsWithLengthAndVariety() {
         assertEquals(PasswordStrength.EMPTY, StartViewModel.strengthOf(""))
         assertEquals(PasswordStrength.WEAK, StartViewModel.strengthOf("Ab1!"))
@@ -134,7 +152,7 @@ class StartViewModelTest {
     }
 
     private companion object {
-        const val SHORT_PASSWORD = "short"
+        val SHORT_PASSWORD = randomPassword(5)
         const val EXTRA = "x"
         const val WRONG_PASSWORD = "wrong_password"
         const val SHORTCUT_UNAVAILABLE = "shortcut_unavailable"

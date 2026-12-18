@@ -8,6 +8,7 @@ import net.shesh.android.settings.LanguageChoice
 import net.shesh.android.settings.LanguageController
 import net.shesh.android.support.InMemorySharedPreferences
 import net.shesh.android.support.MASTER_PASSWORD
+import net.shesh.android.support.randomPassword
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.RecordingLocales
 import net.shesh.android.support.blocking
@@ -129,7 +130,7 @@ class SettingsViewModelTest {
 
     private companion object {
         const val APP_VERSION = "0.1.0"
-        const val NEW_PASSWORD = "another long password"
+        val NEW_PASSWORD = randomPassword()
         const val MISMATCH = "x"
         const val WRONG_PASSWORD = "wrong_password"
         const val HEBREW = "he"

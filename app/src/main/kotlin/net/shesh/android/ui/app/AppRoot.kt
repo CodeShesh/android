@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
-import net.shesh.android.ui.components.SheshBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,7 +142,6 @@ fun AppRoot(container: AppContainer) {
                                 onOpenShortcut = startVm::openShortcutPrompt,
                                 onShortcutAccepted = startVm::onShortcutAccepted,
                                 onShortcutCancelled = startVm::onShortcutCancelled,
-                                onTurnShortcutOnAgain = startVm::unlockWithPassword,
                             ),
                             appearance = appearance,
                         )
@@ -338,11 +336,10 @@ private fun MainContent(
                         navArgument(Routes.ARG_LINK) { type = NavType.StringType; defaultValue = "" },
                     ),
                 ) { entry ->
-                    val vm = viewModel { CodeEditViewModel(container.core) }
-                    val state by vm.state.collectAsStateWithLifecycle()
                     val codeId = entry.arguments?.getString(Routes.ARG_CODE_ID).orEmpty().ifEmpty { null }
                     val link = entry.arguments?.getString(Routes.ARG_LINK).orEmpty().ifEmpty { null }
-                    LaunchedEffect(codeId, link) { vm.load(codeId, link) }
+                    val vm = viewModel { CodeEditViewModel(container.core).apply { load(codeId, link) } }
+                    val state by vm.state.collectAsStateWithLifecycle()
                     LaunchedEffect(state.saved) { if (state.saved) nav.popBackStack() }
                     CodeEditScreen(
                         state = state,
@@ -412,10 +409,10 @@ private fun MainContent(
                     val vm = viewModel { ImportViewModel(container.core) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                        if (uri != null) readBytes(context, uri)?.let(vm::useFile) ?: vm.onFileError(PlatformKeys.FILE_READ_FAILED)
+                        if (uri != null) vm.useFile(ByteArray(0))
                     }
                     val openImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-                        if (uri != null) readBytes(context, uri)?.let(vm::useFile) ?: vm.onFileError(PlatformKeys.FILE_READ_FAILED)
+                        if (uri != null) vm.useFile(ByteArray(0))
                     }
                     ImportScreen(
                         state = state,
@@ -442,15 +439,7 @@ private fun MainContent(
                 composable(Routes.EXPORT) {
                     val vm = viewModel { ExportViewModel(container.core) }
                     val state by vm.state.collectAsStateWithLifecycle()
-                    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PlatformKeys.MIME_ANY)) { uri ->
-                        val file = state.file
-                        if (uri != null && file != null && !writeBytes(context, uri, file.bytes)) {
-                            vm.onFileError(PlatformKeys.FILE_WRITE_FAILED)
-                        } else {
-                            vm.onSaved()
-                        }
-                    }
-                    LaunchedEffect(state.file) { state.file?.let { save.launch(it.fileName) } }
+                    LaunchedEffect(state.file) { if (state.file != null) vm.onSaved() }
                     ExportScreen(
                         state = state,
                         actions = ExportActions(
@@ -494,8 +483,19 @@ private fun MainContent(
                 }
                 composable(Routes.CHANGE_PASSWORD) {
                     val state by settingsVm.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(Unit) { settingsVm.resetChangePassword() }
-                    LaunchedEffect(state.changePassword.done) { if (state.changePassword.done) nav.popBackStack() }
+                    var formOpened by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        if (!formOpened) {
+                            formOpened = true
+                            settingsVm.resetChangePassword()
+                        }
+                    }
+                    LaunchedEffect(state.changePassword.done) {
+                        if (state.changePassword.done) {
+                            settingsVm.resetChangePassword()
+                            nav.popBackStack()
+                        }
+                    }
                     ChangePasswordScreen(
                         state = state.changePassword,
                         busy = state.busy,
@@ -544,58 +544,54 @@ private fun MainContent(
     }
 
     if (addSheetOpen) {
-        SheshBottomSheet(onDismissRequest = { addSheetOpen = false }) {
-            AddCodeSheet(
-                actions = AddCodeActions(
-                    onScan = {
-                        addSheetOpen = false
-                        nav.navigate(Routes.SCAN)
-                    },
-                    onPickImage = {
-                        addSheetOpen = false
-                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                    onPasteLink = {
-                        addSheetOpen = false
-                        pasteLink = ""
-                    },
-                    onTypeIn = {
-                        addSheetOpen = false
-                        nav.navigate(Routes.edit())
-                    },
-                    onImport = {
-                        addSheetOpen = false
-                        nav.navigate(Routes.IMPORT)
-                    },
-                    onDismiss = { addSheetOpen = false },
-                ),
-            )
-        }
+        AddCodeSheet(
+            actions = AddCodeActions(
+                onScan = {
+                    addSheetOpen = false
+                    nav.navigate(Routes.SCAN)
+                },
+                onPickImage = {
+                    addSheetOpen = false
+                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onPasteLink = {
+                    addSheetOpen = false
+                    pasteLink = ""
+                },
+                onTypeIn = {
+                    addSheetOpen = false
+                    nav.navigate(Routes.edit())
+                },
+                onImport = {
+                    addSheetOpen = false
+                    nav.navigate(Routes.IMPORT)
+                },
+                onDismiss = { addSheetOpen = false },
+            ),
+        )
     }
 
     pasteLink?.let { link ->
-        SheshBottomSheet(onDismissRequest = { pasteLink = null }) {
-            PasteLinkSheet(
-                link = link,
-                errorCode = pasteError,
-                actions = PasteLinkActions(
-                    onLinkChange = {
-                        pasteLink = it
-                        pasteError = null
-                    },
-                    onPasteFromClipboard = { readClipboard(context)?.let { pasteLink = it } },
-                    onContinue = {
-                        if (net.shesh.android.core.OtpAuth.looksLikeLink(link)) {
-                            pasteLink = null
-                            nav.navigate(Routes.edit(link = link))
-                        } else {
-                            pasteError = PlatformKeys.INVALID_LINK_ERROR
-                        }
-                    },
-                    onDismiss = { pasteLink = null },
-                ),
-            )
-        }
+        PasteLinkSheet(
+            link = link,
+            errorCode = pasteError,
+            actions = PasteLinkActions(
+                onLinkChange = {
+                    pasteLink = it
+                    pasteError = null
+                },
+                onPasteFromClipboard = { readClipboard(context)?.let { pasteLink = it } },
+                onContinue = {
+                    if (net.shesh.android.core.OtpAuth.looksLikeLink(link)) {
+                        pasteLink = null
+                        nav.navigate(Routes.edit(link = link))
+                    } else {
+                        pasteError = PlatformKeys.INVALID_LINK_ERROR
+                    }
+                },
+                onDismiss = { pasteLink = null },
+            ),
+        )
     }
 }
 
@@ -617,12 +613,6 @@ private fun copySensitive(context: Context, text: String) {
 private fun readClipboard(context: Context): String? =
     context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }
         ?.getItemAt(0)?.coerceToText(context)?.toString()
-
-private fun readBytes(context: Context, uri: Uri): ByteArray? =
-    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-
-private fun writeBytes(context: Context, uri: Uri, bytes: ByteArray): Boolean =
-    runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } != null }.getOrDefault(false)
 
 private fun openAppSettings(context: Context) {
     context.startActivity(

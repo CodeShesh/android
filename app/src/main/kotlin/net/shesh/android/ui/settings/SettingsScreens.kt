@@ -1010,7 +1010,7 @@ fun AboutScreen(
                 SectionHeader(text = stringResource(R.string.about_scenarios_title), modifier = Modifier.padding(top = 14.dp))
                 SettingsHint(text = stringResource(R.string.about_scenarios_desc))
                 scenarios.forEach { scenario ->
-                    ListRow(title = scenario.name, onClick = { onScenario(scenario) })
+                    ListRow(title = stringResource(scenarioTitle(scenario)), onClick = { onScenario(scenario) })
                 }
             }
         }

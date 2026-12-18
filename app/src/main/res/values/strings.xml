@@ -23,7 +23,7 @@
     <string name="unlock_submit">Unlock</string>
     <string name="unlock_unlocking">Unlocking...</string>
     <string name="unlock_shortcut_button">Unlock with fingerprint or face</string>
-    <string name="unlock_shortcut_invalidated">Quick unlock was turned off because the fingerprints or the screen lock on this device changed. Unlock with your password to turn it on again.</string>
+    <string name="unlock_shortcut_invalidated">Quick unlock was turned off because the fingerprints or the screen lock on this device changed. Unlock with your password, then turn it on again in Settings.</string>
     <string name="unlock_shortcut_prompt_title">Quick unlock</string>
     <string name="unlock_shortcut_prompt_text">This preview build has no fingerprint check. Continue to open the sample vault.</string>
     <string name="codes_search">Search...</string>

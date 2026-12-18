@@ -72,7 +72,6 @@ import net.shesh.android.ui.components.MenuSeparator
 import net.shesh.android.ui.components.MiniButton
 import net.shesh.android.ui.components.PillButton
 import net.shesh.android.ui.components.SearchField
-import net.shesh.android.ui.components.SheetContent
 import net.shesh.android.ui.components.SheetHeader
 import net.shesh.android.ui.components.SheshBottomSheet
 import net.shesh.android.ui.components.SheshIconButton
@@ -939,7 +938,7 @@ fun AddCodeSheet(
     actions: AddCodeActions,
     modifier: Modifier = Modifier,
 ) {
-    SheetContent(modifier = modifier) {
+    SheshBottomSheet(onDismissRequest = actions.onDismiss, modifier = modifier) {
         SheetHeader(
             title = stringResource(R.string.add_title),
             icon = SheshIcons.Plus,

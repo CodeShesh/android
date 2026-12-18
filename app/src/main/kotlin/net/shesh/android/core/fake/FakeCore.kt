@@ -80,7 +80,6 @@ class FakeCore(
     override val shortcut: StateFlow<ShortcutState> = _shortcut.asStateFlow()
     val crashReportWaiting: StateFlow<Boolean> = _crashReportWaiting.asStateFlow()
     override val analyticsEnabled: StateFlow<Boolean> = _analyticsEnabled.asStateFlow()
-    val currentConditions: FakeConditions get() = conditions
 
     fun applyScenario(scenario: FakeScenario) {
         conditions = scenario.conditions
@@ -226,6 +225,14 @@ class FakeCore(
 
     override suspend fun parseOtpLink(link: String): OtpLink {
         work()
+        return try {
+            parseLink(link)
+        } catch (_: IllegalArgumentException) {
+            throw CoreException("invalid_otpauth_link")
+        }
+    }
+
+    private fun parseLink(link: String): OtpLink {
         if (!link.trim().lowercase().startsWith(OTPAUTH_PREFIX)) throw CoreException("invalid_otpauth_link")
         val path = link.substringAfter(OTPAUTH_PREFIX).substringBefore('?')
         val name = java.net.URLDecoder.decode(path.substringAfter('/'), UTF_8)
@@ -287,6 +294,7 @@ class FakeCore(
                 val eligible = codes.filter { it.id in ids && it.onAccount }.map { it.id }
                 phones.replaceAll { phone ->
                     if (phone.id != phoneId) return@replaceAll phone
+                    if (action == BulkAction.ASSIGN_PHONE && phone.codeIds == null) return@replaceAll phone
                     val current = phone.codeIds ?: codes.filter { it.onAccount }.map { it.id }
                     val updated = if (action == BulkAction.ASSIGN_PHONE) (current + eligible).distinct() else current - eligible.toSet()
                     phone.copy(codeIds = updated)
@@ -476,13 +484,13 @@ class FakeCore(
         work()
         val own = codes.filterNot { it.isShared }
         val syncFailed = conditions.disconnect == DisconnectOutcome.SYNC_FAILED
-        val offline = conditions.disconnect == DisconnectOutcome.OFFLINE_UNKNOWN_KEPT
+        val unknownKept = unknownOutcomeCodeId()
         return DisconnectPreview(
             blockedByPolicy = conditions.requireAccountLink,
-            syncFailed = syncFailed || offline,
-            accountCodesDeleted = codes.count { it.onAccount } - if (offline) 1 else 0,
+            syncFailed = syncFailed || unknownKept != null,
+            accountCodesDeleted = codes.count { it.onAccount && it.id != unknownKept },
             localCodesKept = own.count { !it.onAccount },
-            unknownOutcomeKept = if (offline) 1 else 0,
+            unknownOutcomeKept = if (unknownKept != null) 1 else 0,
             lostChanges = if (syncFailed) listOf(codes.firstOrNull()?.label.orEmpty()).filter { it.isNotEmpty() } else emptyList(),
         )
     }
@@ -491,7 +499,9 @@ class FakeCore(
         work()
         if (conditions.requireAccountLink) throw CoreException("account_link_required_by_org")
         val serverUnlinked = conditions.disconnect != DisconnectOutcome.SERVER_UNREACHABLE
-        codes.removeAll { it.onAccount }
+        val unknownKept = unknownOutcomeCodeId()
+        codes.removeAll { it.onAccount && it.id != unknownKept }
+        codes.replaceAll { if (it.id == unknownKept) it.copy(onAccount = false) else it }
         collections = emptyList()
         phones.clear()
         devices.clear()
@@ -501,6 +511,9 @@ class FakeCore(
         publish()
         return DisconnectResult(serverUnlinked)
     }
+
+    private fun unknownOutcomeCodeId(): String? =
+        if (conditions.disconnect == DisconnectOutcome.OFFLINE_UNKNOWN_KEPT) codes.firstOrNull { it.onAccount && !it.isShared }?.id else null
 
     override suspend fun dismissWall() {
         if (_wall.value == AppWall.UNLINKED_BY_SERVER) {

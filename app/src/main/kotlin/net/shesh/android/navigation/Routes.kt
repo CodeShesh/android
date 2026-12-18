@@ -5,7 +5,6 @@ object Routes {
     const val PHONES = "phones"
     const val ACCOUNT = "account"
     const val CONNECT = "connect"
-    const val ADD = "add"
     const val SCAN = "scan"
     const val EDIT = "edit"
     const val ARG_CODE_ID = "codeId"

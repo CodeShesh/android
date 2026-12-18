@@ -70,7 +70,6 @@ class ImportViewModel(private val core: SheshCore) : ViewModel() {
     }
 
     fun reset() = _state.update { ImportUiState() }
-    fun onFileError(code: String) = setError(code)
 
     private fun load(bytes: ByteArray, password: String? = null) = launchCore(::setBusy, ::setError) {
         val source = _state.value.source ?: return@launchCore

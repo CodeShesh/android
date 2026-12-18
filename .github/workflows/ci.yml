@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --licenses < <(yes) > /dev/null
           "$sdkmanager" --install "platform-tools" "${PLATFORM}" "${BUILD_TOOLS}" > /dev/null
           revision() { sed -n 's/^Pkg.Revision=//p' "${ANDROID_HOME}/$1/source.properties"; }
           test "$(revision platforms/android-37.2)" = "${PLATFORM_REVISION}"
