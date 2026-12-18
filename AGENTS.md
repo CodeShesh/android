@@ -62,14 +62,14 @@ Breaking one is a defect.
 - Never name internal hosts, private servers or customers. A server address in a test, an example or a document is `https://shesh.net` or an `example.test` name.
 - A dependency, a GitHub Action, an SDK package or a toolchain version is adopted only after it has been public for at least seven days. Dependabot's `cooldown` enforces this for version updates, but not for security updates, so a security-update pull request merges only when the new version has been public for seven days.
 - Every action in a workflow is pinned to a full commit SHA. A downloaded tool is pinned to a version and checked against its SHA-256.
-- Workflows get `permissions: contents: read` and no secrets.
+- Workflows get `permissions: contents: read` and no secrets. The CodeQL job alone adds `security-events: write`, which uploading its results needs.
 - Add no document here beyond `README.md`, `CHANGELOG.md`, `SECURITY.md`, the licence and the third-party notices.
 - Adding a collaborator to this repository is a security decision for the owner.
 - The owner merges.
 
 ## Things that pair with each other
 
-- `tools/build.Dockerfile` and `.github/workflows/ci.yml` pin the same SDK packages and revisions, and both must match `compileSdk` in `app/build.gradle.kts` and the build tools version AGP uses by default. `gradle.properties` turns off AGP's SDK downloads, so a mismatch fails the build.
+- `tools/build.Dockerfile` and `.github/actions/android-build-setup/action.yml` (used by the CI workflow) pin the same SDK packages and revisions, and both must match `compileSdk` in `app/build.gradle.kts` and the build tools version AGP uses by default. `gradle.properties` turns off AGP's SDK downloads, so a mismatch fails the build.
 - `res/values*/errors.xml` and `ui/app/ErrorText.kt` come from the desktop's `ui/i18n/` catalogs through `tools/generate_error_texts.py`, plus the phone wording kept in that script. Edit the script, not the generated files.
 - The brand logos in `res/drawable/brand_*.xml` are icons of the Simple Icons release named in `THIRD_PARTY_NOTICES.md`, the same release the desktop app uses, and `ui/components/BrandLogos.kt` lists them.
 - Every view model has a matching `XActions` class in its screen file, and `AppRoot.kt` wires one to the other.
