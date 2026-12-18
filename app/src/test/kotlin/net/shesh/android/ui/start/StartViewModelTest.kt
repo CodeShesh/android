@@ -1,7 +1,9 @@
 package net.shesh.android.ui.start
 
+import net.shesh.android.core.ShortcutState
 import net.shesh.android.core.VaultState
 import net.shesh.android.core.fake.FakeCore
+import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.blocking
@@ -116,6 +118,19 @@ class StartViewModelTest {
         main.settle()
         assertEquals(0, prompts)
         assertEquals(SHORTCUT_UNUSABLE, viewModel.unlock.value.errorCode)
+        assertEquals(VaultState.LOCKED, core.vaultState.value)
+    }
+
+    @Test
+    fun aShortcutTheSystemInvalidatedIsExplainedOnceWithoutAPasswordError() {
+        createVault(MASTER_PASSWORD)
+        blocking { core.lock() }
+        core.applyScenario(FakeScenario.SHORTCUT_INVALIDATED)
+        viewModel.unlockWithShortcut(accept)
+        main.settle()
+        assertEquals(0, prompts)
+        assertEquals(ShortcutState.INVALIDATED, viewModel.unlock.value.shortcut)
+        assertNull(viewModel.unlock.value.errorCode)
         assertEquals(VaultState.LOCKED, core.vaultState.value)
     }
 

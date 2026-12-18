@@ -89,7 +89,10 @@ class StartViewModel(private val core: SheshCore) : ViewModel() {
         _unlock.update { it.copy(shortcutPromptOpen = true) }
         launchCore(
             { busy -> _unlock.update { it.copy(busy = busy, shortcutPromptOpen = busy) } },
-            { code -> _unlock.update { it.copy(errorCode = code, shortcut = core.shortcut.value) } },
+            { code ->
+                val shortcut = core.shortcut.value
+                _unlock.update { it.copy(errorCode = code.takeUnless { shortcut == ShortcutState.INVALIDATED }, shortcut = shortcut) }
+            },
         ) {
             val cipher = authenticate(core.shortcutCipher()) ?: return@launchCore
             core.unlockWithShortcut(cipher)
