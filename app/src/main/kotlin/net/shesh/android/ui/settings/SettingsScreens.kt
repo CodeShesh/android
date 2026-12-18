@@ -967,7 +967,6 @@ fun AboutScreen(
     onScenario: (FakeScenario) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onLicenses: () -> Unit = {},
 ) {
     val colors = SheshTheme.colors
     Column(
@@ -1007,12 +1006,6 @@ fun AboutScreen(
                     ValueRow(label = stringResource(R.string.about_install_id), value = state.installId, mono = true)
                 }
             }
-            ListRow(
-                title = stringResource(R.string.about_licenses),
-                description = stringResource(R.string.about_licenses_desc),
-                icon = SheshIcons.File,
-                onClick = onLicenses,
-            )
             if (scenarios.isNotEmpty()) {
                 SectionHeader(text = stringResource(R.string.about_scenarios_title), modifier = Modifier.padding(top = 14.dp))
                 SettingsHint(text = stringResource(R.string.about_scenarios_desc))

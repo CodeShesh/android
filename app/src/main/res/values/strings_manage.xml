@@ -310,8 +310,6 @@
     <string name="about_title">About</string>
     <string name="about_tagline">Your verification codes, stored encrypted on this phone</string>
     <string name="about_install_id">Install ID</string>
-    <string name="about_licenses">Open source licenses</string>
-    <string name="about_licenses_desc">The software this app is built with</string>
     <string name="about_scenarios_title">Preview scenarios</string>
     <string name="about_scenarios_desc">Only in the preview build. Choosing a scenario reloads the sample data in that state.</string>
 

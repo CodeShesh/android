@@ -101,7 +101,8 @@ fun CodeDigits(
     modifier: Modifier = Modifier,
     style: TextStyle = SheshTheme.type.codeDigits,
 ) {
-    val color by animateColorAsState(targetValue = otpColor(urgency), animationSpec = tween(COLOR_FADE_MILLIS))
+    val digitsUrgency = if (urgency == OtpUrgency.URGENT) OtpUrgency.URGENT else OtpUrgency.CALM
+    val color by animateColorAsState(targetValue = otpColor(digitsUrgency), animationSpec = tween(COLOR_FADE_MILLIS))
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Text(
             text = code?.let(::groupCode) ?: stringResource(R.string.codes_digits_placeholder),

@@ -497,6 +497,7 @@ class FakeCore(
         devices.clear()
         conditions = conditions.copy(linked = false, organization = false, needsReauth = false)
         _syncStatus.value = SyncStatus.IDLE
+        seedAccount()
         publish()
         return DisconnectResult(serverUnlinked)
     }
@@ -505,6 +506,7 @@ class FakeCore(
         if (_wall.value == AppWall.UNLINKED_BY_SERVER) {
             codes.removeAll { it.onAccount }
             conditions = conditions.copy(linked = false, unlinkedByServer = false, organization = false)
+            seedAccount()
             publish()
         }
         _wall.value = AppWall.NONE

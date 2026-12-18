@@ -47,6 +47,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
                 phones = phones,
                 maxPhones = info.phonesMax,
                 accountCodes = core.snapshot.value?.codes.orEmpty().filter { c -> c.onAccount },
+                errorCode = null,
             )
         }
     }

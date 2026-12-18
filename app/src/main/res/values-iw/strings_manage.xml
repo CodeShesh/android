@@ -346,8 +346,6 @@
     <string name="about_title">אודות</string>
     <string name="about_tagline">קודי האימות שלכם, שמורים מוצפנים בטלפון הזה</string>
     <string name="about_install_id">מזהה התקנה</string>
-    <string name="about_licenses">רישיונות קוד פתוח</string>
-    <string name="about_licenses_desc">התוכנות שהאפליקציה בנויה מהן</string>
     <string name="about_scenarios_title">תרחישי תצוגה מקדימה</string>
     <string name="about_scenarios_desc">רק בגרסת התצוגה המקדימה. בחירת תרחיש טוענת מחדש את נתוני הדוגמה במצב הזה.</string>
 

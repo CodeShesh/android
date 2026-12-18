@@ -42,7 +42,7 @@ class AccountViewModel(private val core: SheshCore) : ViewModel() {
     fun load() = launchCore({ b -> local.update { it.copy(loading = b) } }, ::setError) {
         val info = core.accountInfo()
         val devices = core.devices()
-        local.update { it.copy(info = info, devices = devices) }
+        local.update { it.copy(info = info, devices = devices, errorCode = null) }
     }
 
     fun syncNow() = launchCore(::setBusy, ::setError) { core.syncNow() }

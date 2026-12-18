@@ -1,0 +1,122 @@
+package net.shesh.android.ui.codes
+
+import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import net.shesh.android.R
+import net.shesh.android.core.fake.FakeScenario
+import net.shesh.android.support.CURRENT_DIGITS
+import net.shesh.android.support.codesStateFrom
+import net.shesh.android.support.recordingCodesActions
+import net.shesh.android.support.unlockedFakeCore
+import net.shesh.android.ui.components.groupCode
+import net.shesh.android.ui.components.spokenDigits
+import net.shesh.android.ui.theme.SheshTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CodesAccessibilityTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val chosenActions = mutableListOf<Pair<String, CardAction>>()
+
+    private fun show(state: CodesUiState) = compose.setContent {
+        SheshTheme(dark = false) {
+            CodesScreen(state = state, actions = recordingCodesActions { row, action -> chosenActions += row.code.label to action })
+        }
+    }
+
+    private fun card(label: String): SemanticsNodeInteraction =
+        compose.onNode(hasContentDescription(label, substring = true) and hasClickAction())
+
+    private fun SemanticsNodeInteraction.customActionLabels(): List<String> =
+        fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+
+    private fun text(id: Int): String = context.getString(id)
+
+    @Test
+    fun codeCardOffersItsMenuAsAccessibilityActions() {
+        show(codesStateFrom(unlockedFakeCore()))
+        assertEquals(
+            listOf(text(R.string.menu_select), text(R.string.menu_edit), text(R.string.menu_delete)),
+            card(GOOGLE).customActionLabels(),
+        )
+    }
+
+    @Test
+    fun accessibilityActionReachesTheCardAction() {
+        show(codesStateFrom(unlockedFakeCore()))
+        val edit = card(GOOGLE).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            .single { it.label == text(R.string.menu_edit) }
+        compose.runOnIdle { edit.action() }
+        assertEquals(listOf(GOOGLE to CardAction.EDIT), chosenActions)
+    }
+
+    @Test
+    fun sharedCardOffersArrangingInsteadOfEditingAndNoDelete() {
+        show(codesStateFrom(unlockedFakeCore(FakeScenario.ORGANIZATION), labels = setOf(SLACK)))
+        assertEquals(
+            listOf(text(R.string.menu_select), text(R.string.menu_arrange_in_folders), text(R.string.menu_assign_phones)),
+            card(SLACK).customActionLabels(),
+        )
+    }
+
+    @Test
+    fun codeDigitsAreReadOneByOne() {
+        show(codesStateFrom(unlockedFakeCore()))
+        val sixDigits = CURRENT_DIGITS.take(6)
+        val spoken = context.getString(R.string.a11y_code_value, spokenDigits(sixDigits))
+        assertEquals("1 2 3 4 5 6", spokenDigits(sixDigits))
+        card(GOOGLE).assert(hasContentDescription(spoken, substring = true))
+        compose.onAllNodesWithText(groupCode(sixDigits), substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun headerIconButtonsHaveDescriptions() {
+        show(codesStateFrom(unlockedFakeCore()))
+        listOf(
+            R.string.codes_lock_vault,
+            R.string.codes_select_mode,
+            R.string.codes_settings,
+            R.string.codes_manage_folders,
+            R.string.codes_add,
+        ).forEach { compose.onNodeWithContentDescription(text(it)).assert(hasClickAction()) }
+    }
+
+    @Test
+    fun everyClickableElementHasALabel() {
+        show(codesStateFrom(unlockedFakeCore(FakeScenario.ORGANIZATION)))
+        val clickable = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        assertTrue("expected the header buttons, filters and cards", clickable.size >= MIN_CLICKABLE)
+        val unlabeled = clickable.filter { node ->
+            val config = node.config
+            val description = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString("")
+            val visibleText = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }
+            description.isBlank() && visibleText.isBlank() && SemanticsActions.SetText !in config
+        }
+        assertEquals(emptyList<Any>(), unlabeled.map { it.config })
+    }
+
+    private companion object {
+        const val GOOGLE = "Google"
+        const val SLACK = "Slack"
+        const val MIN_CLICKABLE = 8
+    }
+}

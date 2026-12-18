@@ -12,6 +12,7 @@ enum class LanguageChoice(val tag: String?) {
 
 interface AppLocales {
     fun current(): String
+    fun effective(): String
     fun apply(tag: String)
 }
 
@@ -25,8 +26,8 @@ class LanguageController(
     private var accountLanguage: String? = null
 
     fun onStart() {
-        val applied = prefs.lastAppliedLocale ?: return
         val current = locales.current()
+        val applied = prefs.lastAppliedLocale ?: SYSTEM
         if (normalize(current) != normalize(applied)) {
             prefs.followAccountLanguage = false
             prefs.lastAppliedLocale = current
@@ -54,7 +55,8 @@ class LanguageController(
         prefs.followAccountLanguage -> LanguageChoice.FOLLOW_ACCOUNT
         normalize(prefs.lastAppliedLocale.orEmpty()) == TAG_HEBREW -> LanguageChoice.HEBREW
         normalize(prefs.lastAppliedLocale.orEmpty()) == TAG_ENGLISH -> LanguageChoice.ENGLISH
-        else -> LanguageChoice.FOLLOW_ACCOUNT
+        normalize(locales.effective()) == TAG_HEBREW -> LanguageChoice.HEBREW
+        else -> LanguageChoice.ENGLISH
     }
 
     companion object {

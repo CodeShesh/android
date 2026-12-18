@@ -18,13 +18,6 @@ val HeeboFamily = FontFamily(
     Font(R.font.heebo_700, FontWeight.Bold),
 )
 
-val InterFamily = FontFamily(
-    Font(R.font.inter_400, FontWeight.Normal),
-    Font(R.font.inter_500, FontWeight.Medium),
-    Font(R.font.inter_600, FontWeight.SemiBold),
-    Font(R.font.inter_700, FontWeight.Bold),
-)
-
 val CodeFamily: FontFamily = FontFamily.Monospace
 
 private const val TABULAR_NUMBERS = "tnum"

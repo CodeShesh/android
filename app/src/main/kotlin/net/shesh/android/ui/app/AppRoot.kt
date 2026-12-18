@@ -176,6 +176,7 @@ private fun MainContent(
     var addSheetOpen by rememberSaveable { mutableStateOf(false) }
     var pasteLink by rememberSaveable { mutableStateOf<String?>(null) }
     var pasteError by remember { mutableStateOf<String?>(null) }
+    var connectAfterWelcome by rememberSaveable { mutableStateOf(false) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) nav.navigate(Routes.edit())
     }
@@ -183,8 +184,8 @@ private fun MainContent(
     if (showWelcome) {
         WelcomeScreen(
             onConnect = {
+                connectAfterWelcome = true
                 startVm.finishWelcome()
-                nav.navigate(Routes.CONNECT)
             },
             onUseLocally = startVm::finishWelcome,
         )
@@ -202,6 +203,12 @@ private fun MainContent(
 
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
+            LaunchedEffect(connectAfterWelcome) {
+                if (connectAfterWelcome) {
+                    connectAfterWelcome = false
+                    nav.navigate(Routes.CONNECT)
+                }
+            }
             NavHost(navController = nav, startDestination = Routes.CODES) {
                 composable(Routes.CODES) {
                     val vm = viewModel { CodesViewModel(container.core, container.preferences) }
@@ -258,6 +265,7 @@ private fun MainContent(
                     PhonesScreen(
                         state = state,
                         actions = PhonesActions(
+                            onConnect = { nav.navigate(Routes.CONNECT) },
                             onEditCodes = vm::editCodes,
                             onCodesModeChange = vm::onCodesModeChange,
                             onToggleCode = vm::toggleCode,
@@ -462,6 +470,7 @@ private fun MainContent(
                     SettingsScreen(
                         state = state,
                         actions = SettingsActions(
+                            onDismissError = settingsVm::clearError,
                             onConnect = { nav.navigate(Routes.CONNECT) },
                             onAccount = { nav.navigateTab(Routes.ACCOUNT) },
                             onImport = { nav.navigate(Routes.IMPORT) },
