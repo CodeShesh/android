@@ -1,7 +1,13 @@
 package net.shesh.android.core.fake
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.CoreException
+import net.shesh.android.core.SyncStatus
+import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.blocking
 import net.shesh.android.support.codes
 import net.shesh.android.support.unlockedFakeCore
@@ -36,7 +42,22 @@ class FakeCoreTest {
         assertNull(blocking { core.phones() }.first { it.id == everyCode.id }.codeIds)
     }
 
+    @Test
+    fun leavingTheScreenDuringASyncStillFinishesTheSync() = runTest {
+        val core = FakeCore(latencyMillis = SYNC_LATENCY_MILLIS).apply {
+            applyScenario(FakeScenario.LINKED)
+            createVault(MASTER_PASSWORD)
+        }
+        val screen = launch { core.syncNow() }
+        runCurrent()
+        assertEquals(SyncStatus.SYNCING, core.syncStatus.value)
+        screen.cancel()
+        advanceUntilIdle()
+        assertEquals(SyncStatus.SYNCED, core.syncStatus.value)
+    }
+
     private companion object {
+        const val SYNC_LATENCY_MILLIS = 400L
         const val CUT_LINK = "otpauth://totp/Example:alice%4"
         const val INVALID_LINK = "invalid_otpauth_link"
     }

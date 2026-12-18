@@ -2,10 +2,12 @@ package net.shesh.android.core.fake
 
 import java.security.SecureRandom
 import java.util.UUID
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import net.shesh.android.core.AccountInfo
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
@@ -438,8 +440,8 @@ class FakeCore(
         linkAttempt = 0
     }
 
-    override suspend fun syncNow() {
-        if (!conditions.linked) return
+    override suspend fun syncNow() = withContext(NonCancellable) {
+        if (!conditions.linked) return@withContext
         _syncStatus.value = SyncStatus.SYNCING
         delay(latencyMillis * 2)
         _syncStatus.value = syncOutcome()
