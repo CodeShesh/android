@@ -235,6 +235,17 @@ private val GlowCenterY = 60.dp
 private val UnlockLogoSize = 76.dp
 
 @Composable
+fun shownLanguage(choice: LanguageChoice): LanguageChoice {
+    if (choice != LanguageChoice.FOLLOW_ACCOUNT) return choice
+    val currentLanguage = LocalConfiguration.current.locales[0].language
+    return if (currentLanguage == HEBREW_LANGUAGE || currentLanguage == HEBREW_LEGACY_LANGUAGE) {
+        LanguageChoice.HEBREW
+    } else {
+        LanguageChoice.ENGLISH
+    }
+}
+
+@Composable
 fun AppearanceToggles(
     appearance: AppearancePickers,
     modifier: Modifier = Modifier,
@@ -243,16 +254,7 @@ fun AppearanceToggles(
         ThemeChoice.SYSTEM -> if (SheshTheme.colors.isDark) ThemeChoice.DARK else ThemeChoice.LIGHT
         else -> appearance.theme
     }
-    val currentLanguage = LocalConfiguration.current.locales[0].language
-    val shownLanguage = when (appearance.language) {
-        LanguageChoice.FOLLOW_ACCOUNT ->
-            if (currentLanguage == HEBREW_LANGUAGE || currentLanguage == HEBREW_LEGACY_LANGUAGE) {
-                LanguageChoice.HEBREW
-            } else {
-                LanguageChoice.ENGLISH
-            }
-        else -> appearance.language
-    }
+    val shownLanguage = shownLanguage(appearance.language)
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
