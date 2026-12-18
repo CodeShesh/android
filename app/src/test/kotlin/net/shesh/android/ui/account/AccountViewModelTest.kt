@@ -1,0 +1,144 @@
+package net.shesh.android.ui.account
+
+import net.shesh.android.core.fake.FakeCore
+import net.shesh.android.core.fake.FakeScenario
+import net.shesh.android.support.MainDispatcherRule
+import net.shesh.android.support.codes
+import net.shesh.android.support.unlockedFakeCore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class AccountViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private fun accountOver(core: FakeCore): AccountViewModel = main.track(AccountViewModel(core)).also { main.settle() }
+
+    private fun AccountViewModel.previewDisconnect() = run {
+        requestDisconnect()
+        main.settle()
+        requireNotNull(state.value.disconnectPreview)
+    }
+
+    @Test
+    fun cleanDisconnectPreviewCountsAccountAndLocalCodes() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val preview = accountOver(core).previewDisconnect()
+        assertFalse(preview.blockedByPolicy)
+        assertFalse(preview.syncFailed)
+        assertEquals(core.codes().count { it.onAccount }, preview.accountCodesDeleted)
+        assertEquals(1, preview.localCodesKept)
+        assertEquals(0, preview.unknownOutcomeKept)
+        assertEquals(emptyList<String>(), preview.lostChanges)
+    }
+
+    @Test
+    fun failedSyncPreviewListsTheChangesThatWouldBeLost() {
+        val preview = accountOver(unlockedFakeCore(FakeScenario.DISCONNECT_SYNC_FAILED)).previewDisconnect()
+        assertTrue(preview.syncFailed)
+        assertTrue(preview.lostChanges.isNotEmpty())
+    }
+
+    @Test
+    fun offlinePreviewKeepsCodesWithAnUnknownOutcome() {
+        val preview = accountOver(unlockedFakeCore(FakeScenario.DISCONNECT_OFFLINE)).previewDisconnect()
+        assertTrue(preview.syncFailed)
+        assertEquals(1, preview.unknownOutcomeKept)
+    }
+
+    @Test
+    fun organizationThatRequiresTheAccountBlocksDisconnect() {
+        val core = unlockedFakeCore(FakeScenario.ORGANIZATION)
+        val account = accountOver(core)
+        assertTrue(account.previewDisconnect().blockedByPolicy)
+        account.confirmDisconnect()
+        main.settle()
+        assertEquals(LINK_REQUIRED, account.state.value.errorCode)
+        assertNull(account.state.value.disconnectResult)
+        assertNotNull(core.link.value)
+    }
+
+    @Test
+    fun disconnectRemovesAccountCodesAndKeepsLocalOnes() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val account = accountOver(core)
+        account.previewDisconnect()
+        account.confirmDisconnect()
+        main.settle()
+        assertEquals(true, account.state.value.disconnectResult?.serverUnlinked)
+        assertNull(account.state.value.disconnectPreview)
+        assertNull(core.link.value)
+        assertNull(account.state.value.link)
+        assertEquals(listOf(LOCAL_ONLY), core.codes().map { it.label })
+    }
+
+    @Test
+    fun unreachableServerIsReportedAfterDisconnect() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.DISCONNECT_SERVER_UNREACHABLE))
+        account.confirmDisconnect()
+        main.settle()
+        assertEquals(false, account.state.value.disconnectResult?.serverUnlinked)
+    }
+
+    @Test
+    fun cancellingDisconnectClosesThePreview() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.LINKED))
+        account.previewDisconnect()
+        account.cancelDisconnect()
+        assertNull(account.state.value.disconnectPreview)
+    }
+
+    @Test
+    fun loadShowsAccountAndDevices() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.ORGANIZATION))
+        account.load()
+        main.settle()
+        assertNotNull(account.state.value.info?.organization)
+        assertEquals(2, account.state.value.devices.size)
+        assertNotNull(account.state.value.policy)
+    }
+
+    @Test
+    fun offlineLoadReportsANetworkError() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.OFFLINE))
+        account.load()
+        main.settle()
+        assertEquals(NETWORK_ERROR, account.state.value.errorCode)
+    }
+
+    @Test
+    fun thisDeviceCannotBeRevoked() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.LINKED))
+        account.load()
+        main.settle()
+        account.requestRevoke(account.state.value.devices.single { it.isThisDevice })
+        account.confirmRevoke()
+        main.settle()
+        assertEquals(DEVICE_IS_CURRENT, account.state.value.errorCode)
+        assertEquals(2, account.state.value.devices.size)
+    }
+
+    @Test
+    fun revokingAnotherDeviceRemovesIt() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.LINKED))
+        account.load()
+        main.settle()
+        account.requestRevoke(account.state.value.devices.single { !it.isThisDevice })
+        account.confirmRevoke()
+        main.settle()
+        assertNull(account.state.value.errorCode)
+        assertEquals(listOf(true), account.state.value.devices.map { it.isThisDevice })
+    }
+
+    private companion object {
+        const val LINK_REQUIRED = "account_link_required_by_org"
+        const val NETWORK_ERROR = "network_error"
+        const val DEVICE_IS_CURRENT = "device_is_current"
+        const val LOCAL_ONLY = "Router"
+    }
+}

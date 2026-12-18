@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scenario_local">Phone only, no account</string>
+    <string name="scenario_linked">Connected to an account</string>
+    <string name="scenario_organization">Organization that requires an account</string>
+    <string name="scenario_organization_autolock_7">Organization with a 7 minute auto-lock</string>
+    <string name="scenario_organization_export_forbidden">Organization that blocks export</string>
+    <string name="scenario_grace_expired">Organization check overdue</string>
+    <string name="scenario_denied">Organization denied access</string>
+    <string name="scenario_fail_closed">Organization that locks when offline</string>
+    <string name="scenario_update_required">App update required</string>
+    <string name="scenario_unlinked_by_server">Disconnected by the server</string>
+    <string name="scenario_needs_reauth">Sign in again</string>
+    <string name="scenario_link_expired">Connection request expired</string>
+    <string name="scenario_link_account_mismatch">Connection to a different account</string>
+    <string name="scenario_link_offline">No connection while connecting</string>
+    <string name="scenario_offline">No connection</string>
+    <string name="scenario_sync_error_on_code">A code failed to sync</string>
+    <string name="scenario_quota_reached">Plan limit reached</string>
+    <string name="scenario_disconnect_sync_failed">Disconnect after a failed sync</string>
+    <string name="scenario_disconnect_offline">Disconnect without a connection</string>
+    <string name="scenario_disconnect_server_unreachable">Disconnect when the server does not answer</string>
+    <string name="scenario_revoke_fails">Removing a device fails</string>
+    <string name="scenario_shortcut_invalidated">Quick unlock turned off by the device</string>
+    <string name="scenario_crash_report_waiting">A crash report is waiting</string>
+</resources>

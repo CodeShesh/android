@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Code Shesh</string>
+    <string name="preview_banner">Preview build with sample data</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="common_close">Close</string>
+    <string name="common_back">Back</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_continue">Continue</string>
+    <string name="common_show_password">Show password</string>
+    <string name="common_hide_password">Hide password</string>
+    <string name="nav_codes">Codes</string>
+    <string name="nav_phones">Phones</string>
+    <string name="nav_account">Account</string>
+    <string name="appearance_theme_light">Light theme</string>
+    <string name="appearance_theme_dark">Dark theme</string>
+    <string name="appearance_language_hebrew">עברית</string>
+    <string name="appearance_language_english">English</string>
+    <string name="unlock_title">Unlock the Vault</string>
+    <string name="unlock_subtitle">Enter your vault password to continue.</string>
+    <string name="unlock_password_placeholder">Vault password</string>
+    <string name="unlock_submit">Unlock</string>
+    <string name="unlock_unlocking">Unlocking...</string>
+    <string name="unlock_shortcut_button">Unlock with fingerprint or face</string>
+    <string name="unlock_shortcut_invalidated">Quick unlock was turned off because the fingerprints or the screen lock on this device changed. Unlock with your password, then turn it on again in Settings.</string>
+    <string name="unlock_shortcut_prompt_title">Quick unlock</string>
+    <string name="unlock_shortcut_prompt_text">This preview build has no fingerprint check. Continue to open the sample vault.</string>
+    <string name="codes_search">Search...</string>
+    <string name="codes_empty">No codes yet</string>
+    <string name="codes_empty_desc">Add a new verification code to get started</string>
+    <string name="codes_search_empty">No results found</string>
+    <string name="codes_search_empty_desc">Try a different search term</string>
+    <string name="codes_copied">Copied!</string>
+    <string name="codes_all_folders">All</string>
+    <string name="codes_seconds_short">%1$ds</string>
+    <string name="codes_next">Next:</string>
+    <string name="codes_digits_placeholder">------</string>
+    <string name="codes_add">Add Code</string>
+    <string name="codes_settings">Settings</string>
+    <string name="codes_manage_folders">Manage Folders</string>
+    <string name="codes_lock_vault">Lock vault</string>
+    <string name="codes_select_mode">Select multiple</string>
+    <string name="codes_folder_empty">No codes in this folder</string>
+    <string name="codes_limit_reached">You\'ve reached your plan\'s code limit (%1$d). To add a new code, delete one you no longer use or upgrade your plan on the Code Shesh website.</string>
+    <string name="codes_quota_usage">%1$d of %2$d codes in your plan</string>
+    <string name="codes_org_badge">Organization code</string>
+    <string name="codes_org_badge_explained">This code belongs to the organization and was shared with you. You can use it everywhere, and you cannot rename or delete it.</string>
+    <string name="codes_org_badge_explained_named">This code belongs to %1$s and was shared with you. You can use it everywhere, and you cannot rename or delete it.</string>
+    <string name="codes_org_collection_hint">These codes come from your organization.</string>
+    <string name="codes_org_collections_hide">Hide the organization folders</string>
+    <string name="codes_org_collections_show">Show the organization folders</string>
+    <string name="codes_reauth_text">The connection to your account has expired. Reconnect to keep your codes in sync.</string>
+    <string name="codes_reauth_action">Reconnect</string>
+    <string name="codes_locked_title">Your codes need a connection</string>
+    <string name="codes_locked_body">Your organization allows this app to be used only while it can reach the server and confirm that you may still use it. It has not managed to for a while, so it has stopped showing your codes.</string>
+    <string name="codes_locked_denied_title">Your account is not active</string>
+    <string name="codes_locked_denied_body">The server was reached and it says this account cannot be used at the moment. Your codes stay on this device and nothing has been removed, but the app cannot show them until the account is active again. Please speak to whoever manages your organization.</string>
+    <string name="codes_locked_nothing_deleted">Nothing has been deleted. Every code is still here, and they all come back the moment the app reaches the server again.</string>
+    <string name="codes_locked_retry">Try again now</string>
+    <string name="codes_locked_trying">Trying to reach the server...</string>
+    <string name="codes_bulk_select_all">Select all</string>
+    <string name="codes_bulk_done">Done</string>
+    <string name="codes_bulk_folders">Folders</string>
+    <string name="codes_bulk_folders_assign">Add to folder</string>
+    <string name="codes_bulk_folders_remove">Remove from all folders</string>
+    <string name="codes_bulk_folders_none">No folders yet</string>
+    <string name="codes_bulk_phones">Phones</string>
+    <string name="codes_bulk_phones_attach">Attach to number</string>
+    <string name="codes_bulk_phones_detach">Detach from number</string>
+    <string name="codes_bulk_phone_all_hint">all codes</string>
+    <string name="codes_bulk_delete">Delete</string>
+    <string name="codes_bulk_phone_done">Phone assignment updated</string>
+    <string name="codes_bulk_none_synced">None of the selected codes have been synced to the account yet</string>
+    <string name="sync_local">Local</string>
+    <string name="sync_synced">Synced</string>
+    <string name="sync_syncing">Syncing...</string>
+    <string name="sync_offline">No server connection</string>
+    <string name="sync_error">Sync error</string>
+    <string name="sync_reauth">Reconnect needed</string>
+    <string name="sync_connect">Connect</string>
+    <string name="menu_copy_code">Copy code</string>
+    <string name="menu_select">Select</string>
+    <string name="menu_edit">Edit</string>
+    <string name="menu_arrange_in_folders">Arrange in my folders</string>
+    <string name="menu_assign_phones">Assign to phones</string>
+    <string name="menu_delete">Delete</string>
+    <string name="add_title">Add Verification Code</string>
+    <string name="add_desc">Choose how you\'d like to add the verification code:</string>
+    <string name="add_recommended">Recommended</string>
+    <string name="add_scan">Scan a QR code</string>
+    <string name="add_scan_desc">Point the camera at the QR code the service shows, and the details are filled in for you</string>
+    <string name="add_image">Choose a QR image</string>
+    <string name="add_image_desc">Decode a QR code from an image saved on this device</string>
+    <string name="add_paste_link">Paste a setup link</string>
+    <string name="add_paste_link_desc">Paste an otpauth link that you copied</string>
+    <string name="add_manual">Enter manually</string>
+    <string name="add_manual_desc">Type the secret key and the service name yourself</string>
+    <string name="add_import">Import Codes</string>
+    <string name="add_import_desc">Bring codes over from another authenticator app or from a backup file</string>
+    <string name="a11y_code_value">Code %1$s</string>
+    <string name="a11y_code_menu">More actions for %1$s</string>
+    <plurals name="codes_bulk_selected">
+        <item quantity="one">1 selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="codes_bulk_delete_confirm">
+        <item quantity="one">Delete the selected code? This cannot be undone.</item>
+        <item quantity="other">Delete %1$d selected codes? This cannot be undone.</item>
+    </plurals>
+    <plurals name="codes_bulk_delete_confirm_synced">
+        <item quantity="one">Delete the selected code? You can restore it from the trash on the Code Shesh website for 30 days.</item>
+        <item quantity="other">Delete %1$d selected codes? Codes that are synced to your account can be restored from the trash on the Code Shesh website for 30 days.</item>
+    </plurals>
+    <plurals name="codes_bulk_delete_done">
+        <item quantity="one">1 code deleted</item>
+        <item quantity="other">%1$d codes deleted</item>
+    </plurals>
+    <plurals name="codes_bulk_folder_done">
+        <item quantity="one">1 code moved to the folder</item>
+        <item quantity="other">%1$d codes moved to the folder</item>
+    </plurals>
+    <plurals name="codes_bulk_folders_cleared">
+        <item quantity="one">1 code removed from folders</item>
+        <item quantity="other">%1$d codes removed from folders</item>
+    </plurals>
+    <plurals name="codes_bulk_phone_done_skipped">
+        <item quantity="one">Assignment updated. 1 code is not synced yet and was skipped</item>
+        <item quantity="other">Assignment updated. %1$d codes are not synced yet and were skipped</item>
+    </plurals>
+    <plurals name="codes_bulk_delete_org_kept">
+        <item quantity="one">1 of the selected codes belongs to the organization and will be kept.</item>
+        <item quantity="other">%1$d of the selected codes belong to the organization and will be kept.</item>
+    </plurals>
+    <plurals name="codes_bulk_delete_org_only">
+        <item quantity="one">This code belongs to the organization, so it cannot be deleted here.</item>
+        <item quantity="other">The selected codes belong to the organization, so they cannot be deleted here.</item>
+    </plurals>
+    <plurals name="codes_bulk_skipped_confirm">
+        <item quantity="one">1 of the selected codes is not synced yet and will be skipped. Continue?</item>
+        <item quantity="other">%1$d of the selected codes are not synced yet and will be skipped. Continue?</item>
+    </plurals>
+</resources>

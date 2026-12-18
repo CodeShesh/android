@@ -1,0 +1,53 @@
+import json, sys, os
+desk = sys.argv[1]; repo = sys.argv[2]
+en = json.load(open(os.path.join(desk, 'en.json'), encoding='utf-8'))['errors']
+he = json.load(open(os.path.join(desk, 'he.json'), encoding='utf-8'))['errors']
+from_desktop = ['wrong_password','corrupt_vault','not_found','invalid_secret','invalid_totp_period','qr_decode_failed','password_too_short',
+  'secret_required','label_required','folder_name_empty','folder_name_too_long','folder_name_taken','locked','network_error','link_init_failed',
+  'server_url_insecure','server_url_invalid','not_linked','reauth_required','request_failed','too_many_requests','rate_limited','fetch_failed',
+  'current_password_verification_failed','no_personal_code_for_phone','personal_code_length_invalid','phone_disabled','credential_limit_reached',
+  'credential_read_only','generic','aegis_invalid_file','aegis_not_encrypted','aegis_unsupported_version','aegis_wrong_password',
+  'export_password_too_short','import_password_required','export_forbidden_by_org','account_link_required_by_org','app_update_required',
+  'server_check_required_by_org','account_access_denied']
+new = {
+ 'invalid_otpauth_link': ("That link isn't a code setup link. It should start with otpauth://", "הקישור הזה אינו קישור להגדרת קוד. הוא צריך להתחיל ב-otpauth://"),
+ 'invalid_digits': ("A code can have 6, 7 or 8 digits", "קוד יכול להיות באורך 6, 7 או 8 ספרות"),
+ 'shortcut_unavailable': ("Unlocking with your fingerprint or screen lock isn't available. Use your vault password.", "פתיחה בטביעת אצבע או בנעילת המסך אינה זמינה. השתמשו בסיסמת הכספת."),
+ 'device_is_current': ("This is the phone you're using. To remove it, disconnect it from the Account tab.", "זה הטלפון שבו אתם משתמשים. כדי להסיר אותו, נתקו אותו בלשונית החשבון."),
+ 'link_account_mismatch': ("The browser approved a different account than the one this phone is connected to. Nothing was changed. Sign in to the right account and try again.", "בדפדפן אושר חשבון אחר מזה שהטלפון מחובר אליו. לא שונה דבר. התחברו לחשבון הנכון ונסו שוב."),
+ 'credential_in_trash': ("This code is in the account's trash on the website. Restore it there, or delete it from this phone.", "הקוד הזה נמצא בסל המיחזור של החשבון באתר. שחזרו אותו שם, או מחקו אותו מהטלפון הזה."),
+ 'file_read_failed': ("Couldn't open that file. Try another one.", "לא הצלחנו לפתוח את הקובץ. נסו קובץ אחר."),
+ 'file_write_failed': ("Couldn't save the file. Try saving it somewhere else.", "לא הצלחנו לשמור את הקובץ. נסו לשמור אותו במקום אחר."),
+}
+phone_wording = {
+ 'request_failed': (None, "הבקשה נכשלה. נסו שוב."),
+ 'current_password_verification_failed': (None, "אימות הסיסמה נכשל. נסו שוב."),
+ 'credential_limit_reached': (None, "הגעתם למגבלת הקודים של התוכנית שלכם"),
+ 'generic': (None, "משהו השתבש. נסו שוב."),
+ 'export_forbidden_by_org': ("Your organization does not allow exporting codes from this phone.", "הארגון שלכם אינו מתיר ייצוא קודים מהטלפון הזה."),
+ 'account_link_required_by_org': ("Your organization requires this phone to stay connected to the account.", "הארגון שלכם מחייב שהטלפון הזה יישאר מחובר לחשבון."),
+ 'app_update_required': (None, "הארגון שלכם מחייב גרסה חדשה יותר של האפליקציה."),
+ 'server_check_required_by_org': (None, "הארגון שלכם מתיר להשתמש באפליקציה רק כל עוד היא מצליחה להגיע לשרת. התחברו לאינטרנט ונסו שוב. שום דבר לא נמחק."),
+}
+for k, (e, h) in phone_wording.items():
+    if e: en[k] = e
+    if h: he[k] = h
+pairs = [(k, en[k], he[k]) for k in from_desktop] + [(k, v[0], v[1]) for k, v in new.items()]
+def esc(t):
+    t = t.replace('\\','\\\\').replace("'", "\\'").replace('"','\\"').replace('&','&amp;').replace('<','&lt;')
+    if t[:1] in '@?': t = '\\' + t
+    return t
+def name(k): return 'error_' + k
+for lang, idx in (('values', 1), ('values-iw', 2)):
+    d = os.path.join(repo, 'app/src/main/res', lang); os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, 'errors.xml'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n')
+        for p in pairs: f.write(f'    <string name="{name(p[0])}">{esc(p[idx])}</string>\n')
+        f.write('</resources>\n')
+codes = [p[0] for p in pairs]
+kt = os.path.join(repo, 'app/src/main/kotlin/net/shesh/android/ui/app/ErrorText.kt')
+with open(kt, 'w', encoding='utf-8', newline='\n') as f:
+    f.write('package net.shesh.android.ui.app\n\nimport androidx.annotation.StringRes\nimport net.shesh.android.R\n\nobject ErrorText {\n    private val messages: Map<String, Int> = mapOf(\n')
+    for c in codes: f.write(f'        "{c}" to R.string.{name(c)},\n')
+    f.write('    )\n\n    val knownCodes: Set<String> get() = messages.keys\n\n    @StringRes\n    fun of(code: String): Int = messages[code] ?: R.string.error_generic\n}\n')
+print(len(codes))

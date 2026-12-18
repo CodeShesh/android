@@ -1,0 +1,80 @@
+package net.shesh.android.ui.account
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import net.shesh.android.core.AccountInfo
+import net.shesh.android.core.Device
+import net.shesh.android.core.DisconnectPreview
+import net.shesh.android.core.DisconnectResult
+import net.shesh.android.core.LinkInfo
+import net.shesh.android.core.PolicyStatus
+import net.shesh.android.core.SheshCore
+import net.shesh.android.core.SyncStatus
+import net.shesh.android.ui.app.launchCore
+
+data class AccountUiState(
+    val link: LinkInfo? = null,
+    val info: AccountInfo? = null,
+    val devices: List<Device> = emptyList(),
+    val policy: PolicyStatus? = null,
+    val syncStatus: SyncStatus = SyncStatus.IDLE,
+    val confirmRevoke: Device? = null,
+    val disconnectPreview: DisconnectPreview? = null,
+    val disconnectResult: DisconnectResult? = null,
+    val busy: Boolean = false,
+    val errorCode: String? = null,
+)
+
+class AccountViewModel(private val core: SheshCore) : ViewModel() {
+    private val local = MutableStateFlow(AccountUiState())
+
+    val state: StateFlow<AccountUiState> = combine(local, core.link, core.policy, core.syncStatus) { ui, link, policy, sync ->
+        ui.copy(link = link, policy = policy, syncStatus = sync)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AccountUiState())
+
+    fun load() = launchCore({}, ::setError) {
+        val info = core.accountInfo()
+        val devices = core.devices()
+        local.update { it.copy(info = info, devices = devices, errorCode = null) }
+    }
+
+    fun syncNow() = launchCore(::setBusy, ::setError) { core.syncNow() }
+
+    fun requestRevoke(device: Device) = local.update { it.copy(confirmRevoke = device, errorCode = null) }
+    fun cancelRevoke() = local.update { it.copy(confirmRevoke = null) }
+    fun confirmRevoke() {
+        val device = local.value.confirmRevoke ?: return
+        local.update { it.copy(confirmRevoke = null) }
+        launchCore(::setBusy, ::setError) {
+            core.revokeDevice(device.id)
+            local.update { it.copy(devices = core.devices()) }
+        }
+    }
+
+    fun requestDisconnect() = launchCore(::setBusy, ::setError) {
+        val preview = core.disconnectPreview()
+        local.update { it.copy(disconnectPreview = preview) }
+    }
+
+    fun cancelDisconnect() = local.update { it.copy(disconnectPreview = null) }
+
+    fun confirmDisconnect() {
+        local.update { it.copy(disconnectPreview = null) }
+        launchCore(::setBusy, ::setError) {
+            val result = core.disconnect()
+            local.update { it.copy(disconnectResult = result) }
+        }
+    }
+
+    fun clearDisconnectResult() = local.update { it.copy(disconnectResult = null) }
+    fun clearError() = local.update { it.copy(errorCode = null) }
+
+    private fun setBusy(busy: Boolean) = local.update { it.copy(busy = busy) }
+    private fun setError(code: String) = local.update { it.copy(errorCode = code) }
+}
