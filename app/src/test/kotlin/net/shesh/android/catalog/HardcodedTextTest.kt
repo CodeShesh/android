@@ -94,6 +94,7 @@ class HardcodedTextTest {
             "ui/edit/QrCamera.kt" to setOf("frame.jpg"),
             "ui/transfer/ExportViewModel.kt" to setOf("export_partial_file_left"),
             "ui/transfer/ImportViewModel.kt" to setOf("pasted.txt"),
+            "security/SensitiveClipboard.kt" to setOf("android.content.extra.IS_SENSITIVE"),
         )
     }
 }

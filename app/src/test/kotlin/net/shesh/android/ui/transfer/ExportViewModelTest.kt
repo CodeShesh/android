@@ -51,6 +51,18 @@ class ExportViewModelTest {
     }
 
     @Test
+    fun theScreenStaysBusyWhileTheFileIsWritten() {
+        val export = exportOver(unlockedFakeCore())
+        export.onWriting()
+        assertTrue(export.state.value.busy)
+        export.onWritten(ExportOutcome.FAILED_REMOVED)
+        assertFalse(export.state.value.busy)
+        export.onWriting()
+        export.onWritten(ExportOutcome.SAVED)
+        assertFalse(export.state.value.busy)
+    }
+
+    @Test
     fun lockingForgetsAFileWaitingForTheSaveDialog() {
         val core = unlockedFakeCore()
         val export = exportOver(core)

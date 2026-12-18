@@ -94,6 +94,8 @@
     <string name="scan_denied_title">Camera access is off</string>
     <string name="scan_denied_text">Code Shesh is not allowed to use the camera. Turn the permission on in the phone\'s settings, or enter the details yourself.</string>
     <string name="scan_open_settings">Open settings</string>
+    <string name="scan_unavailable_title">The camera can\'t be used</string>
+    <string name="scan_unavailable_text">This phone\'s camera isn\'t available for scanning. Choose an image of the QR code, or enter the details yourself.</string>
     <string name="scan_hint">Point the camera at the QR code the service shows</string>
     <string name="scan_frame_a11y">Scanning area</string>
 

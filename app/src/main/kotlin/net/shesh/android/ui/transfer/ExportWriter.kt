@@ -1,5 +1,6 @@
 package net.shesh.android.ui.transfer
 
+import android.app.Activity
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -19,7 +20,7 @@ class SaveDocument : ActivityResultContract<ExportFile, Uri?>() {
             .setType(input.mimeType)
             .putExtra(Intent.EXTRA_TITLE, input.fileName)
 
-    override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent?.data
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent?.data.takeIf { resultCode == Activity.RESULT_OK }
 }
 
 enum class ExportOutcome { SAVED, NOT_SAVED, FAILED_REMOVED, FAILED_PARTIAL_LEFT }
@@ -28,6 +29,10 @@ class ExportWriter(private val core: SheshCore, private val documents: Documents
     interface Documents {
         fun write(uri: Uri, bytes: ByteArray)
         fun delete(uri: Uri): Boolean
+    }
+
+    suspend fun discard(uri: Uri) {
+        withContext(Dispatchers.IO) { documents.delete(uri) }
     }
 
     suspend fun save(file: ExportFile, uri: Uri): ExportOutcome {

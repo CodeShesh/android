@@ -12,7 +12,7 @@ class SensitiveClipboardTest {
     private val scope = TestScope(StandardTestDispatcher())
     private val system = MemoryClipboard()
     private var seconds: Int? = CLEAR_SECONDS
-    private val clipboard = SensitiveClipboard(system, scope) { seconds }
+    private val clipboard = SensitiveClipboard(system, scope, { scope.testScheduler.currentTime }) { seconds }
 
     @Test
     fun aCopiedCodeIsErasedAfterTheChosenTime() {
@@ -56,14 +56,47 @@ class SensitiveClipboardTest {
         assertEquals(CODE, system.readText())
     }
 
+    @Test
+    fun aCodeLeftWhileTheAppWasInTheBackgroundIsErasedOnReturn() {
+        clipboard.copy(CODE)
+        system.focused = false
+        scope.advanceTimeBy(CLEAR_SECONDS * MILLIS + 1)
+        scope.runCurrent()
+        system.focused = true
+        assertEquals(CODE, system.readText())
+        clipboard.clearIfExpired()
+        assertNull(system.readText())
+    }
+
+    @Test
+    fun returningBeforeTheTimeIsUpKeepsTheCode() {
+        clipboard.copy(CODE)
+        scope.advanceTimeBy(CLEAR_SECONDS * MILLIS - 1)
+        clipboard.clearIfExpired()
+        assertEquals(CODE, system.readText())
+    }
+
+    @Test
+    fun somethingElseCopiedInAnotherAppIsLeftAloneOnReturn() {
+        clipboard.copy(CODE)
+        system.focused = false
+        scope.advanceTimeBy(CLEAR_SECONDS * MILLIS + 1)
+        scope.runCurrent()
+        system.focused = true
+        system.copy(OTHER)
+        clipboard.clearIfExpired()
+        assertEquals(OTHER, system.readText())
+    }
+
     private class MemoryClipboard : ClipboardAccess {
         private var text: String? = null
+        var focused = true
 
         override fun copy(text: String) {
             this.text = text
         }
 
-        override fun readText(): String? = text
+        override fun readText(): String? = text.takeIf { focused }
 
         override fun clear() {
             text = null

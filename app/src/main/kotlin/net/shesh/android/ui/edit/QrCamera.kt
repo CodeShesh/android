@@ -3,6 +3,7 @@ package net.shesh.android.ui.edit
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Size
+import androidx.camera.core.CameraInfoUnavailableException
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -28,7 +29,7 @@ import kotlinx.coroutines.runBlocking
 typealias QrFrameHandler = suspend (image: ByteArray, fileName: String) -> Boolean
 
 @Composable
-fun QrCameraPreview(onFrame: QrFrameHandler, modifier: Modifier = Modifier) {
+fun QrCameraPreview(onFrame: QrFrameHandler, onUnavailable: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val handler = rememberUpdatedState(onFrame)
@@ -48,8 +49,19 @@ fun QrCameraPreview(onFrame: QrFrameHandler, modifier: Modifier = Modifier) {
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .build()
             .also { it.setAnalyzer(executor, analyzer) }
+        val selector = listOf(CameraSelector.DEFAULT_BACK_CAMERA, CameraSelector.DEFAULT_FRONT_CAMERA).firstOrNull { available(provider, it) }
+        if (selector == null) {
+            onUnavailable()
+            return@LaunchedEffect
+        }
         provider.unbindAll()
-        provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+        try {
+            provider.bindToLifecycle(lifecycleOwner, selector, preview, analysis)
+        } catch (_: IllegalArgumentException) {
+            onUnavailable()
+        } catch (_: IllegalStateException) {
+            onUnavailable()
+        }
     }
 
     DisposableEffect(Unit) {
@@ -62,6 +74,12 @@ fun QrCameraPreview(onFrame: QrFrameHandler, modifier: Modifier = Modifier) {
     }
 
     AndroidView(factory = { previewView }, modifier = modifier)
+}
+
+private fun available(provider: ProcessCameraProvider, selector: CameraSelector): Boolean = try {
+    provider.hasCamera(selector)
+} catch (_: CameraInfoUnavailableException) {
+    false
 }
 
 private class FrameAnalyzer(private val onFrame: suspend (ByteArray, String) -> Boolean) : ImageAnalysis.Analyzer {

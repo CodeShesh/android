@@ -37,6 +37,11 @@ class MainActivity : AppCompatActivity() {
         container.language.onStart()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) container.clipboard.clearIfExpired()
+    }
+
     override fun onUserInteraction() {
         super.onUserInteraction()
         container.autoLock.onInteraction()

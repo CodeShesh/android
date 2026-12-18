@@ -113,9 +113,19 @@ class FfiCoreTest {
         assertEquals(listOf(LABEL, RENAMED), preview.items.map { it.label })
         assertTrue(preview.items.none { it.maskedSecret.contains(Regex("[A-Z2-7]{16}")) })
 
-        val result = core.importApply(preview.items.map { it.index }, skipDuplicates = true)
+        val result = core.importApply(checkNotNull(preview.batch), preview.items.map { it.index }, skipDuplicates = true)
         assertEquals(2, result.imported)
         assertEquals(2, core.snapshot.value?.codes?.size)
+    }
+
+    @Test
+    fun aPreviewFromAnEarlierUnlockCannotBeImported() = runBlocking {
+        core.createVault(password)
+        val preview = core.importPreview(linkFor(LABEL, randomOtpSecret()).toByteArray(), TEXT_NAME, null)
+        core.lock()
+        core.unlock(password)
+        assertEquals(LOCKED, failureOf { core.importApply(checkNotNull(preview.batch), preview.items.map { it.index }, skipDuplicates = true) })
+        assertEquals(0, core.snapshot.value?.codes?.size)
     }
 
     @Test
@@ -131,7 +141,7 @@ class FfiCoreTest {
 
         val preview = core.importPreview(file.bytes, file.fileName, null)
         assertEquals(listOf(LABEL), preview.items.map { it.label })
-        val result = core.importApply(preview.items.map { it.index }, skipDuplicates = true)
+        val result = core.importApply(checkNotNull(preview.batch), preview.items.map { it.index }, skipDuplicates = true)
         assertEquals(0, result.imported)
         assertEquals(1, result.skipped)
     }
@@ -270,5 +280,6 @@ class FfiCoreTest {
         const val WRONG_PASSWORD = "wrong_password"
         const val SHORTCUT_UNUSABLE = "shortcut_unusable"
         const val INVALID_LINK = "invalid_otpauth_link"
+        const val LOCKED = "locked"
     }
 }

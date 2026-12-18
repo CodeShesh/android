@@ -76,12 +76,14 @@ class ExportViewModel(private val core: SheshCore) : ViewModel() {
 
     fun takePending(): ExportFile? = pending.also { pending = null }
 
+    fun onWriting() = local.update { it.copy(busy = true) }
+
     fun onWritten(outcome: ExportOutcome) = local.update {
         when (outcome) {
             ExportOutcome.SAVED -> ExportUiState(saved = true)
-            ExportOutcome.NOT_SAVED -> it.copy(file = null)
-            ExportOutcome.FAILED_REMOVED -> it.copy(file = null, errorCode = PlatformKeys.FILE_WRITE_FAILED)
-            ExportOutcome.FAILED_PARTIAL_LEFT -> it.copy(file = null, errorCode = PARTIAL_FILE_LEFT_ERROR)
+            ExportOutcome.NOT_SAVED -> it.copy(file = null, busy = false)
+            ExportOutcome.FAILED_REMOVED -> it.copy(file = null, busy = false, errorCode = PlatformKeys.FILE_WRITE_FAILED)
+            ExportOutcome.FAILED_PARTIAL_LEFT -> it.copy(file = null, busy = false, errorCode = PARTIAL_FILE_LEFT_ERROR)
         }
     }
 

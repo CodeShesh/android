@@ -72,14 +72,16 @@ class ImportViewModel(private val core: SheshCore) : ViewModel() {
 
     fun import() = launchCore(::setBusy, ::setError) {
         val ui = _state.value
-        val result = core.importApply(ui.selected.toList(), ui.skipDuplicates)
+        val batch = ui.preview?.batch ?: return@launchCore
+        val result = core.importApply(batch, ui.selected.toList(), ui.skipDuplicates)
         _state.update { it.copy(result = result, step = ImportStep.DONE) }
     }
 
     fun back() = _state.update {
         when (it.step) {
             ImportStep.INPUT -> it.copy(step = ImportStep.SOURCE)
-            ImportStep.PASSWORD, ImportStep.PREVIEW -> it.copy(step = ImportStep.INPUT, preview = null)
+            ImportStep.PASSWORD, ImportStep.PREVIEW ->
+                if (it.source == null) ImportUiState() else it.copy(step = ImportStep.INPUT, preview = null)
             else -> it
         }
     }

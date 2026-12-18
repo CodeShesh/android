@@ -168,12 +168,12 @@ fun ImportScreen(
                 .padding(horizontal = ScreenEdge, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when {
-                state.step == ImportStep.SOURCE || source == null -> SourceStep(onSource = actions.onSource)
-                state.step == ImportStep.INPUT -> InputStep(source = source, state = state, actions = actions)
-                state.step == ImportStep.PASSWORD -> PasswordStep(source = source, state = state, actions = actions)
-                state.step == ImportStep.PREVIEW && preview != null -> PreviewStep(preview = preview, state = state, actions = actions)
-                state.step == ImportStep.DONE && result != null -> DoneStep(result = result, onDone = actions.onDone)
+            when (state.step) {
+                ImportStep.SOURCE -> SourceStep(onSource = actions.onSource)
+                ImportStep.INPUT -> if (source != null) InputStep(source = source, state = state, actions = actions)
+                ImportStep.PASSWORD -> if (source != null) PasswordStep(source = source, state = state, actions = actions)
+                ImportStep.PREVIEW -> if (preview != null) PreviewStep(preview = preview, state = state, actions = actions)
+                ImportStep.DONE -> if (result != null) DoneStep(result = result, onDone = actions.onDone)
             }
         }
         if (state.step == ImportStep.PREVIEW && preview != null) {
@@ -789,6 +789,8 @@ fun ExportScreen(
     val filePasswordTooShort = state.needsFilePassword &&
         state.filePassword.isNotEmpty() &&
         state.filePassword.length < ExportUiState.MIN_FILE_PASSWORD
+
+    BackHandler(enabled = state.busy) {}
 
     Column(
         modifier = modifier

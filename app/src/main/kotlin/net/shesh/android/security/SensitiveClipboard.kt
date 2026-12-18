@@ -1,10 +1,8 @@
 package net.shesh.android.security
 
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
 import android.os.PersistableBundle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -22,9 +20,7 @@ class SystemClipboard(private val context: Context) : ClipboardAccess {
 
     override fun copy(text: String) {
         val clip = ClipData.newPlainText(null, text)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-        }
+        clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
         manager?.setPrimaryClip(clip)
     }
 
@@ -34,22 +30,45 @@ class SystemClipboard(private val context: Context) : ClipboardAccess {
     override fun clear() {
         manager?.clearPrimaryClip()
     }
+
+    private companion object {
+        const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+    }
 }
 
 class SensitiveClipboard(
     private val clipboard: ClipboardAccess,
     private val scope: CoroutineScope,
+    private val now: () -> Long,
     private val clearAfterSeconds: () -> Int?,
 ) {
     private var pendingClear: Job? = null
+    private var copied: String? = null
+    private var expiresAt = 0L
 
     fun copy(text: String) {
         pendingClear?.cancel()
         clipboard.copy(text)
-        val seconds = clearAfterSeconds() ?: return
+        val seconds = clearAfterSeconds()
+        copied = text.takeIf { seconds != null }
+        val clearInMillis = (seconds ?: return) * MILLIS_PER_SECOND
+        expiresAt = now() + clearInMillis
         pendingClear = scope.launch {
-            delay(seconds * MILLIS_PER_SECOND)
-            if (clipboard.readText() == text) clipboard.clear()
+            delay(clearInMillis)
+            clearIfExpired()
+        }
+    }
+
+    fun clearIfExpired() {
+        val text = copied ?: return
+        if (now() < expiresAt) return
+        when (clipboard.readText()) {
+            null -> Unit
+            text -> {
+                clipboard.clear()
+                copied = null
+            }
+            else -> copied = null
         }
     }
 

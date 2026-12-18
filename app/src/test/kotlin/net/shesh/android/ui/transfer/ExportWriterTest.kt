@@ -1,5 +1,7 @@
 package net.shesh.android.ui.transfer
 
+import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
@@ -10,6 +12,7 @@ import net.shesh.android.core.Reauth
 import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +52,19 @@ class ExportWriterTest {
         documents.failWrite = true
         documents.refuseDelete = true
         assertEquals(ExportOutcome.FAILED_PARTIAL_LEFT, writer.save(exported(), uri))
+    }
+
+    @Test
+    fun aDocumentCreatedAfterTheExportWasForgottenIsRemoved() = runBlocking {
+        writer.discard(uri)
+        assertTrue(documents.deleted)
+    }
+
+    @Test
+    fun aCancelledSaveDialogGivesNoDocument() {
+        val returned = Intent().setData(uri)
+        assertNull(SaveDocument().parseResult(Activity.RESULT_CANCELED, returned))
+        assertEquals(uri, SaveDocument().parseResult(Activity.RESULT_OK, returned))
     }
 
     private suspend fun exported(): ExportFile = core.export(ExportFormat.JSON, null, Reauth.Password(MASTER_PASSWORD))

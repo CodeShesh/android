@@ -25,6 +25,7 @@ import net.shesh.android.core.DisconnectResult
 import net.shesh.android.core.ExportFile
 import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.Folder
+import net.shesh.android.core.ImportBatch
 import net.shesh.android.core.ImportItem
 import net.shesh.android.core.ImportPreview
 import net.shesh.android.core.ImportResult
@@ -62,7 +63,6 @@ class FakeCore(
     private var autoLockMinutes: Int? = 5
     private var generation = 0L
     private var linkAttempt: Int = 0
-    private var pendingImport: List<ImportItem> = emptyList()
     private val values = HashMap<Pair<String, Long>, String>()
 
     private val _vaultState = MutableStateFlow(VaultState.NO_VAULT)
@@ -144,7 +144,6 @@ class FakeCore(
 
     override suspend fun lock() {
         generation++
-        pendingImport = emptyList()
         _vaultState.value = VaultState.LOCKED
         _snapshot.value = null
     }
@@ -369,7 +368,7 @@ class FakeCore(
         work()
         if (fileName.contains(ENCRYPTED_MARKER) && password == null) return ImportPreview(emptyList(), 0, needsPassword = true)
         val count = 6
-        pendingImport = List(count) { index ->
+        val items = List(count) { index ->
             ImportItem(
                 index = index,
                 label = DEMO_IMPORT_LABELS[index % DEMO_IMPORT_LABELS.size],
@@ -378,13 +377,14 @@ class FakeCore(
                 tags = if (index % 2 == 0) listOf(DEMO_IMPORT_TAG) else emptyList(),
             )
         }
-        return ImportPreview(pendingImport, skippedUnsupported = 1, needsPassword = false)
+        return ImportPreview(items, skippedUnsupported = 1, needsPassword = false, batch = FakeBatch(items, generation))
     }
 
-    override suspend fun importApply(selected: List<Int>, skipDuplicates: Boolean): ImportResult {
+    override suspend fun importApply(batch: ImportBatch, selected: List<Int>, skipDuplicates: Boolean): ImportResult {
         work()
-        if (pendingImport.isEmpty()) throw CoreException("locked")
-        val chosen = pendingImport.filter { it.index in selected }
+        val pending = batch as? FakeBatch
+        if (pending == null || !isCurrent(pending.generation)) throw CoreException("locked")
+        val chosen = pending.items.filter { it.index in selected }
         val duplicates = if (skipDuplicates) chosen.count { it.index == 0 } else 0
         val wanted = chosen.filterNot { skipDuplicates && it.index == 0 }
         val room = quotaLeft() ?: Int.MAX_VALUE
@@ -394,7 +394,6 @@ class FakeCore(
         accepted.forEach { item ->
             codes.add(demoCode(item.label, item.account, logo = null, folderIds = listOfNotNull(folderId.takeIf { item.tags.isNotEmpty() })))
         }
-        pendingImport = emptyList()
         publish()
         return ImportResult(accepted.size, duplicates, wanted.size - accepted.size, folders.size - foldersBefore)
     }
@@ -786,3 +785,5 @@ class FakeCore(
         const val DEMO_DEVICE_OTHER = "Galaxy S24"
     }
 }
+
+private class FakeBatch(val items: List<ImportItem>, val generation: Long) : ImportBatch()

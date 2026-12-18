@@ -16,6 +16,7 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.KeyStoreException
 import java.security.PrivateKey
+import java.security.ProviderException
 import java.security.PublicKey
 import java.security.spec.MGF1ParameterSpec
 import java.security.spec.X509EncodedKeySpec
@@ -116,6 +117,8 @@ class KeystoreShortcutKeys(file: File) : ShortcutKeys {
     } catch (e: IOException) {
         throw ShortcutUnusableException(e)
     } catch (e: IllegalStateException) {
+        throw ShortcutUnusableException(e)
+    } catch (e: ProviderException) {
         throw ShortcutUnusableException(e)
     }
 

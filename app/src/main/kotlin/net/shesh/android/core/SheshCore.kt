@@ -38,7 +38,7 @@ interface SheshCore {
     suspend fun deleteFolder(id: String)
 
     suspend fun importPreview(content: ByteArray, fileName: String, password: String?): ImportPreview
-    suspend fun importApply(selected: List<Int>, skipDuplicates: Boolean): ImportResult
+    suspend fun importApply(batch: ImportBatch, selected: List<Int>, skipDuplicates: Boolean): ImportResult
     suspend fun export(format: ExportFormat, filePassword: String?, reauth: Reauth): ExportFile
 
     suspend fun securitySettings(): SecuritySettings

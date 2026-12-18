@@ -28,6 +28,7 @@ import net.shesh.android.core.DisconnectResult
 import net.shesh.android.core.ExportFile
 import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.Folder
+import net.shesh.android.core.ImportBatch
 import net.shesh.android.core.ImportItem
 import net.shesh.android.core.ImportPreview
 import net.shesh.android.core.ImportResult
@@ -75,7 +76,6 @@ class FfiCore(
     private val network: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, NETWORK_THREAD) }
     private val core = Core(config)
     private val installId: String = runCatching { core.installState().installId }.getOrDefault("")
-    private var pendingImport: PendingImport? = null
 
     private val _vaultState = MutableStateFlow(VaultState.NO_VAULT)
     private val _snapshot = MutableStateFlow<VaultSnapshot?>(null)
@@ -267,13 +267,12 @@ class FfiCore(
         hold(items)
     }
 
-    override suspend fun importApply(selected: List<Int>, skipDuplicates: Boolean): ImportResult = withContext(vault + NonCancellable) {
-        val pending = pendingImport ?: throw CoreException(LOCKED)
+    override suspend fun importApply(batch: ImportBatch, selected: List<Int>, skipDuplicates: Boolean): ImportResult = withContext(vault + NonCancellable) {
+        val pending = batch as? PendingImport ?: throw CoreException(LOCKED)
         if (!isCurrentGeneration(pending.generation)) throw CoreException(LOCKED)
         val items = selected.distinct().sorted().mapNotNull { pending.items.getOrNull(it) }
         try {
             val result = mapped { core.vaultImport(items, skipDuplicates) }
-            pendingImport = null
             ImportResult(result.imported.toInt(), result.skipped.toInt(), result.limitSkipped.toInt(), result.foldersCreated.toInt())
         } finally {
             refresh()
@@ -405,14 +404,13 @@ class FfiCore(
         return CoreException(SHORTCUT_UNUSABLE)
     }
 
-    private fun hold(items: List<ImportItemDto>): ImportPreview {
-        pendingImport = PendingImport(items, runCatching { core.unlockGeneration().toLong() }.getOrDefault(-1))
-        return ImportPreview(
+    private fun hold(items: List<ImportItemDto>): ImportPreview =
+        ImportPreview(
             items = items.mapIndexed { index, item -> ImportItem(index, item.label, item.account.orEmpty(), MASKED_SECRET, item.tags) },
             skippedUnsupported = 0,
             needsPassword = false,
+            batch = PendingImport(items, runCatching { core.unlockGeneration().toLong() }.getOrDefault(-1)),
         )
-    }
 
     private fun isCurrentGeneration(generation: Long): Boolean =
         runCatching { core.unlockGeneration().toLong() == generation }.getOrDefault(false)
@@ -425,7 +423,6 @@ class FfiCore(
                 status.unlocked -> VaultState.UNLOCKED
                 else -> VaultState.LOCKED
             }
-            if (state != VaultState.UNLOCKED || pendingImport?.let { !isCurrentGeneration(it.generation) } == true) pendingImport = null
             val policy = core.policyStatus()
             val link = runCatching { core.linkStatus() }.getOrNull()?.takeIf { it.linked }
             _policy.value = policyOf(policy)
@@ -491,7 +488,7 @@ class FfiCore(
         )
     }
 
-    private class PendingImport(val items: List<ImportItemDto>, val generation: Long)
+    private class PendingImport(val items: List<ImportItemDto>, val generation: Long) : ImportBatch()
 
     companion object {
         const val VAULT_THREAD = "shesh-core-vault"

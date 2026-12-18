@@ -959,11 +959,12 @@ private fun AddFolderChip(onClick: () -> Unit) {
     }
 }
 
-enum class ScanState { NEEDS_PERMISSION, DENIED, SCANNING }
+enum class ScanState { NEEDS_PERMISSION, DENIED, SCANNING, UNAVAILABLE }
 
 data class ScanActions(
     val onRequestPermission: () -> Unit,
     val onOpenSettings: () -> Unit,
+    val onPickImage: () -> Unit,
     val onTypeIn: () -> Unit,
     val onBack: () -> Unit,
 )
@@ -1001,6 +1002,14 @@ fun ScanScreen(
                 onTypeIn = actions.onTypeIn,
             )
             ScanState.SCANNING -> ScanSurface(onTypeIn = actions.onTypeIn, camera = camera)
+            ScanState.UNAVAILABLE -> ScanNotice(
+                icon = SheshIcons.AlertTriangle,
+                title = stringResource(R.string.scan_unavailable_title),
+                description = stringResource(R.string.scan_unavailable_text),
+                actionLabel = stringResource(R.string.add_image),
+                onAction = actions.onPickImage,
+                onTypeIn = actions.onTypeIn,
+            )
         }
     }
 }

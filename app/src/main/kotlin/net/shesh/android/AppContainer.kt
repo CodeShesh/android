@@ -39,7 +39,7 @@ class AppContainer(
     val appVersion: String = versionName(context)
     val autoLock = AutoLock(core, scope, elapsedRealtime).also { it.start() }
     val handoff = CodeHandoff()
-    val clipboard = SensitiveClipboard(SystemClipboard(context.applicationContext), scope) { preferences.clipboardClearSeconds.value }
+    val clipboard = SensitiveClipboard(SystemClipboard(context.applicationContext), scope, elapsedRealtime) { preferences.clipboardClearSeconds.value }
 
     init {
         scope.launch { core.vaultState.collect { if (it != VaultState.UNLOCKED) handoff.clear() } }

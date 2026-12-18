@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.withResumed
 import javax.crypto.Cipher
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,14 @@ fun rememberAuthenticate(): Authenticate {
     val title = stringResource(R.string.unlock_shortcut_prompt_title)
     val subtitle = stringResource(R.string.unlock_shortcut_prompt_text)
     return remember(activity, title, subtitle) {
-        { cipher -> activity?.let { withContext(Dispatchers.Main) { authenticate(it, title, subtitle, cipher) } } }
+        { cipher ->
+            activity?.let {
+                withContext(Dispatchers.Main.immediate) {
+                    it.lifecycle.withResumed {}
+                    authenticate(it, title, subtitle, cipher)
+                }
+            }
+        }
     }
 }
 

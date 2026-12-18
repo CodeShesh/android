@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
@@ -175,7 +178,9 @@ fun AppRoot(container: AppContainer) {
                 }
                 else -> {
                     if (showWelcome && !container.accountFeatures) LaunchedEffect(Unit) { startVm.finishWelcome() }
-                    MainContent(container, appVm, settingsVm, startVm, showWelcome && container.accountFeatures, app.linked, authenticate)
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+                        MainContent(container, appVm, settingsVm, startVm, showWelcome && container.accountFeatures, app.linked, authenticate)
+                    }
                 }
             }
         }
@@ -427,6 +432,7 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.SCAN) {
+                    val scanScope = rememberCoroutineScope()
                     var scanState by remember { mutableStateOf(if (cameraAllowed(context)) ScanState.SCANNING else ScanState.NEEDS_PERMISSION) }
                     val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                         scanState = if (granted) ScanState.SCANNING else ScanState.DENIED
@@ -440,6 +446,7 @@ private fun MainContent(
                         actions = ScanActions(
                             onRequestPermission = { askCamera.launch(Manifest.permission.CAMERA) },
                             onOpenSettings = { openAppSettings(context) },
+                            onPickImage = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             onTypeIn = { nav.navigate(Routes.edit()) { popUpTo(Routes.SCAN) { inclusive = true } } },
                             onBack = { nav.popBackStack() },
                         ),
@@ -452,12 +459,11 @@ private fun MainContent(
                                         null
                                     }
                                     if (scan != null) {
-                                        withContext(Dispatchers.Main) {
-                                            openScan(nav, handoff, scan) { popUpTo(Routes.SCAN) { inclusive = true } }
-                                        }
+                                        scanScope.launch { openScan(nav, handoff, scan) { popUpTo(Routes.SCAN) { inclusive = true } } }
                                     }
                                     scan != null
                                 },
+                                onUnavailable = { scanState = ScanState.UNAVAILABLE },
                                 modifier = modifier,
                             )
                         },
@@ -528,8 +534,13 @@ private fun MainContent(
                     val writer = remember { ExportWriter(container.core, ContentDocuments(context.contentResolver)) }
                     val save = rememberLauncherForActivityResult(SaveDocument()) { uri ->
                         val file = vm.takePending()
-                        if (uri != null && file != null) {
-                            container.scope.launch { vm.onWritten(writer.save(file, uri)) }
+                        when {
+                            uri == null -> Unit
+                            file == null -> container.scope.launch { writer.discard(uri) }
+                            else -> {
+                                vm.onWriting()
+                                container.scope.launch { vm.onWritten(writer.save(file, uri)) }
+                            }
                         }
                     }
                     LaunchedEffect(state.file) { vm.startSaving()?.let(save::launch) }
@@ -543,7 +554,7 @@ private fun MainContent(
                             onExportWithPassword = vm::exportWithPassword,
                             onExportWithShortcut = { vm.exportWithShortcut(authenticate) },
                             onDismissSaved = vm::clearSaved,
-                            onBack = { nav.popBackStack() },
+                            onBack = { if (!state.busy) nav.popBackStack() },
                         ),
                     )
                 }

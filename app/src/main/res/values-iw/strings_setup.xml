@@ -94,6 +94,8 @@
     <string name="scan_denied_title">הגישה למצלמה כבויה</string>
     <string name="scan_denied_text">לקוד שש אין הרשאה להשתמש במצלמה. הפעילו את ההרשאה בהגדרות הטלפון, או הזינו את הפרטים בעצמכם.</string>
     <string name="scan_open_settings">פתיחת ההגדרות</string>
+    <string name="scan_unavailable_title">אי אפשר להשתמש במצלמה</string>
+    <string name="scan_unavailable_text">המצלמה של הטלפון לא זמינה לסריקה. בחרו תמונה של קוד ה-QR, או הזינו את הפרטים בעצמכם.</string>
     <string name="scan_hint">כוונו את המצלמה לקוד ה-QR שהשירות מציג</string>
     <string name="scan_frame_a11y">אזור הסריקה</string>
 

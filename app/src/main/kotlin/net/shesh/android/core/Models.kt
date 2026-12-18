@@ -155,10 +155,13 @@ data class ImportItem(
     val tags: List<String>,
 )
 
+abstract class ImportBatch
+
 data class ImportPreview(
     val items: List<ImportItem>,
     val skippedUnsupported: Int,
     val needsPassword: Boolean,
+    val batch: ImportBatch? = null,
 )
 
 data class ImportResult(val imported: Int, val skipped: Int, val skippedOverQuota: Int, val foldersCreated: Int)
