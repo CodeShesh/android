@@ -20,7 +20,7 @@ Code Shesh is a 2FA hub, not a password manager: it stores the second factor, ne
 
 ## Installation
 
-The app is not released yet. It will be available on Google Play. The current build is a preview: it runs on sample data that it keeps only in memory, so the data is gone once Android stops the app, and it does not connect to a server. It keeps only its own settings, such as the theme and the language.
+The app is not released yet. It will be available on Google Play.
 
 ## Common questions
 
@@ -46,7 +46,7 @@ Contact us through the form at <https://shesh.net/contact>. To report a security
 
 - Kotlin and Jetpack Compose with Material 3, styled after the Code Shesh desktop app.
 - Navigation Compose, AndroidX Lifecycle view models and AppCompat per-app languages.
-- The shared Code Shesh core (CodeShesh/core) behind the `SheshCore` interface; until it is connected, an in-memory fake.
+- The shared Code Shesh core (CodeShesh/core), built from Rust with cargo-ndk and called through UniFFI bindings, behind the `SheshCore` interface.
 - Gradle in a pinned build container (`tools/build.Dockerfile`).
 - Tests: JUnit and Robolectric.
 

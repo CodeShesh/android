@@ -17,7 +17,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,7 +26,22 @@ jobs:
         uses: ./.github/actions/android-build-setup
 
       - name: Build, test and lint
-        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+        run: ./gradlew --no-daemon assembleDebug assembleRelease testDebugUnitTest lintDebug
+
+      # The panic probe exists only to test the debug build, and the core
+      # turns a panic into an error only when it unwinds.
+      - name: Check that the release build has no panic probe and never aborts on panic
+        run: |
+          set -euo pipefail
+          test -d app/build/generated/uniffi/release
+          if grep -rq probePanic app/build/generated/uniffi/release; then
+            echo "The release bindings contain the panic probe."
+            exit 1
+          fi
+          if grep -rEn --include=Cargo.toml 'panic[[:space:]]*=[[:space:]]*"abort"' rust; then
+            echo "A Cargo profile aborts on panic."
+            exit 1
+          fi
 
       - name: Upload test and lint reports
         if: failure()

@@ -16,6 +16,18 @@ updates:
       gradle-minor-and-patch:
         update-types: ["minor", "patch"]
 
+  - package-ecosystem: "cargo"
+    directory: "/rust"
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+    open-pull-requests-limit: 5
+    groups:
+      cargo-minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: "github-actions"
     directories: ["/", "/.github/actions/*"]
     cooldown:
