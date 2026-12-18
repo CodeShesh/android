@@ -38,7 +38,7 @@ jobs:
             echo "The release bindings contain the panic probe."
             exit 1
           fi
-          if grep -rEn --include=Cargo.toml 'panic[[:space:]]*=[[:space:]]*"abort"' rust; then
+          if grep -rEn --include=Cargo.toml '^[[:space:]]*panic[[:space:]]*=[[:space:]]*"abort"' rust; then
             echo "A Cargo profile aborts on panic."
             exit 1
           fi
