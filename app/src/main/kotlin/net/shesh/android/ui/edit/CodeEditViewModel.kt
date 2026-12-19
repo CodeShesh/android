@@ -193,7 +193,7 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
         val id = _state.value.codeId
         val onAccount = core.snapshot.value?.codes?.firstOrNull { it.id == id }?.onAccount == true
         _state.update { it.copy(onAccount = onAccount) }
-        loadPhones()
+        if (onAccount) loadPhones()
     }
 
     fun clearError() = _state.update { it.copy(errorCode = null) }
