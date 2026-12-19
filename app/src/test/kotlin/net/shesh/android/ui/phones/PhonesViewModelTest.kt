@@ -59,4 +59,16 @@ class PhonesViewModelTest {
         assertEquals(emptyList<String>(), choose(PhoneCodesMode.NONE))
         assertEquals(listOf(code.id), choose(PhoneCodesMode.CHOSEN, code.id))
     }
+
+    @Test
+    fun aPhoneWithOnlyCodesThisPhoneLacksOpensAsChosenNotNone() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val phones = phonesOver(core)
+        val phone = phones.state.value.phones.first { !it.isDisabled }.copy(codeIds = emptyList(), hasCodesNotOnThisPhone = true)
+        phones.editCodes(phone)
+        assertEquals(PhoneCodesMode.CHOSEN, (phones.state.value.dialog as PhoneDialog.Codes).mode)
+
+        phones.editCodes(phone.copy(hasCodesNotOnThisPhone = false))
+        assertEquals(PhoneCodesMode.NONE, (phones.state.value.dialog as PhoneDialog.Codes).mode)
+    }
 }

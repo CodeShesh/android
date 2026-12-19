@@ -61,7 +61,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
     fun editCodes(phone: Phone) = _state.update {
         val mode = when {
             phone.codeIds == null -> PhoneCodesMode.ALL
-            phone.codeIds.isEmpty() -> PhoneCodesMode.NONE
+            phone.codeIds.isEmpty() && !phone.hasCodesNotOnThisPhone -> PhoneCodesMode.NONE
             else -> PhoneCodesMode.CHOSEN
         }
         it.copy(dialog = PhoneDialog.Codes(phone, mode, phone.codeIds.orEmpty().toSet()), errorCode = null)

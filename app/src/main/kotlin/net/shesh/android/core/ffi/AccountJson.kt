@@ -63,6 +63,7 @@ internal object PhoneCodeIds {
             isVerified = source.isVerified == true,
             isDisabled = source.isDisabled,
             codeIds = local,
+            hasCodesNotOnThisPhone = unseen.isNotEmpty(),
         )
         return PhoneView(phone, unseen)
     }

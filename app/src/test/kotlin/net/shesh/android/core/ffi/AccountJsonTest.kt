@@ -69,6 +69,7 @@ class AccountJsonTest {
     fun aListOfOnlyUnseenCodesStaysUntilNoneIsChosen() {
         val view = PhoneCodeIds.view(phoneListing(SERVER_OTHER), localByServerId)
         assertEquals(emptyList<String>(), view.phone.codeIds)
+        assertTrue(view.phone.hasCodesNotOnThisPhone)
         assertEquals(SERVER_OTHER, PhoneCodeIds.csv(PhoneSelection.Chosen(emptyList()), serverIdByLocal, view.unseenServerIds))
         assertEquals("", PhoneCodeIds.csv(PhoneSelection.None, serverIdByLocal, view.unseenServerIds))
     }
