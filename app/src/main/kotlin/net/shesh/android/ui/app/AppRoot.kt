@@ -216,6 +216,7 @@ private fun MainContent(
     val clipboard = container.clipboard
     val handoff = container.handoff
     var addSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var disconnectThenConnect by rememberSaveable { mutableStateOf(false) }
     var pasteLink by remember { mutableStateOf<String?>(null) }
     var pasteError by remember { mutableStateOf<String?>(null) }
     var addError by remember { mutableStateOf<String?>(null) }
@@ -351,6 +352,12 @@ private fun MainContent(
                     val vm = viewModel { AccountViewModel(container.core, container.accountSync) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { vm.load() }
+                    LaunchedEffect(disconnectThenConnect) {
+                        if (disconnectThenConnect) {
+                            disconnectThenConnect = false
+                            vm.requestDisconnect(thenConnect = true)
+                        }
+                    }
                     AccountScreen(
                         state = state,
                         actions = AccountActions(
@@ -358,12 +365,14 @@ private fun MainContent(
                             onRevoke = vm::requestRevoke,
                             onConfirmRevoke = vm::confirmRevoke,
                             onCancelRevoke = vm::cancelRevoke,
-                            onDisconnect = vm::requestDisconnect,
+                            onDisconnect = { vm.requestDisconnect() },
                             onConfirmDisconnect = vm::confirmDisconnect,
                             onCancelDisconnect = vm::cancelDisconnect,
                             onDismissDisconnectResult = {
+                                val connect = state.connectAfterDisconnect
                                 vm.clearDisconnectResult()
                                 nav.navigate(Routes.CODES) { popUpTo(Routes.CODES) { inclusive = true } }
+                                if (connect) nav.navigate(Routes.CONNECT)
                             },
                             onPolicy = { nav.navigate(Routes.POLICY) },
                             onReconnect = { nav.navigate(Routes.CONNECT) },
@@ -373,7 +382,7 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.CONNECT) {
-                    val vm = viewModel { ConnectViewModel(container.accountSync, container.core.link.value?.serverUrl) }
+                    val vm = viewModel { ConnectViewModel(container.accountSync, container.core.link.value?.serverUrl, container.core.policy) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     ConnectScreen(
                         state = state,
@@ -395,6 +404,11 @@ private fun MainContent(
                             onBack = {
                                 vm.reset()
                                 nav.popBackStack()
+                            },
+                            onDisconnectAndConnect = {
+                                vm.reset()
+                                disconnectThenConnect = true
+                                nav.navigateTab(Routes.ACCOUNT)
                             },
                         ),
                     )

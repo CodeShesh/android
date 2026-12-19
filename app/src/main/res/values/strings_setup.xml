@@ -37,6 +37,10 @@
     <string name="connect_expired_title">Connection not approved</string>
     <string name="connect_expired_text">The connection was declined or its link expired. Start connecting again.</string>
     <string name="connect_mismatch_title">A different account was approved</string>
+    <string name="connect_unknown_title">This phone\'s account can\'t be confirmed</string>
+    <string name="connect_unknown_text">The account this phone is connected to can\'t be identified, so connecting again won\'t work. Disconnect the phone, then connect again.</string>
+    <string name="connect_unknown_org_text">The account this phone is connected to can\'t be identified, and your organization requires the phone to stay connected. Ask your organization\'s admin for help.</string>
+    <string name="connect_unknown_action">Disconnect and connect</string>
     <string name="connect_offline_title">No server connection</string>
     <string name="connect_retry">Try again</string>
 

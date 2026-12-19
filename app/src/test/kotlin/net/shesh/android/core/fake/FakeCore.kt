@@ -494,6 +494,7 @@ class FakeCore(
         work()
         if (serverUrl != null && !serverUrl.startsWith(HTTPS)) throw CoreException("server_url_invalid")
         if (conditions.offline) throw CoreException("link_init_failed")
+        if (conditions.linked && conditions.linkOutcome == LinkOutcome.ACCOUNT_UNKNOWN) throw CoreException("link_account_unknown")
         linkAttempt = 0
         val server = serverUrl ?: DEFAULT_SERVER
         val url = server + CONNECT_PATH + UUID.randomUUID()
@@ -520,6 +521,10 @@ class FakeCore(
             LinkOutcome.ACCOUNT_MISMATCH -> {
                 pending = null
                 throw CoreException("link_account_mismatch")
+            }
+            LinkOutcome.ACCOUNT_UNKNOWN -> {
+                pending = null
+                throw CoreException("link_account_unknown")
             }
             LinkOutcome.OFFLINE -> throw CoreException("network_error")
             LinkOutcome.APPROVED -> {

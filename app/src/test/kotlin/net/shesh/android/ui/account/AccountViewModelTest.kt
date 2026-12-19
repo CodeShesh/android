@@ -10,6 +10,7 @@ import net.shesh.android.support.codes
 import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -138,6 +139,18 @@ class AccountViewModelTest {
         account.load()
         main.settle()
         assertEquals(NETWORK_ERROR, account.state.value.loadErrorCode)
+    }
+
+    @Test
+    fun aDisconnectAskedForByAReconnectIsMarkedToConnectAfterwardsUntilCancelled() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.LINKED))
+        account.requestDisconnect(thenConnect = true)
+        main.settle()
+        assertTrue(account.state.value.connectAfterDisconnect)
+        account.cancelDisconnect()
+        assertFalse(account.state.value.connectAfterDisconnect)
+        account.previewDisconnect()
+        assertFalse(account.state.value.connectAfterDisconnect)
     }
 
     @Test

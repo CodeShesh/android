@@ -416,6 +416,7 @@ data class ConnectActions(
     val onRetry: () -> Unit,
     val onDone: () -> Unit,
     val onBack: () -> Unit,
+    val onDisconnectAndConnect: () -> Unit,
 )
 
 @Composable
@@ -461,6 +462,24 @@ fun ConnectScreen(
                     onPrimary = actions.onRetry,
                     onBack = actions.onBack,
                 )
+                ConnectStep.ACCOUNT_UNKNOWN -> if (state.linkRequired) {
+                    ConnectOutcome(
+                        tone = OutcomeTone.ERROR,
+                        title = stringResource(R.string.connect_unknown_title),
+                        text = stringResource(R.string.connect_unknown_org_text),
+                        primaryLabel = stringResource(R.string.common_back),
+                        onPrimary = actions.onDone,
+                    )
+                } else {
+                    ConnectOutcome(
+                        tone = OutcomeTone.ERROR,
+                        title = stringResource(R.string.connect_unknown_title),
+                        text = stringResource(R.string.connect_unknown_text),
+                        primaryLabel = stringResource(R.string.connect_unknown_action),
+                        onPrimary = actions.onDisconnectAndConnect,
+                        onBack = actions.onDone,
+                    )
+                }
             }
             Spacer(Modifier.padding(bottom = spacing.xxl))
         }

@@ -32,6 +32,7 @@ data class AccountUiState(
     val disconnectPreview: DisconnectPreview? = null,
     val disconnectChanged: Boolean = false,
     val disconnected: DisconnectResult.Disconnected? = null,
+    val connectAfterDisconnect: Boolean = false,
     val busy: Boolean = false,
     val loadErrorCode: String? = null,
     val errorCode: String? = null,
@@ -74,12 +75,12 @@ class AccountViewModel(private val core: SheshCore, private val accountSync: Acc
         }
     }
 
-    fun requestDisconnect() = launchCore(::setBusy, ::setError) {
+    fun requestDisconnect(thenConnect: Boolean = false) = launchCore(::setBusy, ::setError) {
         val preview = core.disconnectPreview()
-        local.update { it.copy(disconnectPreview = preview, disconnectChanged = false, errorCode = null) }
+        local.update { it.copy(disconnectPreview = preview, disconnectChanged = false, connectAfterDisconnect = thenConnect, errorCode = null) }
     }
 
-    fun cancelDisconnect() = local.update { it.copy(disconnectPreview = null, disconnectChanged = false) }
+    fun cancelDisconnect() = local.update { it.copy(disconnectPreview = null, disconnectChanged = false, connectAfterDisconnect = false) }
 
     fun confirmDisconnect() {
         val accepted = local.value.disconnectPreview ?: return
@@ -92,7 +93,7 @@ class AccountViewModel(private val core: SheshCore, private val accountSync: Acc
         }
     }
 
-    fun clearDisconnectResult() = local.update { it.copy(disconnected = null) }
+    fun clearDisconnectResult() = local.update { it.copy(disconnected = null, connectAfterDisconnect = false) }
     fun clearError() = local.update { it.copy(errorCode = null) }
 
     private fun setBusy(busy: Boolean) = local.update { it.copy(busy = busy) }

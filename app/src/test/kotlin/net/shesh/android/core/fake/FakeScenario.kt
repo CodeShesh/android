@@ -22,7 +22,7 @@ data class FakeConditions(
     val revokeFails: Boolean = false,
 )
 
-enum class LinkOutcome { APPROVED, EXPIRED, ACCOUNT_MISMATCH, OFFLINE }
+enum class LinkOutcome { APPROVED, EXPIRED, ACCOUNT_MISMATCH, ACCOUNT_UNKNOWN, OFFLINE }
 
 enum class DisconnectOutcome { SYNCED, PENDING_CHANGES, OFFLINE_UNKNOWN_KEPT, SERVER_UNREACHABLE }
 
@@ -41,6 +41,10 @@ enum class FakeScenario(val conditions: FakeConditions) {
     LINK_EXPIRED(FakeConditions(linkOutcome = LinkOutcome.EXPIRED)),
     LINK_ACCOUNT_MISMATCH(FakeConditions(linkOutcome = LinkOutcome.ACCOUNT_MISMATCH)),
     LINK_OFFLINE(FakeConditions(linkOutcome = LinkOutcome.OFFLINE)),
+    RELINK_ACCOUNT_UNKNOWN(FakeConditions(linked = true, needsReauth = true, linkOutcome = LinkOutcome.ACCOUNT_UNKNOWN)),
+    RELINK_ACCOUNT_UNKNOWN_ORGANIZATION(
+        FakeConditions(linked = true, organization = true, requireAccountLink = true, needsReauth = true, linkOutcome = LinkOutcome.ACCOUNT_UNKNOWN),
+    ),
     OFFLINE(FakeConditions(linked = true, offline = true)),
     SYNC_ERROR_ON_CODE(FakeConditions(linked = true, syncErrorOnCode = true)),
     QUOTA_REACHED(FakeConditions(linked = true, quotaReached = true)),

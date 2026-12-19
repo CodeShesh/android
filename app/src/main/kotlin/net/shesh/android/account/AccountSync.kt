@@ -171,6 +171,7 @@ class AccountSync(
         const val LOCAL_CHANGE_DELAY_MILLIS = 2_000L
         const val LINK_EXPIRED = "link_expired"
         const val LINK_ACCOUNT_MISMATCH = "link_account_mismatch"
+        const val LINK_ACCOUNT_UNKNOWN = "link_account_unknown"
         private const val NO_PENDING_LINK = "no_pending_link"
         private const val LOCKED = "locked"
         private val STILL_WAITING = setOf("network_error", "server_unreachable")
