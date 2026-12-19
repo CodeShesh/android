@@ -40,7 +40,7 @@ class OkHttpHost(private val client: OkHttpClient) : HttpHost {
         } catch (_: CancellationException) {
             throw HttpException.Cancelled()
         } catch (_: IOException) {
-            if (call.isCanceled()) throw HttpException.Cancelled()
+            if (synchronized(lock) { cancelled }) throw HttpException.Cancelled()
             throw HttpException.Unreachable()
         }
     }

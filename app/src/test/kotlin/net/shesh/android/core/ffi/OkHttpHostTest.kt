@@ -91,6 +91,13 @@ class OkHttpHostTest {
         executor.shutdownNow()
     }
 
+    @Test
+    fun aCallThatRunsOutOfTimeIsReportedAsUnreachableNotCancelled() {
+        server.enqueue(MockResponse.Builder().code(OK).headersDelay(SLOW_SECONDS, TimeUnit.SECONDS).build())
+        val impatient = OkHttpHost(OkHttpHost.client().newBuilder().callTimeout(SHORT_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS).build())
+        assertThrows(HttpException.Unreachable::class.java) { impatient.send(request(GET, null)) }
+    }
+
     private fun enqueueRetryThenSuccess() {
         server.enqueue(MockResponse.Builder().code(UNAVAILABLE).addHeader(RETRY_AFTER, "0").build())
         server.enqueue(MockResponse.Builder().code(OK).build())
@@ -114,5 +121,6 @@ class OkHttpHostTest {
         const val ZERO_LENGTH = "0"
         const val SLOW_SECONDS = 3L
         const val WAIT_SECONDS = 10L
+        const val SHORT_TIMEOUT_MILLIS = 300L
     }
 }
