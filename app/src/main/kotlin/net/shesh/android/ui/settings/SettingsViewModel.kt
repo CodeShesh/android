@@ -26,11 +26,13 @@ data class SettingsUiState(
     val language: LanguageChoice = LanguageChoice.FOLLOW_ACCOUNT,
     val analyticsEnabled: Boolean = true,
     val crashConsent: CrashConsent = CrashConsent.UNASKED,
+    val clipboardClearSeconds: Int? = null,
     val shortcut: ShortcutState = ShortcutState.OFF,
     val shortcutExplainOpen: Boolean = false,
     val link: LinkInfo? = null,
     val policy: PolicyStatus? = null,
     val appVersion: String = "",
+    val accountFeatures: Boolean = false,
     val installId: String = "",
     val busy: Boolean = false,
     val errorCode: String? = null,
@@ -41,17 +43,20 @@ class SettingsViewModel(
     private val preferences: AppPreferences,
     private val language: LanguageController,
     appVersion: String,
+    accountFeatures: Boolean,
+    private val onAutoLockChanged: suspend () -> Unit,
 ) : ViewModel() {
-    private val local = MutableStateFlow(SettingsUiState(appVersion = appVersion, installId = core.installId()))
+    private val local = MutableStateFlow(SettingsUiState(appVersion = appVersion, accountFeatures = accountFeatures, installId = core.installId()))
 
     val state: StateFlow<SettingsUiState> = combine(
         local,
         combine(preferences.theme, language.choice, preferences.crashConsent) { t, l, c -> Triple(t, l, c) },
-        combine(core.analyticsEnabled, core.shortcut) { a, s -> a to s },
+        combine(core.analyticsEnabled, core.shortcut, preferences.clipboardClearSeconds) { a, s, c -> Triple(a, s, c) },
         core.link,
         core.policy,
-    ) { ui, (theme, lang, crash), (analytics, shortcut), link, policy ->
+    ) { ui, (theme, lang, crash), (analytics, shortcut, clipboard), link, policy ->
         ui.copy(
+            clipboardClearSeconds = clipboard,
             theme = theme,
             language = lang,
             crashConsent = crash,
@@ -74,13 +79,11 @@ class SettingsViewModel(
 
     fun setAutoLock(minutes: Int?) = launchCore(::setBusy, ::setError) {
         core.setAutoLock(minutes)
+        onAutoLockChanged()
         local.update { it.copy(security = core.securitySettings()) }
     }
 
-    fun setClipboardClear(seconds: Int?) = launchCore(::setBusy, ::setError) {
-        core.setClipboardClear(seconds)
-        local.update { it.copy(security = core.securitySettings()) }
-    }
+    fun setClipboardClear(seconds: Int?) = preferences.setClipboardClear(seconds)
 
     fun requestShortcut(enabled: Boolean) {
         if (enabled) local.update { it.copy(shortcutExplainOpen = true) } else applyShortcut(false)

@@ -1,11 +1,14 @@
 package net.shesh.android.ui.start
 
+import net.shesh.android.core.ShortcutState
 import net.shesh.android.core.VaultState
 import net.shesh.android.core.fake.FakeCore
+import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MASTER_PASSWORD
-import net.shesh.android.support.randomPassword
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.blocking
+import net.shesh.android.support.randomPassword
+import net.shesh.android.ui.app.Authenticate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -20,6 +23,11 @@ class StartViewModelTest {
 
     private val core = FakeCore(latencyMillis = 0)
     private val viewModel = main.track(StartViewModel(core))
+    private var prompts = 0
+    private val accept: Authenticate = { cipher ->
+        prompts++
+        cipher
+    }
 
     private fun createVault(password: String, confirmation: String = password) {
         viewModel.onPasswordChange(password)
@@ -103,11 +111,26 @@ class StartViewModelTest {
     fun shortcutUnlockIsRefusedWhileTheShortcutIsOff() {
         createVault(MASTER_PASSWORD)
         blocking { core.lock() }
-        viewModel.onUnlockScreenShown()
-        assertFalse(viewModel.unlock.value.shortcutPromptOpen)
-        viewModel.onShortcutAccepted()
+        viewModel.onUnlockScreenShown(accept)
         main.settle()
-        assertEquals(SHORTCUT_UNAVAILABLE, viewModel.unlock.value.errorCode)
+        assertEquals(0, prompts)
+        viewModel.unlockWithShortcut(accept)
+        main.settle()
+        assertEquals(0, prompts)
+        assertEquals(SHORTCUT_UNUSABLE, viewModel.unlock.value.errorCode)
+        assertEquals(VaultState.LOCKED, core.vaultState.value)
+    }
+
+    @Test
+    fun aShortcutTheSystemInvalidatedIsExplainedOnceWithoutAPasswordError() {
+        createVault(MASTER_PASSWORD)
+        blocking { core.lock() }
+        core.applyScenario(FakeScenario.SHORTCUT_INVALIDATED)
+        viewModel.unlockWithShortcut(accept)
+        main.settle()
+        assertEquals(0, prompts)
+        assertEquals(ShortcutState.INVALIDATED, viewModel.unlock.value.shortcut)
+        assertNull(viewModel.unlock.value.errorCode)
         assertEquals(VaultState.LOCKED, core.vaultState.value)
     }
 
@@ -118,11 +141,24 @@ class StartViewModelTest {
             core.setShortcutEnabled(true)
             core.lock()
         }
-        viewModel.onUnlockScreenShown()
-        assertTrue(viewModel.unlock.value.shortcutPromptOpen)
-        viewModel.onShortcutAccepted()
+        viewModel.onUnlockScreenShown(accept)
         main.settle()
+        assertEquals(1, prompts)
         assertEquals(VaultState.UNLOCKED, core.vaultState.value)
+    }
+
+    @Test
+    fun cancellingThePromptLeavesTheVaultLockedWithoutAnError() {
+        createVault(MASTER_PASSWORD)
+        blocking {
+            core.setShortcutEnabled(true)
+            core.lock()
+        }
+        viewModel.unlockWithShortcut { null }
+        main.settle()
+        assertEquals(VaultState.LOCKED, core.vaultState.value)
+        assertNull(viewModel.unlock.value.errorCode)
+        assertFalse(viewModel.unlock.value.busy)
     }
 
     @Test
@@ -135,7 +171,7 @@ class StartViewModelTest {
         viewModel.onUnlockPasswordChange(MASTER_PASSWORD + EXTRA)
         viewModel.unlockWithPassword()
         main.settle()
-        viewModel.onShortcutAccepted()
+        viewModel.unlockWithShortcut(accept)
         main.settle()
         assertEquals(VaultState.UNLOCKED, core.vaultState.value)
         assertEquals("", viewModel.unlock.value.password)
@@ -155,6 +191,6 @@ class StartViewModelTest {
         val SHORT_PASSWORD = randomPassword(5)
         const val EXTRA = "x"
         const val WRONG_PASSWORD = "wrong_password"
-        const val SHORTCUT_UNAVAILABLE = "shortcut_unavailable"
+        const val SHORTCUT_UNUSABLE = "shortcut_unusable"
     }
 }

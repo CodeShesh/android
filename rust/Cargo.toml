@@ -1,0 +1,14 @@
+[workspace]
+members = ["shesh-android"]
+resolver = "2"
+
+# The core must unwind, so a panic reaches the app as an error instead of
+# ending the process. CI fails when any profile here sets panic = "abort".
+[profile.release]
+panic = "unwind"
+
+# The debug app: optimized like release, so Argon2 is fast, with debug
+# assertions on, which the core's panic probe needs.
+[profile.dev-android]
+inherits = "release"
+debug-assertions = true

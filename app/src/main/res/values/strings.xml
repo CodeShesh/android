@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Code Shesh</string>
-    <string name="preview_banner">Preview build with sample data</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_ok">OK</string>
     <string name="common_close">Close</string>
@@ -22,10 +21,10 @@
     <string name="unlock_password_placeholder">Vault password</string>
     <string name="unlock_submit">Unlock</string>
     <string name="unlock_unlocking">Unlocking...</string>
-    <string name="unlock_shortcut_button">Unlock with fingerprint or face</string>
-    <string name="unlock_shortcut_invalidated">Quick unlock was turned off because the fingerprints or the screen lock on this device changed. Unlock with your password, then turn it on again in Settings.</string>
+    <string name="unlock_shortcut_button">Unlock with fingerprint or screen lock</string>
+    <string name="unlock_shortcut_invalidated">Quick unlock couldn\'t be used, so it was turned off. Unlock with your password. You can turn it on again in Settings.</string>
     <string name="unlock_shortcut_prompt_title">Quick unlock</string>
-    <string name="unlock_shortcut_prompt_text">This preview build has no fingerprint check. Continue to open the sample vault.</string>
+    <string name="unlock_shortcut_prompt_text">Use your fingerprint or the phone\'s screen lock to open the vault.</string>
     <string name="codes_search">Search...</string>
     <string name="codes_empty">No codes yet</string>
     <string name="codes_empty_desc">Add a new verification code to get started</string>

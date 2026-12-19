@@ -160,7 +160,6 @@
     <string name="import_quota_full">בתוכנית שלכם אין מקום לקודים נוספים (מגבלה %1$d). הקודים שנבחרו לא ייובאו.</string>
     <string name="import_no_data">לא נמצאו קודים לייבוא</string>
     <string name="import_select_all">בחירת הכל</string>
-    <string name="import_duplicate">כבר קיים בכספת</string>
     <string name="import_skip_duplicates">דילוג על כפילויות</string>
     <string name="import_skip_duplicates_desc">מונע ייבוא כפול של קודים שכבר שמורים בכספת</string>
     <string name="import_select_none">בחרו לפחות קוד אחד לייבוא</string>
@@ -179,10 +178,10 @@
         <item quantity="other">בתוכנית שלכם יש מקום לעוד %1$d קודים (מגבלה %2$d). שאר הקודים שנבחרו לא ייובאו.</item>
     </plurals>
     <plurals name="import_skipped_unsupported">
-        <item quantity="one">רשומה אחת היא מסוג שקוד שש לא תומך בו, ולכן הושמטה.</item>
-        <item quantity="two">%1$d רשומות הן מסוג שקוד שש לא תומך בו, ולכן הושמטו.</item>
-        <item quantity="many">%1$d רשומות הן מסוג שקוד שש לא תומך בו, ולכן הושמטו.</item>
-        <item quantity="other">%1$d רשומות הן מסוג שקוד שש לא תומך בו, ולכן הושמטו.</item>
+        <item quantity="one">רשומה אחת דולגה כי סוג הקוד שלה אינו נתמך. אפשר לייבא רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam.</item>
+        <item quantity="two">%1$d רשומות דולגו כי סוג הקוד שלהן אינו נתמך. אפשר לייבא רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam.</item>
+        <item quantity="many">%1$d רשומות דולגו כי סוג הקוד שלהן אינו נתמך. אפשר לייבא רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam.</item>
+        <item quantity="other">%1$d רשומות דולגו כי סוג הקוד שלהן אינו נתמך. אפשר לייבא רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam.</item>
     </plurals>
     <plurals name="import_confirm">
         <item quantity="one">ייבוא קוד אחד</item>
@@ -196,11 +195,11 @@
         <item quantity="many">יובאו %1$d קודים בהצלחה</item>
         <item quantity="other">יובאו %1$d קודים בהצלחה</item>
     </plurals>
-    <plurals name="import_skipped_duplicates">
-        <item quantity="one">כפילות אחת דולגה</item>
-        <item quantity="two">%1$d כפילויות דולגו</item>
-        <item quantity="many">%1$d כפילויות דולגו</item>
-        <item quantity="other">%1$d כפילויות דולגו</item>
+    <plurals name="import_skipped">
+        <item quantity="one">קוד אחד דולג</item>
+        <item quantity="two">%1$d קודים דולגו</item>
+        <item quantity="many">%1$d קודים דולגו</item>
+        <item quantity="other">%1$d קודים דולגו</item>
     </plurals>
     <plurals name="import_limit_skipped">
         <item quantity="one">קוד אחד לא יובא. הגעתם למגבלת הקודים של התוכנית שלכם</item>
@@ -231,7 +230,8 @@
     <string name="export_master_password_label">סיסמת הכספת לאישור</string>
     <string name="export_master_password_note">זו סיסמת הכספת שלכם, לא הסיסמה של הקובץ.</string>
     <string name="export_confirm">ייצוא ושמירה</string>
-    <string name="export_confirm_shortcut">אישור בטביעת אצבע או בזיהוי פנים</string>
+    <string name="export_confirm_shortcut">אישור בטביעת אצבע או בנעילת המסך</string>
+    <string name="export_saved">הקובץ נשמר. שמרו אותו במקום שרק לכם יש גישה אליו.</string>
 
     <string name="settings_title">הגדרות</string>
     <string name="settings_open_account">לפתוח את החשבון</string>
@@ -255,7 +255,7 @@
     <string name="settings_clipboard_clear">ניקוי לוח אוטומטי</string>
     <string name="settings_shortcut">פתיחה בטביעת אצבע או בזיהוי פנים</string>
     <string name="settings_shortcut_desc">פתיחת הכספת בטביעת אצבע, בזיהוי פנים או בנעילת המסך של הטלפון, בלי להקליד את סיסמת הכספת</string>
-    <string name="settings_shortcut_invalidated">הפתיחה המהירה כובתה כי טביעות האצבע או נעילת המסך במכשיר השתנו. הפעילו אותה שוב כאן.</string>
+    <string name="settings_shortcut_invalidated">לא הצלחנו להשתמש בפתיחה המהירה, ולכן היא כובתה. אפשר להפעיל אותה שוב כאן.</string>
     <string name="settings_shortcut_explain_title">להפעיל פתיחה מהירה?</string>
     <string name="settings_shortcut_explain_text">פתיחה מהירה פותחת את הכספת בטביעת אצבע, בזיהוי פנים או בנעילת המסך של הטלפון, בלי להקליד את סיסמת הכספת. כל מי שיכול לפתוח כך את הטלפון יוכל לפתוח גם את הקודים שלכם. סיסמת הכספת ממשיכה לעבוד, לכן אל תשכחו אותה.</string>
     <string name="settings_shortcut_turn_on">הפעלה</string>
@@ -287,10 +287,10 @@
         <item quantity="other">הארגון שלכם מחייב נעילת הכספת אחרי %1$d דקות לכל היותר.</item>
     </plurals>
     <plurals name="settings_clipboard_clear_desc">
-        <item quantity="one">מחיקת קוד מהלוח שנייה אחרי ההעתקה</item>
-        <item quantity="two">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה</item>
-        <item quantity="many">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה</item>
-        <item quantity="other">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה</item>
+        <item quantity="one">מחיקת קוד מהלוח שנייה אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
+        <item quantity="two">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
+        <item quantity="many">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
+        <item quantity="other">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
     </plurals>
 
     <string name="password_title">שינוי סיסמת כספת</string>
@@ -346,8 +346,7 @@
     <string name="about_title">אודות</string>
     <string name="about_tagline">קודי האימות שלכם, שמורים מוצפנים בטלפון הזה</string>
     <string name="about_install_id">מזהה התקנה</string>
-    <string name="about_scenarios_title">תרחישי תצוגה מקדימה</string>
-    <string name="about_scenarios_desc">רק בגרסת התצוגה המקדימה. בחירת תרחיש טוענת מחדש את נתוני הדוגמה במצב הזה.</string>
+    <string name="about_licences">רישיונות קוד פתוח</string>
 
     <string name="wall_update_title">נדרש עדכון</string>
     <string name="wall_update_text">גרסה זו אינה נתמכת יותר. עדכנו את האפליקציה כדי להמשיך להשתמש בה.</string>
@@ -358,6 +357,4 @@
     <string name="wall_crash_remembered">הבחירה שלכם נשמרת. אפשר לשנות אותה בהגדרות.</string>
     <string name="wall_crash_send">שליחה</string>
     <string name="wall_crash_dont_send">לא לשלוח</string>
-    <string name="import_preview_note">גרסת תצוגה מקדימה: הקובץ שתבחרו לא נקרא, והקודים שיוצגו הם דוגמה. אל תזינו סיסמה של גיבוי אמיתי.</string>
-    <string name="export_preview_note">גרסת תצוגה מקדימה: לא נשמר קובץ. אל תזינו כאן סיסמה אמיתית.</string>
 </resources>

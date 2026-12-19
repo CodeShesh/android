@@ -1,0 +1,22 @@
+[package]
+name = "shesh-android"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+panic-probe = ["shesh-ffi/panic-probe"]
+
+[dependencies]
+shesh-ffi = { git = "https://github.com/CodeShesh/core", rev = "ec93b879076dc7df08e310208605a35e74116303" }
+uniffi = "=0.33.0"

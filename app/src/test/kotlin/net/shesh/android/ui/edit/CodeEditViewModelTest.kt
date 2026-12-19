@@ -163,6 +163,17 @@ class CodeEditViewModelTest {
     }
 
     @Test
+    fun aGoodLinkAfterARefusedOneClearsTheError() {
+        val form = formOver(unlockedFakeCore())
+        form.onSecretChange(HOTP_LINK)
+        main.settle()
+        form.onSecretChange(OTP_LINK)
+        main.settle()
+        assertNull(form.state.value.errorCode)
+        assertEquals(SECRET, form.state.value.secret)
+    }
+
+    @Test
     fun addingPastThePlanLimitIsRefused() {
         val core = unlockedFakeCore(FakeScenario.QUOTA_REACHED)
         val form = formOver(core)

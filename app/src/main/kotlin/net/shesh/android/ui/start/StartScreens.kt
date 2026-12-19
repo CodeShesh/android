@@ -226,8 +226,6 @@ data class UnlockActions(
     val onPasswordChange: (String) -> Unit,
     val onSubmit: () -> Unit,
     val onOpenShortcut: () -> Unit,
-    val onShortcutAccepted: () -> Unit,
-    val onShortcutCancelled: () -> Unit,
 )
 
 private const val HEBREW_LANGUAGE = "he"
@@ -235,6 +233,17 @@ private const val HEBREW_LEGACY_LANGUAGE = "iw"
 private val GlowRadius = 150.dp
 private val GlowCenterY = 60.dp
 private val UnlockLogoSize = 76.dp
+
+@Composable
+fun shownLanguage(choice: LanguageChoice): LanguageChoice {
+    if (choice != LanguageChoice.FOLLOW_ACCOUNT) return choice
+    val currentLanguage = LocalConfiguration.current.locales[0].language
+    return if (currentLanguage == HEBREW_LANGUAGE || currentLanguage == HEBREW_LEGACY_LANGUAGE) {
+        LanguageChoice.HEBREW
+    } else {
+        LanguageChoice.ENGLISH
+    }
+}
 
 @Composable
 fun AppearanceToggles(
@@ -245,16 +254,7 @@ fun AppearanceToggles(
         ThemeChoice.SYSTEM -> if (SheshTheme.colors.isDark) ThemeChoice.DARK else ThemeChoice.LIGHT
         else -> appearance.theme
     }
-    val currentLanguage = LocalConfiguration.current.locales[0].language
-    val shownLanguage = when (appearance.language) {
-        LanguageChoice.FOLLOW_ACCOUNT ->
-            if (currentLanguage == HEBREW_LANGUAGE || currentLanguage == HEBREW_LEGACY_LANGUAGE) {
-                LanguageChoice.HEBREW
-            } else {
-                LanguageChoice.ENGLISH
-            }
-        else -> appearance.language
-    }
+    val shownLanguage = shownLanguage(appearance.language)
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -403,25 +403,6 @@ fun UnlockScreen(
                 }
                 Spacer(Modifier.padding(bottom = spacing.xxl))
             }
-        }
-    }
-    if (state.shortcutPromptOpen) {
-        SheshDialog(
-            onDismissRequest = actions.onShortcutCancelled,
-            title = stringResource(R.string.unlock_shortcut_prompt_title),
-            text = stringResource(R.string.unlock_shortcut_prompt_text),
-            icon = SheshIcons.ShieldCheck,
-        ) {
-            GhostButton(
-                text = stringResource(R.string.common_cancel),
-                onClick = actions.onShortcutCancelled,
-                modifier = Modifier.weight(1f),
-            )
-            PrimaryButton(
-                text = stringResource(R.string.common_continue),
-                onClick = actions.onShortcutAccepted,
-                modifier = Modifier.weight(1f),
-            )
         }
     }
 }

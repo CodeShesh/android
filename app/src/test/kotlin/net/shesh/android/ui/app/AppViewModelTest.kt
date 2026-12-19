@@ -26,19 +26,24 @@ class AppViewModelTest {
     private val preferences = AppPreferences(InMemorySharedPreferences())
     private val locales = RecordingLocales()
 
-    private fun appOver(core: FakeCore): AppViewModel = main.track(
-        AppViewModel(core, FakeCrashReports(core), preferences, LanguageController(preferences, locales), core),
-    ).also { main.settle() }
+    private var current: FakeCore? = null
 
-    private fun AppViewModel.switchTo(scenario: FakeScenario) {
-        applyScenario(scenario)
+    private fun appOver(core: FakeCore, accountFeatures: Boolean = true): AppViewModel = main.track(
+        AppViewModel(core, FakeCrashReports(core), preferences, LanguageController(preferences, locales), accountFeatures),
+    ).also {
+        current = core
+        main.settle()
+    }
+
+    private fun switchTo(scenario: FakeScenario) {
+        checkNotNull(current).applyScenario(scenario)
         main.settle()
     }
 
     @Test
     fun updateRequiredScenarioShowsTheUpdateWall() {
         val app = appOver(unlockedFakeCore())
-        app.switchTo(FakeScenario.UPDATE_REQUIRED)
+        switchTo(FakeScenario.UPDATE_REQUIRED)
         assertEquals(AppWall.UPDATE_REQUIRED, app.state.value.wall)
     }
 
@@ -46,7 +51,7 @@ class AppViewModelTest {
     fun unlinkedByServerScenarioShowsTheWallUntilDismissed() {
         val core = unlockedFakeCore()
         val app = appOver(core)
-        app.switchTo(FakeScenario.UNLINKED_BY_SERVER)
+        switchTo(FakeScenario.UNLINKED_BY_SERVER)
         assertEquals(AppWall.UNLINKED_BY_SERVER, app.state.value.wall)
         assertTrue(app.state.value.linked)
         app.dismissWall()
@@ -60,8 +65,8 @@ class AppViewModelTest {
     @Test
     fun ordinaryScenarioShowsNoWall() {
         val app = appOver(unlockedFakeCore())
-        app.switchTo(FakeScenario.UPDATE_REQUIRED)
-        app.switchTo(FakeScenario.LINKED)
+        switchTo(FakeScenario.UPDATE_REQUIRED)
+        switchTo(FakeScenario.LINKED)
         assertEquals(AppWall.NONE, app.state.value.wall)
         assertTrue(app.state.value.linked)
     }
@@ -80,25 +85,27 @@ class AppViewModelTest {
     @Test
     fun linkedAccountLanguageIsAppliedWhileFollowing() {
         val app = appOver(unlockedFakeCore())
-        app.switchTo(FakeScenario.LINKED)
+        switchTo(FakeScenario.LINKED)
         assertEquals(ACCOUNT_LANGUAGE, locales.currentTag)
     }
 
     @Test
     fun waitingCrashReportAsksForConsentOnce() {
         val app = appOver(unlockedFakeCore())
-        app.switchTo(FakeScenario.CRASH_REPORT_WAITING)
+        switchTo(FakeScenario.CRASH_REPORT_WAITING)
         assertTrue(app.state.value.askCrashConsent)
         app.answerCrashConsent(send = false)
         main.settle()
         assertFalse(app.state.value.askCrashConsent)
-        app.switchTo(FakeScenario.CRASH_REPORT_WAITING)
+        switchTo(FakeScenario.CRASH_REPORT_WAITING)
         assertFalse(app.state.value.askCrashConsent)
     }
 
     @Test
-    fun previewScenariosAreOfferedWithTheFakeCore() {
-        assertEquals(FakeScenario.entries, appOver(unlockedFakeCore()).scenarios)
+    fun crashConsentIsNotAskedWithoutAccountFeatures() {
+        val app = appOver(unlockedFakeCore(), accountFeatures = false)
+        switchTo(FakeScenario.CRASH_REPORT_WAITING)
+        assertFalse(app.state.value.askCrashConsent)
     }
 
     private companion object {

@@ -10,8 +10,6 @@ import kotlinx.coroutines.launch
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.VaultState
-import net.shesh.android.core.fake.FakeCore
-import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.crash.CrashReports
 import net.shesh.android.settings.AppPreferences
 import net.shesh.android.settings.CrashConsent
@@ -31,7 +29,7 @@ class AppViewModel(
     private val crashReports: CrashReports,
     private val preferences: AppPreferences,
     private val language: LanguageController,
-    private val fake: FakeCore?,
+    private val accountFeatures: Boolean,
 ) : ViewModel() {
 
     val state: StateFlow<AppUiState> = combine(
@@ -46,7 +44,7 @@ class AppViewModel(
             linked = link != null,
             wall = wall,
             theme = theme,
-            askCrashConsent = waiting && consent == CrashConsent.UNASKED,
+            askCrashConsent = accountFeatures && waiting && consent == CrashConsent.UNASKED,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 
@@ -62,14 +60,6 @@ class AppViewModel(
                 }
             }
         }
-    }
-
-    val scenarios: List<FakeScenario> = if (fake != null) FakeScenario.entries else emptyList()
-
-    fun applyScenario(scenario: FakeScenario) = fake?.applyScenario(scenario)
-
-    fun closeUpdateWall() {
-        fake?.applyScenario(FakeScenario.LOCAL)
     }
 
     fun lock() = viewModelScope.launch { core.lock() }

@@ -52,10 +52,11 @@
     <string name="edit_paste">הדבקה</string>
     <string name="edit_logo">בחירת לוגו</string>
     <string name="edit_logo_pick">בחירת לוגו</string>
-    <string name="edit_logo_none">ללא לוגו</string>
+    <string name="edit_logo_auto">נבחר אוטומטית לפי שם השירות</string>
     <string name="edit_logo_none_hint">מוצגת האות הראשונה של שם השירות</string>
     <string name="edit_logo_search">חיפוש לוגו...</string>
     <string name="edit_logo_no_results">לא נמצא לוגו</string>
+    <string name="edit_logo_more">מציג %1$d תוצאות ראשונות. הוסיפו אותיות לחיפוש מדויק</string>
     <string name="edit_logo_a11y">לוגו: %1$s</string>
     <string name="edit_advanced">הגדרות מתקדמות</string>
     <string name="edit_algorithm">אלגוריתם</string>
@@ -93,6 +94,8 @@
     <string name="scan_denied_title">הגישה למצלמה כבויה</string>
     <string name="scan_denied_text">לקוד שש אין הרשאה להשתמש במצלמה. הפעילו את ההרשאה בהגדרות הטלפון, או הזינו את הפרטים בעצמכם.</string>
     <string name="scan_open_settings">פתיחת ההגדרות</string>
+    <string name="scan_unavailable_title">אי אפשר להשתמש במצלמה</string>
+    <string name="scan_unavailable_text">המצלמה של הטלפון לא זמינה לסריקה. בחרו תמונה של קוד ה-QR, או הזינו את הפרטים בעצמכם.</string>
     <string name="scan_hint">כוונו את המצלמה לקוד ה-QR שהשירות מציג</string>
     <string name="scan_frame_a11y">אזור הסריקה</string>
 

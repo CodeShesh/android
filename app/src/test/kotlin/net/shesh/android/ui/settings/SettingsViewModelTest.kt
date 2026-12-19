@@ -3,6 +3,7 @@ package net.shesh.android.ui.settings
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.settings.AppPreferences
+import net.shesh.android.settings.DEFAULT_CLIPBOARD_CLEAR_SECONDS
 import net.shesh.android.settings.LanguageChoice
 import net.shesh.android.settings.LanguageController
 import net.shesh.android.support.InMemorySharedPreferences
@@ -11,6 +12,7 @@ import net.shesh.android.support.RecordingLocales
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -19,11 +21,13 @@ class SettingsViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
 
-    private val preferences = AppPreferences(InMemorySharedPreferences())
+    private val sharedPreferences = InMemorySharedPreferences()
+    private val preferences = AppPreferences(sharedPreferences)
     private val locales = RecordingLocales()
+    private var autoLockReloads = 0
 
     private fun settingsOver(core: FakeCore): SettingsViewModel =
-        main.track(SettingsViewModel(core, preferences, LanguageController(preferences, locales), APP_VERSION)).also {
+        main.track(SettingsViewModel(core, preferences, LanguageController(preferences, locales), APP_VERSION, true) { autoLockReloads++ }).also {
             it.load()
             main.settle()
         }
@@ -79,6 +83,24 @@ class SettingsViewModelTest {
         main.settle()
         assertEquals(LanguageChoice.HEBREW, settings.state.value.language)
         assertEquals(HEBREW, locales.currentTag)
+    }
+
+    @Test
+    fun changingTheAutoLockReloadsTheAppTimer() {
+        val settings = settingsOver(unlockedFakeCore())
+        settings.setAutoLock(15)
+        main.settle()
+        assertEquals(1, autoLockReloads)
+    }
+
+    @Test
+    fun clipboardClearingIsOnByDefaultAndCanBeTurnedOff() {
+        val settings = settingsOver(unlockedFakeCore())
+        assertEquals(DEFAULT_CLIPBOARD_CLEAR_SECONDS, settings.state.value.clipboardClearSeconds)
+        settings.setClipboardClear(null)
+        main.settle()
+        assertNull(settings.state.value.clipboardClearSeconds)
+        assertNull(AppPreferences(sharedPreferences).clipboardClearSeconds.value)
     }
 
     private companion object {

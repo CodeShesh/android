@@ -150,7 +150,6 @@
     <string name="import_quota_full">Your plan has no room for more codes (limit %1$d). The selected codes will not be imported.</string>
     <string name="import_no_data">No codes found to import</string>
     <string name="import_select_all">Select all</string>
-    <string name="import_duplicate">Already in the vault</string>
     <string name="import_skip_duplicates">Skip duplicates</string>
     <string name="import_skip_duplicates_desc">Prevents duplicate import of codes already saved in the vault</string>
     <string name="import_select_none">Please select at least one code to import</string>
@@ -165,8 +164,8 @@
         <item quantity="other">Your plan has room for %1$d more codes (limit %2$d). The rest of the selection will not be imported.</item>
     </plurals>
     <plurals name="import_skipped_unsupported">
-        <item quantity="one">%1$d entry is of a kind Code Shesh does not support and was left out.</item>
-        <item quantity="other">%1$d entries are of a kind Code Shesh does not support and were left out.</item>
+        <item quantity="one">%1$d entry was skipped because its kind of code isn\'t supported. Only standard time-based (TOTP) codes can be imported, not HOTP or Steam codes.</item>
+        <item quantity="other">%1$d entries were skipped because their kind of code isn\'t supported. Only standard time-based (TOTP) codes can be imported, not HOTP or Steam codes.</item>
     </plurals>
     <plurals name="import_confirm">
         <item quantity="one">Import %1$d code</item>
@@ -176,9 +175,9 @@
         <item quantity="one">%1$d code imported successfully</item>
         <item quantity="other">%1$d codes imported successfully</item>
     </plurals>
-    <plurals name="import_skipped_duplicates">
-        <item quantity="one">%1$d duplicate was skipped</item>
-        <item quantity="other">%1$d duplicates were skipped</item>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$d code was skipped</item>
+        <item quantity="other">%1$d codes were skipped</item>
     </plurals>
     <plurals name="import_limit_skipped">
         <item quantity="one">%1$d code was not imported. Your plan\'s code limit was reached</item>
@@ -207,7 +206,8 @@
     <string name="export_master_password_label">Vault password to confirm</string>
     <string name="export_master_password_note">This is your vault password, not the password for the file.</string>
     <string name="export_confirm">Export &amp; Save</string>
-    <string name="export_confirm_shortcut">Confirm with fingerprint or face</string>
+    <string name="export_confirm_shortcut">Confirm with fingerprint or screen lock</string>
+    <string name="export_saved">The file is saved. Keep it somewhere only you can reach.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_open_account">open the account</string>
@@ -231,7 +231,7 @@
     <string name="settings_clipboard_clear">Auto-clear clipboard</string>
     <string name="settings_shortcut">Unlock with fingerprint or face</string>
     <string name="settings_shortcut_desc">Open the vault with this phone\'s fingerprint, face or screen lock instead of typing the vault password</string>
-    <string name="settings_shortcut_invalidated">Quick unlock was turned off because the fingerprints or the screen lock on this device changed. Turn it on again here.</string>
+    <string name="settings_shortcut_invalidated">Quick unlock couldn\'t be used, so it was turned off. You can turn it on again here.</string>
     <string name="settings_shortcut_explain_title">Turn on quick unlock?</string>
     <string name="settings_shortcut_explain_text">Quick unlock opens the vault with the fingerprint, face or screen lock of this phone, without typing the vault password. Anyone who can unlock this phone that way can also open your codes. Your vault password keeps working, so do not forget it.</string>
     <string name="settings_shortcut_turn_on">Turn on</string>
@@ -259,8 +259,8 @@
         <item quantity="other">Your organization requires the vault to lock after %1$d minutes at most.</item>
     </plurals>
     <plurals name="settings_clipboard_clear_desc">
-        <item quantity="one">Erase a copied code %1$d second after copying</item>
-        <item quantity="other">Erase a copied code %1$d seconds after copying</item>
+        <item quantity="one">Erase a copied code %1$d second after copying, if Code Shesh is still open then</item>
+        <item quantity="other">Erase a copied code %1$d seconds after copying, if Code Shesh is still open then</item>
     </plurals>
 
     <string name="password_title">Change vault password</string>
@@ -310,8 +310,7 @@
     <string name="about_title">About</string>
     <string name="about_tagline">Your verification codes, stored encrypted on this phone</string>
     <string name="about_install_id">Install ID</string>
-    <string name="about_scenarios_title">Preview scenarios</string>
-    <string name="about_scenarios_desc">Only in the preview build. Choosing a scenario reloads the sample data in that state.</string>
+    <string name="about_licences">Open-source licences</string>
 
     <string name="wall_update_title">Update required</string>
     <string name="wall_update_text">This version is no longer supported. Update the app to keep using it.</string>
@@ -322,6 +321,4 @@
     <string name="wall_crash_remembered">Your choice is remembered. You can change it in Settings.</string>
     <string name="wall_crash_send">Send</string>
     <string name="wall_crash_dont_send">Don\'t send</string>
-    <string name="import_preview_note">Preview build: the file you choose is not read, and the codes shown are samples. Do not enter the password of a real backup.</string>
-    <string name="export_preview_note">Preview build: no file is saved. Do not enter a real password here.</string>
 </resources>

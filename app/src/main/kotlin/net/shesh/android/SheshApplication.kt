@@ -2,12 +2,14 @@ package net.shesh.android
 
 import android.app.Application
 
-class SheshApplication : Application() {
+open class SheshApplication : Application() {
     lateinit var container: AppContainer
         private set
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        container = createContainer()
     }
+
+    protected open fun createContainer(): AppContainer = AppContainer.create(this)
 }

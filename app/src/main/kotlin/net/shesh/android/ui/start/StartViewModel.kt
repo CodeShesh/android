@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
+import net.shesh.android.ui.app.Authenticate
 import net.shesh.android.ui.app.launchCore
 
 enum class PasswordStrength { EMPTY, WEAK, FAIR, GOOD, STRONG }
@@ -63,9 +64,10 @@ class StartViewModel(private val core: SheshCore) : ViewModel() {
         _showWelcome.value = false
     }
 
-    fun onUnlockScreenShown() {
+    fun onUnlockScreenShown(authenticate: Authenticate) {
         val shortcut = core.shortcut.value
-        _unlock.update { it.copy(shortcut = shortcut, shortcutPromptOpen = shortcut == ShortcutState.ON) }
+        _unlock.update { it.copy(shortcut = shortcut) }
+        if (shortcut == ShortcutState.ON) unlockWithShortcut(authenticate)
     }
 
     fun onUnlockPasswordChange(value: String) = _unlock.update { it.copy(password = value, errorCode = null) }
@@ -82,14 +84,18 @@ class StartViewModel(private val core: SheshCore) : ViewModel() {
         _unlock.value = UnlockUiState(shortcut = core.shortcut.value)
     }
 
-    fun openShortcutPrompt() = _unlock.update { it.copy(shortcutPromptOpen = true) }
-
-    fun onShortcutCancelled() = _unlock.update { it.copy(shortcutPromptOpen = false) }
-
-    fun onShortcutAccepted() {
-        _unlock.update { it.copy(shortcutPromptOpen = false) }
-        launchCore({ busy -> _unlock.update { it.copy(busy = busy) } }, { code -> _unlock.update { it.copy(errorCode = code) } }) {
-            core.unlockWithShortcut()
+    fun unlockWithShortcut(authenticate: Authenticate) {
+        if (_unlock.value.shortcutPromptOpen) return
+        _unlock.update { it.copy(shortcutPromptOpen = true) }
+        launchCore(
+            { busy -> _unlock.update { it.copy(busy = busy, shortcutPromptOpen = busy) } },
+            { code ->
+                val shortcut = core.shortcut.value
+                _unlock.update { it.copy(errorCode = code.takeUnless { shortcut == ShortcutState.INVALIDATED }, shortcut = shortcut) }
+            },
+        ) {
+            val cipher = authenticate(core.shortcutCipher()) ?: return@launchCore
+            core.unlockWithShortcut(cipher)
             resetUnlockForm()
         }
     }
