@@ -644,7 +644,11 @@ private fun ColumnScope.SecuritySection(
             description = stringResource(R.string.settings_screen_capture_desc),
         )
         if (state.screenCaptureNotSaved) {
-            Banner(text = stringResource(R.string.settings_screen_capture_not_saved), tone = BannerTone.WARNING)
+            Banner(
+                text = stringResource(R.string.settings_screen_capture_not_saved),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                tone = BannerTone.WARNING,
+            )
         }
     }
     SettingsGroup {

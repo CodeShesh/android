@@ -1,7 +1,13 @@
 package net.shesh.android.ui.settings
 
 import android.content.Context
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -45,7 +51,10 @@ class SettingsScreenTest {
             }
         }
         compose.onNodeWithText(context.getString(R.string.settings_section_security)).performScrollTo().performClick()
-        compose.onNodeWithText(context.getString(R.string.settings_screen_capture_not_saved)).performScrollTo().assertIsDisplayed()
+        val warning = context.getString(R.string.settings_screen_capture_not_saved)
+        compose.onNodeWithText(warning).performScrollTo().assertIsDisplayed()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            .assert(hasText(warning) or hasAnyDescendant(hasText(warning)))
     }
 
     private fun actions(onScreenCaptureChange: (Boolean) -> Unit) = SettingsActions(
