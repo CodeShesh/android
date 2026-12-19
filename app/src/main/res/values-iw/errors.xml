@@ -80,5 +80,11 @@
     <string name="error_image_too_large">התמונה הזו גדולה מ-4096 פיקסלים באחד הצדדים. השתמשו בתמונה קטנה יותר.</string>
     <string name="error_image_decode_failed">לא הצלחנו לקרוא את התמונה. השתמשו בתמונה מסוג PNG, JPEG, WebP, BMP או GIF.</string>
     <string name="error_shortcut_unusable">לא ניתן היה לפתוח בטביעת אצבע או בנעילת המסך. השתמשו בסיסמת הכספת. אפשר להפעיל את האפשרות שוב בהגדרות.</string>
+    <string name="error_link_expired">תוקף קישור החיבור פג. התחילו להתחבר מחדש.</string>
+    <string name="error_link_in_progress">הטלפון הזה נמצא באמצע חיבור לחשבון. סיימו את החיבור או בטלו אותו, ואז נסו שוב.</string>
+    <string name="error_link_account_unknown">לא הצלחנו לוודא איזה חשבון אישר את החיבור. לא שונה דבר. התחילו להתחבר מחדש.</string>
+    <string name="error_operation_skipped">הפעולה הופסקה כי משהו אחר השתנה בינתיים. נסו שוב.</string>
+    <string name="error_shared_code_unavailable">הקוד המשותף הזה אינו זמין כרגע בטלפון הזה. סנכרנו ונסו שוב.</string>
+    <string name="error_unsupported_otp_type">זהו קוד מסוג HOTP או Steam. Code Shesh תומך רק בקודים מבוססי זמן (TOTP).</string>
     <string name="error_export_partial_file_left">לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש.</string>
 </resources>

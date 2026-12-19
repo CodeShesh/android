@@ -57,6 +57,7 @@ import uniffi.shesh_core.DataDto
 import uniffi.shesh_core.HostConfig
 import uniffi.shesh_core.Http
 import uniffi.shesh_core.ImportItemDto
+import uniffi.shesh_core.ImportParseDto
 import uniffi.shesh_core.LinkStatusDto
 import uniffi.shesh_core.PolicyStatusDto
 import uniffi.shesh_ffi.Core
@@ -211,13 +212,15 @@ class FfiCore(
     }
 
     override suspend fun scanQr(image: ByteArray, fileName: String): QrScan = withContext(vault) {
-        val items = mapped { core.importParseBytes(image, fileName) }
-        when (items.size) {
-            0 -> throw CoreException(QR_DECODE_FAILED)
-            1 -> items.single().let {
+        val parsed = mapped { core.importParseBytes(image, fileName) }
+        val items = parsed.items
+        when {
+            items.isEmpty() && parsed.skipped > 0u -> throw CoreException(UNSUPPORTED_OTP_TYPE)
+            items.isEmpty() -> throw CoreException(QR_DECODE_FAILED)
+            items.size == 1 && parsed.skipped == 0u -> items.single().let {
                 QrScan.OneCode(OtpLink(it.label, it.account.orEmpty(), it.secretBase32, algorithmOf(it.algorithm), it.digits?.toInt() ?: DEFAULT_DIGITS, it.period?.toInt() ?: DEFAULT_PERIOD))
             }
-            else -> QrScan.SeveralCodes(hold(items))
+            else -> QrScan.SeveralCodes(hold(parsed))
         }
     }
 
@@ -256,7 +259,7 @@ class FfiCore(
     override suspend fun deleteFolder(id: String) = write { folderDelete(id) }
 
     override suspend fun importPreview(content: ByteArray, fileName: String, password: String?): ImportPreview = withContext(vault) {
-        val items = try {
+        val parsed = try {
             if (password != null) core.importParseEncrypted(content, password) else core.importParseBytes(content, fileName)
         } catch (e: FfiCoreException.Failed) {
             if (e.code == IMPORT_PASSWORD_REQUIRED) return@withContext ImportPreview(emptyList(), 0, needsPassword = true)
@@ -264,7 +267,7 @@ class FfiCore(
         } catch (e: Exception) {
             throw coreErrorOf(e)
         }
-        hold(items)
+        hold(parsed)
     }
 
     override suspend fun importApply(batch: ImportBatch, selected: List<Int>, skipDuplicates: Boolean): ImportResult = withContext(vault + NonCancellable) {
@@ -317,7 +320,7 @@ class FfiCore(
     override suspend fun linkPoll(): LinkProgress {
         val poll = online { linkPoll(it) }
         if (!poll.connected) return LinkProgress.Waiting
-        write { linkFinalize() }
+        online { linkFinalize(it) }
         return LinkProgress.Approved
     }
 
@@ -404,12 +407,12 @@ class FfiCore(
         return CoreException(SHORTCUT_UNUSABLE)
     }
 
-    private fun hold(items: List<ImportItemDto>): ImportPreview =
+    private fun hold(parsed: ImportParseDto): ImportPreview =
         ImportPreview(
-            items = items.mapIndexed { index, item -> ImportItem(index, item.label, item.account.orEmpty(), MASKED_SECRET, item.tags) },
-            skippedUnsupported = 0,
+            items = parsed.items.mapIndexed { index, item -> ImportItem(index, item.label, item.account.orEmpty(), MASKED_SECRET, item.tags) },
+            skippedUnsupported = parsed.skipped.toInt(),
             needsPassword = false,
-            batch = PendingImport(items, runCatching { core.unlockGeneration().toLong() }.getOrDefault(-1)),
+            batch = PendingImport(parsed.items, runCatching { core.unlockGeneration().toLong() }.getOrDefault(-1)),
         )
 
     private fun isCurrentGeneration(generation: Long): Boolean =
@@ -502,6 +505,7 @@ class FfiCore(
         private const val LOCKED = "locked"
         private const val INVALID_LINK = "invalid_otpauth_link"
         private const val QR_DECODE_FAILED = "qr_decode_failed"
+        private const val UNSUPPORTED_OTP_TYPE = "unsupported_otp_type"
         private const val IMPORT_PASSWORD_REQUIRED = "import_password_required"
         private const val FORMAT_AEGIS_ENCRYPTED = "aegis-encrypted"
         private const val FORMAT_JSON = "json"

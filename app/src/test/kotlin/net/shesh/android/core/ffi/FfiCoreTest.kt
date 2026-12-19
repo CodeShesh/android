@@ -119,6 +119,41 @@ class FfiCoreTest {
     }
 
     @Test
+    fun hotpAndSteamEntriesInAFileAreSkippedAndCounted() = runBlocking {
+        core.createVault(password)
+        val file = listOf(linkFor(LABEL, randomOtpSecret()), hotpLink(randomOtpSecret()), steamLink(randomOtpSecret())).joinToString("\n")
+        val preview = core.importPreview(file.toByteArray(), TEXT_NAME, null)
+        assertEquals(listOf(LABEL), preview.items.map { it.label })
+        assertEquals(2, preview.skippedUnsupported)
+    }
+
+    @Test
+    fun aFileOfOnlyUnsupportedEntriesShowsOnlyTheSkippedCount() = runBlocking {
+        core.createVault(password)
+        val preview = core.importPreview(hotpLink(randomOtpSecret()).toByteArray(), TEXT_NAME, null)
+        assertTrue(preview.items.isEmpty())
+        assertEquals(1, preview.skippedUnsupported)
+    }
+
+    @Test
+    fun aScannedHotpOrSteamCodeIsRefusedAsUnsupported() = runBlocking {
+        core.createVault(password)
+        assertEquals(UNSUPPORTED_OTP_TYPE, failureOf { core.scanQr(hotpLink(randomOtpSecret()).toByteArray(), TEXT_NAME) })
+        assertEquals(UNSUPPORTED_OTP_TYPE, failureOf { core.scanQr(steamLink(randomOtpSecret()).toByteArray(), TEXT_NAME) })
+        val mixed = core.scanQr(listOf(linkFor(LABEL, randomOtpSecret()), hotpLink(randomOtpSecret())).joinToString("\n").toByteArray(), TEXT_NAME)
+        val preview = (mixed as QrScan.SeveralCodes).preview
+        assertEquals(listOf(LABEL), preview.items.map { it.label })
+        assertEquals(1, preview.skippedUnsupported)
+    }
+
+    @Test
+    fun aPastedHotpOrSteamLinkIsRefusedAsUnsupported() = runBlocking {
+        core.createVault(password)
+        assertEquals(UNSUPPORTED_OTP_TYPE, failureOf { core.parseOtpLink(hotpLink(randomOtpSecret())) })
+        assertEquals(UNSUPPORTED_OTP_TYPE, failureOf { core.parseOtpLink(steamLink(randomOtpSecret())) })
+    }
+
+    @Test
     fun aPreviewFromAnEarlierUnlockCannotBeImported() = runBlocking {
         core.createVault(password)
         val preview = core.importPreview(linkFor(LABEL, randomOtpSecret()).toByteArray(), TEXT_NAME, null)
@@ -231,6 +266,10 @@ class FfiCoreTest {
 
     private fun linkFor(label: String, secret: String) = "otpauth://totp/$label:$ACCOUNT?secret=$secret&issuer=$label"
 
+    private fun hotpLink(secret: String) = "otpauth://hotp/$RENAMED:$ACCOUNT?secret=$secret&issuer=$RENAMED&counter=0"
+
+    private fun steamLink(secret: String) = "steam://$secret"
+
     private class MemoryShortcutKeys : ShortcutKeys {
         private var key: ByteArray? = null
 
@@ -280,6 +319,7 @@ class FfiCoreTest {
         const val WRONG_PASSWORD = "wrong_password"
         const val SHORTCUT_UNUSABLE = "shortcut_unusable"
         const val INVALID_LINK = "invalid_otpauth_link"
+        const val UNSUPPORTED_OTP_TYPE = "unsupported_otp_type"
         const val LOCKED = "locked"
     }
 }

@@ -80,5 +80,11 @@
     <string name="error_image_too_large">This image is larger than 4096 pixels on a side. Use a smaller image.</string>
     <string name="error_image_decode_failed">Couldn\'t read this image. Use a PNG, JPEG, WebP, BMP or GIF image.</string>
     <string name="error_shortcut_unusable">Couldn\'t unlock with your fingerprint or screen lock. Use your vault password. You can turn this on again in Settings.</string>
+    <string name="error_link_expired">The connection link expired. Start connecting again.</string>
+    <string name="error_link_in_progress">This phone is in the middle of connecting to an account. Finish connecting or cancel it, then try again.</string>
+    <string name="error_link_account_unknown">Couldn\'t confirm which account approved the connection. Nothing was changed. Start connecting again.</string>
+    <string name="error_operation_skipped">This action stopped because something else changed in the meantime. Try again.</string>
+    <string name="error_shared_code_unavailable">This shared code isn\'t available on this phone right now. Sync and try again.</string>
+    <string name="error_unsupported_otp_type">This is an HOTP or Steam code. Code Shesh supports only time-based codes (TOTP).</string>
     <string name="error_export_partial_file_left">Couldn\'t finish saving the file. A partial file may be left where you chose to save it, and a file you chose to replace may now be incomplete. Export again under a new name.</string>
 </resources>

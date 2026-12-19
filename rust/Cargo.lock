@@ -1455,7 +1455,7 @@ dependencies = [
 [[package]]
 name = "shesh-core"
 version = "0.1.0"
-source = "git+https://github.com/CodeShesh/core?rev=432983889268dd83050cef224cee7d77f9d3cbc0#432983889268dd83050cef224cee7d77f9d3cbc0"
+source = "git+https://github.com/CodeShesh/core?rev=ec93b879076dc7df08e310208605a35e74116303#ec93b879076dc7df08e310208605a35e74116303"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -1482,7 +1482,7 @@ dependencies = [
 [[package]]
 name = "shesh-ffi"
 version = "0.1.0"
-source = "git+https://github.com/CodeShesh/core?rev=432983889268dd83050cef224cee7d77f9d3cbc0#432983889268dd83050cef224cee7d77f9d3cbc0"
+source = "git+https://github.com/CodeShesh/core?rev=ec93b879076dc7df08e310208605a35e74116303#ec93b879076dc7df08e310208605a35e74116303"
 dependencies = [
  "shesh-core",
  "uniffi",

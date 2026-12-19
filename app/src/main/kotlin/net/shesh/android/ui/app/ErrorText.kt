@@ -85,6 +85,12 @@ object ErrorText {
         "image_too_large" to R.string.error_image_too_large,
         "image_decode_failed" to R.string.error_image_decode_failed,
         "shortcut_unusable" to R.string.error_shortcut_unusable,
+        "link_expired" to R.string.error_link_expired,
+        "link_in_progress" to R.string.error_link_in_progress,
+        "link_account_unknown" to R.string.error_link_account_unknown,
+        "operation_skipped" to R.string.error_operation_skipped,
+        "shared_code_unavailable" to R.string.error_shared_code_unavailable,
+        "unsupported_otp_type" to R.string.error_unsupported_otp_type,
         "export_partial_file_left" to R.string.error_export_partial_file_left,
     )
 
