@@ -28,9 +28,8 @@ class FakeCoreTest {
         val core = unlockedFakeCore(FakeScenario.DISCONNECT_OFFLINE)
         val preview = blocking { core.disconnectPreview() }
         val before = core.codes().size
-        blocking { core.disconnect() }
-        assertEquals(1, preview.unknownOutcomeKept)
-        assertEquals(before - preview.accountCodesDeleted, core.codes().size)
+        blocking { core.disconnect(preview) }
+        assertEquals(before - preview.deletedCount, core.codes().size)
     }
 
     @Test
@@ -48,7 +47,7 @@ class FakeCoreTest {
             applyScenario(FakeScenario.LINKED)
             createVault(MASTER_PASSWORD)
         }
-        val screen = launch { core.syncNow() }
+        val screen = launch { core.sync(forced = true) }
         runCurrent()
         assertEquals(SyncStatus.SYNCING, core.syncStatus.value)
         screen.cancel()

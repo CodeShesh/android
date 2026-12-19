@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.CodeDraft
 import net.shesh.android.core.CoreException
 import net.shesh.android.core.Folder
@@ -15,6 +16,8 @@ import net.shesh.android.core.OtpLink
 import net.shesh.android.core.Reauth
 import net.shesh.android.core.OtpAuth
 import net.shesh.android.core.Phone
+import net.shesh.android.core.accessRevocations
+import net.shesh.android.account.AccountSync
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
 import net.shesh.android.ui.app.Authenticate
@@ -62,9 +65,15 @@ data class CodeFormUiState(
     val readOnly: Boolean get() = isShared
 }
 
-class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
+class CodeEditViewModel(private val core: SheshCore, private val accountSync: AccountSync) : ViewModel() {
     private val _state = MutableStateFlow(CodeFormUiState())
     val state: StateFlow<CodeFormUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            core.accessRevocations().collect { _state.update { it.copy(revealedSecret = null, reauth = ReauthUiState(), phones = emptyList(), phoneIds = emptySet()) } }
+        }
+    }
 
     fun load(codeId: String?, otpLink: String? = null) {
         val snapshot = core.snapshot.value
@@ -89,7 +98,7 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
                 linked = linked,
             )
         }
-        if (linked) loadPhones()
+        if (linked && code?.onAccount == true) loadPhones()
         otpLink?.let(::fillFromLink)
     }
 
@@ -152,7 +161,7 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
         if (errors.isNotEmpty()) return _state.update { it.copy(fieldErrors = errors) }
         launchCore(::setBusy, ::setError) {
             val draft = CodeDraft(form.label, form.account, form.secret, form.algorithm, form.digits, form.period, form.logo, form.folderIds)
-            val id = if (form.codeId == null) core.addCode(draft).id else form.codeId.also { core.updateCode(it, draft) }
+            val id = if (form.codeId == null) core.addCode(draft).id.also { core.track(AnalyticsEvent.CODE_ADDED) } else form.codeId.also { core.updateCode(it, draft) }
             if (form.linked && form.onAccount) savePhoneLinks(id, form)
             _state.update { it.copy(saved = true) }
         }
@@ -179,11 +188,11 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
     fun hideSecret() = _state.update { it.copy(revealedSecret = null) }
 
     fun syncThenLoadPhones() = launchCore(::setBusy, ::setError) {
-        core.syncNow()
+        accountSync.syncNow()
         val id = _state.value.codeId
         val onAccount = core.snapshot.value?.codes?.firstOrNull { it.id == id }?.onAccount == true
         _state.update { it.copy(onAccount = onAccount) }
-        loadPhones()
+        if (onAccount) loadPhones()
     }
 
     fun clearError() = _state.update { it.copy(errorCode = null) }
@@ -220,12 +229,18 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
     }
 
     private suspend fun savePhoneLinks(codeId: String, form: CodeFormUiState) {
-        val accountCodes = core.snapshot.value?.codes.orEmpty().filter { it.onAccount }.map { it.id }
+        val accountCodes = core.snapshot.value?.codes.orEmpty().filter { it.serverId != null }.map { it.id }
+        if (codeId !in accountCodes) return
         form.phones.forEach { phone ->
             val current = phone.codeIds ?: accountCodes
             val wanted = phone.id in form.phoneIds
             if (wanted == (codeId in current)) return@forEach
-            core.setPhoneCodes(phone.id, if (wanted) current + codeId else current - codeId)
+            val code = listOf(codeId)
+            if (wanted) {
+                core.changePhoneCodes(phone.id, add = code, remove = emptyList())
+            } else {
+                core.changePhoneCodes(phone.id, add = emptyList(), remove = code)
+            }
         }
     }
 

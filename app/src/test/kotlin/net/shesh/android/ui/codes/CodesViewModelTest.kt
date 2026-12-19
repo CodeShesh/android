@@ -1,5 +1,6 @@
 package net.shesh.android.ui.codes
 
+import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.CodesLock
 import net.shesh.android.core.fake.FakeCore
@@ -26,11 +27,32 @@ class CodesViewModelTest {
     private val preferences = AppPreferences(InMemorySharedPreferences())
 
     private fun viewModelOver(core: FakeCore): CodesViewModel =
-        main.track(CodesViewModel(core, preferences)).also { main.settle() }
+        main.track(CodesViewModel(core, main.accountSync(core), preferences)).also { main.settle() }
 
     private fun CodesViewModel.labels(): List<String> {
         main.settle()
         return state.value.rows.map { it.code.label }
+    }
+
+    @Test
+    fun leavingTheAccountDropsItsPhones() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val viewModel = viewModelOver(core)
+        viewModel.startSelecting()
+        viewModel.loadPhones()
+        main.settle()
+        assertTrue(viewModel.state.value.phones.isNotEmpty())
+
+        blocking { core.disconnect(core.disconnectPreview()) }
+        main.settle()
+        assertTrue(viewModel.state.value.phones.isEmpty())
+    }
+
+    @Test
+    fun copyingACodeCountsAsACopy() {
+        val core = unlockedFakeCore()
+        viewModelOver(core).onCopied(core.code(GOOGLE).id)
+        assertEquals(listOf(AnalyticsEvent.CODE_COPIED), core.tracked.map { it.first })
     }
 
     @Test

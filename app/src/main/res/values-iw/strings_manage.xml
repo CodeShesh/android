@@ -45,6 +45,12 @@
         <item quantity="many">נסגר בעוד %1$d שניות...</item>
         <item quantity="other">נסגר בעוד %1$d שניות...</item>
     </plurals>
+    <plurals name="phones_codes_not_here">
+        <item quantity="one">קוד נוסף אחד משויך בחשבון אבל לא נמצא בטלפון הזה. הוא נשאר משויך.</item>
+        <item quantity="two">%1$d קודים נוספים משויכים בחשבון אבל לא נמצאים בטלפון הזה. הם נשארים משויכים.</item>
+        <item quantity="many">%1$d קודים נוספים משויכים בחשבון אבל לא נמצאים בטלפון הזה. הם נשארים משויכים.</item>
+        <item quantity="other">%1$d קודים נוספים משויכים בחשבון אבל לא נמצאים בטלפון הזה. הם נשארים משויכים.</item>
+    </plurals>
     <plurals name="phones_codes_chosen_count">
         <item quantity="one">נבחר קוד אחד</item>
         <item quantity="two">נבחרו %1$d קודים</item>
@@ -84,6 +90,20 @@
     <string name="account_device_version">גרסה %1$s</string>
     <string name="account_device_last_seen">נראה לאחרונה %1$s</string>
     <string name="account_device_never_seen">עדיין לא נראה</string>
+    <string name="account_device_unnamed">מכשיר ללא שם</string>
+    <string name="account_disconnect_changed">משהו השתנה מאז שפתחתם את החלון. בדקו שוב את הפרטים.</string>
+    <plurals name="account_disconnect_pending">
+        <item quantity="one">שינוי אחד עדיין לא הגיע לחשבון. האפליקציה תשלח אותו קודם. אם זה לא יצליח, שינוי בקוד של החשבון יאבד.</item>
+        <item quantity="two">%1$d שינויים עדיין לא הגיעו לחשבון. האפליקציה תשלח אותם קודם. אם זה לא יצליח, שינויים בקודים של החשבון יאבדו.</item>
+        <item quantity="many">%1$d שינויים עדיין לא הגיעו לחשבון. האפליקציה תשלח אותם קודם. אם זה לא יצליח, שינויים בקודים של החשבון יאבדו.</item>
+        <item quantity="other">%1$d שינויים עדיין לא הגיעו לחשבון. האפליקציה תשלח אותם קודם. אם זה לא יצליח, שינויים בקודים של החשבון יאבדו.</item>
+    </plurals>
+    <plurals name="account_disconnect_more">
+        <item quantity="one">ועוד אחד</item>
+        <item quantity="two">ועוד %1$d</item>
+        <item quantity="many">ועוד %1$d</item>
+        <item quantity="other">ועוד %1$d</item>
+    </plurals>
     <string name="account_revoke">הסרה</string>
     <string name="account_revoke_title">הסרת מכשיר</string>
     <string name="account_revoke_confirm">לנתק את %1$s מהחשבון? המכשיר יפסיק להסתנכרן עם החשבון הזה.</string>
@@ -91,8 +111,6 @@
     <string name="account_disconnect">ניתוק החשבון</string>
     <string name="account_disconnect_title">לנתק את החשבון מהטלפון הזה?</string>
     <string name="account_disconnect_intro">קודים שסונכרנו נשארים בחשבון שלכם. זה מה שיקרה בטלפון הזה:</string>
-    <string name="account_disconnect_sync_failed">לא ניתן היה לסנכרן את השינויים האחרונים לחשבון לפני הניתוק.</string>
-    <string name="account_disconnect_lost_changes">שינויים בקודים האלה לא נשמרו בחשבון ויאבדו:</string>
     <string name="account_disconnect_others_stay">מכשירים אחרים יישארו מחוברים.</string>
     <string name="account_disconnect_confirm">ניתוק</string>
     <string name="account_disconnected_title">החשבון נותק</string>
@@ -105,16 +123,10 @@
         <item quantity="other">%1$d קודים של החשבון יוסרו מהטלפון הזה.</item>
     </plurals>
     <plurals name="account_disconnect_kept">
-        <item quantity="one">קוד אחד שקיים רק בטלפון הזה יישאר כאן.</item>
-        <item quantity="two">%1$d קודים שקיימים רק בטלפון הזה יישארו כאן.</item>
-        <item quantity="many">%1$d קודים שקיימים רק בטלפון הזה יישארו כאן.</item>
-        <item quantity="other">%1$d קודים שקיימים רק בטלפון הזה יישארו כאן.</item>
-    </plurals>
-    <plurals name="account_disconnect_unknown_kept">
-        <item quantity="one">לא ניתן היה לאמת קוד אחד מול השרת, ולכן הוא יישאר בטלפון הזה.</item>
-        <item quantity="two">לא ניתן היה לאמת %1$d קודים מול השרת, ולכן הם יישארו בטלפון הזה.</item>
-        <item quantity="many">לא ניתן היה לאמת %1$d קודים מול השרת, ולכן הם יישארו בטלפון הזה.</item>
-        <item quantity="other">לא ניתן היה לאמת %1$d קודים מול השרת, ולכן הם יישארו בטלפון הזה.</item>
+        <item quantity="one">קוד אחד יישאר בטלפון הזה.</item>
+        <item quantity="two">%1$d קודים יישארו בטלפון הזה.</item>
+        <item quantity="many">%1$d קודים יישארו בטלפון הזה.</item>
+        <item quantity="other">%1$d קודים יישארו בטלפון הזה.</item>
     </plurals>
 
     <string name="import_title">ייבוא קודי אימות</string>
@@ -269,10 +281,10 @@
     <string name="settings_select_change">לשנות</string>
     <string name="settings_version">גרסה</string>
     <string name="settings_about">אודות קוד שש</string>
-    <string name="settings_analytics">שליחת נתוני שימוש אנונימיים</string>
-    <string name="settings_analytics_desc">עוזר לנו לשפר את האפליקציה. לא נשלח מידע אישי או קודים.</string>
+    <string name="settings_analytics">שליחת נתוני שימוש</string>
+    <string name="settings_analytics_desc">הנתונים כוללים מזהה אקראי של ההתקנה הזו, בלי קודים ובלי פרטי חשבון.</string>
     <string name="settings_crash">שליחת דוחות קריסה</string>
-    <string name="settings_crash_desc">שולח מידע טכני על קריסות כדי לתקן תקלות. ללא מידע אישי.</string>
+    <string name="settings_crash_desc">שולח פרטים טכניים על קריסות עם המזהה של ההתקנה הזו. בלי קודים ובלי פרטי חשבון.</string>
     <string name="settings_footer">גרסה %1$s · %2$s</string>
     <plurals name="settings_auto_lock_after">
         <item quantity="one">אחרי דקה</item>
@@ -351,9 +363,21 @@
     <string name="wall_update_title">נדרש עדכון</string>
     <string name="wall_update_text">גרסה זו אינה נתמכת יותר. עדכנו את האפליקציה כדי להמשיך להשתמש בה.</string>
     <string name="wall_unlinked_title">החשבון נותק</string>
-    <string name="wall_unlinked_text">החשבון נותק מהאתר. הקודים המסונכרנים הוסרו מהמכשיר.</string>
+    <string name="wall_unlinked_text">הטלפון הזה נותק מהחשבון דרך האתר או ממכשיר אחר.</string>
+    <plurals name="wall_unlinked_removed">
+        <item quantity="one">קוד אחד של החשבון הוסר מהטלפון הזה.</item>
+        <item quantity="two">%1$d קודים של החשבון הוסרו מהטלפון הזה.</item>
+        <item quantity="many">%1$d קודים של החשבון הוסרו מהטלפון הזה.</item>
+        <item quantity="other">%1$d קודים של החשבון הוסרו מהטלפון הזה.</item>
+    </plurals>
+    <plurals name="wall_unlinked_kept">
+        <item quantity="one">קוד אחד נשאר בטלפון הזה.</item>
+        <item quantity="two">%1$d קודים נשארים בטלפון הזה.</item>
+        <item quantity="many">%1$d קודים נשארים בטלפון הזה.</item>
+        <item quantity="other">%1$d קודים נשארים בטלפון הזה.</item>
+    </plurals>
     <string name="wall_crash_title">לשלוח דוח קריסה?</string>
-    <string name="wall_crash_text">קוד שש נסגרה באופן לא צפוי. שליחת הפרטים הטכניים של הקריסה עוזרת לנו לתקן את התקלה. לא נשלח מידע אישי או קודים.</string>
+    <string name="wall_crash_text">קוד שש נסגרה באופן לא צפוי. שליחת דוח הקריסה עוזרת לנו לתקן את התקלה. הדוח כולל את הפרטים הטכניים של הקריסה, את המזהה של ההתקנה הזו (שהשרת יכול לשייך לקישור של הטלפון הזה לחשבון), את הגרסה של האפליקציה ושל Android ואת דגם הטלפון. לא נשלחים קודים, שמות או פרטי חשבון.</string>
     <string name="wall_crash_remembered">הבחירה שלכם נשמרת. אפשר לשנות אותה בהגדרות.</string>
     <string name="wall_crash_send">שליחה</string>
     <string name="wall_crash_dont_send">לא לשלוח</string>

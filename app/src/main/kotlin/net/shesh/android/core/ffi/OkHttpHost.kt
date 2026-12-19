@@ -15,7 +15,11 @@ import uniffi.shesh_core.HttpHeader
 import uniffi.shesh_core.HttpRequest
 import uniffi.shesh_core.HttpResponse
 
-class OkHttpHost(private val client: OkHttpClient) : Http {
+interface HttpHost : Http {
+    fun cancel()
+}
+
+class OkHttpHost(private val client: OkHttpClient) : HttpHost {
     private val lock = Any()
     private var cancelled = false
     private var current: Call? = null
@@ -36,12 +40,12 @@ class OkHttpHost(private val client: OkHttpClient) : Http {
         } catch (_: CancellationException) {
             throw HttpException.Cancelled()
         } catch (_: IOException) {
-            if (call.isCanceled()) throw HttpException.Cancelled()
+            if (synchronized(lock) { cancelled }) throw HttpException.Cancelled()
             throw HttpException.Unreachable()
         }
     }
 
-    fun cancel() {
+    override fun cancel() {
         synchronized(lock) {
             cancelled = true
             current?.cancel()
@@ -66,12 +70,14 @@ class OkHttpHost(private val client: OkHttpClient) : Http {
 
     companion object {
         private val BODILESS_METHODS = setOf("GET", "HEAD")
-        private const val CONNECT_TIMEOUT_SECONDS = 15L
-        private const val READ_TIMEOUT_SECONDS = 5L
+        private const val CONNECT_TIMEOUT_SECONDS = 5L
+        private const val CALL_TIMEOUT_SECONDS = 15L
 
         fun client(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .followRedirects(false)
             .followSslRedirects(false)
             .retryOnConnectionFailure(false)

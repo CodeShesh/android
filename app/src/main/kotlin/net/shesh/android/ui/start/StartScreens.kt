@@ -416,6 +416,7 @@ data class ConnectActions(
     val onRetry: () -> Unit,
     val onDone: () -> Unit,
     val onBack: () -> Unit,
+    val onDisconnectAndConnect: () -> Unit,
 )
 
 @Composable
@@ -425,7 +426,13 @@ fun ConnectScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = SheshTheme.spacing
-    BackHandler(enabled = state.step == ConnectStep.WAITING, onBack = actions.onCancel)
+    BackHandler {
+        when (state.step) {
+            ConnectStep.FORM -> actions.onBack()
+            ConnectStep.WAITING -> actions.onCancel()
+            else -> actions.onDone()
+        }
+    }
     AuthBackground(modifier = modifier) {
         AuthColumn(
             modifier = Modifier
@@ -437,7 +444,7 @@ fun ConnectScreen(
             AuthTitle(text = stringResource(R.string.connect_title))
             when (state.step) {
                 ConnectStep.FORM -> ConnectForm(state = state, actions = actions)
-                ConnectStep.WAITING -> ConnectWaiting(approvalUrl = state.approvalUrl, actions = actions)
+                ConnectStep.WAITING -> ConnectWaiting(approvalUrl = state.approvalUrl, offline = state.offline, actions = actions)
                 ConnectStep.APPROVED -> ConnectOutcome(
                     tone = OutcomeTone.SUCCESS,
                     title = stringResource(R.string.connect_approved_title),
@@ -461,14 +468,24 @@ fun ConnectScreen(
                     onPrimary = actions.onRetry,
                     onBack = actions.onBack,
                 )
-                ConnectStep.OFFLINE -> ConnectOutcome(
-                    tone = OutcomeTone.WARNING,
-                    title = stringResource(R.string.connect_offline_title),
-                    text = stringResource(R.string.error_network_error),
-                    primaryLabel = stringResource(R.string.connect_retry),
-                    onPrimary = actions.onRetry,
-                    onBack = actions.onBack,
-                )
+                ConnectStep.ACCOUNT_UNKNOWN -> if (state.linkRequired) {
+                    ConnectOutcome(
+                        tone = OutcomeTone.ERROR,
+                        title = stringResource(R.string.connect_unknown_title),
+                        text = stringResource(R.string.connect_unknown_org_text),
+                        primaryLabel = stringResource(R.string.common_back),
+                        onPrimary = actions.onDone,
+                    )
+                } else {
+                    ConnectOutcome(
+                        tone = OutcomeTone.ERROR,
+                        title = stringResource(R.string.connect_unknown_title),
+                        text = stringResource(R.string.connect_unknown_text),
+                        primaryLabel = stringResource(R.string.connect_unknown_action),
+                        onPrimary = actions.onDisconnectAndConnect,
+                        onBack = actions.onDone,
+                    )
+                }
             }
             Spacer(Modifier.padding(bottom = spacing.xxl))
         }
@@ -546,7 +563,7 @@ private fun ConnectForm(state: ConnectUiState, actions: ConnectActions) {
 }
 
 @Composable
-private fun ConnectWaiting(approvalUrl: String?, actions: ConnectActions) {
+private fun ConnectWaiting(approvalUrl: String?, offline: Boolean, actions: ConnectActions) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.small
     ConnectStepColumn {
@@ -566,6 +583,14 @@ private fun ConnectWaiting(approvalUrl: String?, actions: ConnectActions) {
             color = colors.textMuted,
             textAlign = TextAlign.Center,
         )
+        if (offline) {
+            Text(
+                text = stringResource(R.string.connect_offline_title),
+                style = SheshTheme.type.caption,
+                color = colors.warning,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (approvalUrl != null) {
             LabeledField(label = stringResource(R.string.connect_address_label)) {
                 Text(

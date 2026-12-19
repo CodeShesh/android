@@ -1,5 +1,6 @@
 package net.shesh.android.ui.app
 
+import kotlinx.coroutines.runBlocking
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.VaultState
 import net.shesh.android.core.fake.FakeCore
@@ -8,6 +9,7 @@ import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.settings.AppPreferences
 import net.shesh.android.settings.LanguageController
 import net.shesh.android.support.InMemorySharedPreferences
+import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.RecordingLocales
 import net.shesh.android.support.codes
@@ -28,8 +30,8 @@ class AppViewModelTest {
 
     private var current: FakeCore? = null
 
-    private fun appOver(core: FakeCore, accountFeatures: Boolean = true): AppViewModel = main.track(
-        AppViewModel(core, FakeCrashReports(core), preferences, LanguageController(preferences, locales), accountFeatures),
+    private fun appOver(core: FakeCore): AppViewModel = main.track(
+        AppViewModel(core, FakeCrashReports(core), preferences, LanguageController(preferences, locales)),
     ).also {
         current = core
         main.settle()
@@ -90,6 +92,19 @@ class AppViewModelTest {
     }
 
     @Test
+    fun lockingAndUnlockingALinkedVaultKeepsTheAccountLanguage() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val app = appOver(core)
+        val applied = locales.applied.toList()
+        app.lock()
+        main.settle()
+        runBlocking { core.unlock(MASTER_PASSWORD) }
+        main.settle()
+        assertEquals(ACCOUNT_LANGUAGE, locales.currentTag)
+        assertEquals(applied, locales.applied)
+    }
+
+    @Test
     fun waitingCrashReportAsksForConsentOnce() {
         val app = appOver(unlockedFakeCore())
         switchTo(FakeScenario.CRASH_REPORT_WAITING)
@@ -97,13 +112,6 @@ class AppViewModelTest {
         app.answerCrashConsent(send = false)
         main.settle()
         assertFalse(app.state.value.askCrashConsent)
-        switchTo(FakeScenario.CRASH_REPORT_WAITING)
-        assertFalse(app.state.value.askCrashConsent)
-    }
-
-    @Test
-    fun crashConsentIsNotAskedWithoutAccountFeatures() {
-        val app = appOver(unlockedFakeCore(), accountFeatures = false)
         switchTo(FakeScenario.CRASH_REPORT_WAITING)
         assertFalse(app.state.value.askCrashConsent)
     }

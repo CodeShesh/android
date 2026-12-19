@@ -32,7 +32,6 @@ data class SettingsUiState(
     val link: LinkInfo? = null,
     val policy: PolicyStatus? = null,
     val appVersion: String = "",
-    val accountFeatures: Boolean = false,
     val installId: String = "",
     val busy: Boolean = false,
     val errorCode: String? = null,
@@ -43,10 +42,9 @@ class SettingsViewModel(
     private val preferences: AppPreferences,
     private val language: LanguageController,
     appVersion: String,
-    accountFeatures: Boolean,
     private val onAutoLockChanged: suspend () -> Unit,
 ) : ViewModel() {
-    private val local = MutableStateFlow(SettingsUiState(appVersion = appVersion, accountFeatures = accountFeatures, installId = core.installId()))
+    private val local = MutableStateFlow(SettingsUiState(appVersion = appVersion, installId = core.installId()))
 
     val state: StateFlow<SettingsUiState> = combine(
         local,

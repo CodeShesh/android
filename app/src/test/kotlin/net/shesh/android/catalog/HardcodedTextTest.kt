@@ -65,7 +65,12 @@ class HardcodedTextTest {
 
         val DATA_AND_IDENTIFIER_FILES = setOf(
             "AppContainer.kt",
+            "account/AccountSync.kt",
+            "core/Analytics.kt",
+            "core/ffi/AccountJson.kt",
             "core/ffi/FfiCore.kt",
+            "crash/CrashReport.kt",
+            "crash/FileCrashReports.kt",
             "core/ffi/OkHttpHost.kt",
             "core/shortcut/KeystoreShortcutKeys.kt",
             "ui/transfer/ExportWriter.kt",

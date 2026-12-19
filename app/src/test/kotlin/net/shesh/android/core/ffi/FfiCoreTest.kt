@@ -34,7 +34,7 @@ class FfiCoreTest {
     private val core = FfiCore(
         HostConfig(ClientKind.ANDROID, dir.absolutePath, APP_VERSION, DeviceInfo(HOST, OS, ARCH)),
         keys,
-        OkHttpHost.client(),
+        { OkHttpHost(OkHttpHost.client()) },
     )
 
     @After

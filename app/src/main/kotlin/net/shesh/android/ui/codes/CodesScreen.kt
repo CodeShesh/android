@@ -249,14 +249,16 @@ fun CodesScreen(
                 actions.onBulk(action, target)
             },
         )
-        BulkMenu.PHONES -> BulkPhonesSheet(
-            state = state,
-            onDismiss = { bulkMenu = null },
-            onBulk = { action, target ->
-                bulkMenu = null
-                actions.onBulk(action, target)
-            },
-        )
+        BulkMenu.PHONES -> if (state.linked) {
+            BulkPhonesSheet(
+                state = state,
+                onDismiss = { bulkMenu = null },
+                onBulk = { action, target ->
+                    bulkMenu = null
+                    actions.onBulk(action, target)
+                },
+            )
+        }
         null -> Unit
     }
     state.pendingBulk?.let { pending ->
@@ -297,7 +299,6 @@ private fun SyncControls(
     state: CodesUiState,
     actions: CodesActions,
 ) {
-    if (!state.accountFeatures && !state.linked) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SyncChip(state = state, actions = actions)
         if (!state.linked) {

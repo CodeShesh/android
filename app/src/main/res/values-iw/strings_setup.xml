@@ -34,9 +34,13 @@
     <string name="connect_open_browser">פתיחת הדפדפן</string>
     <string name="connect_approved_title">החשבון חובר</string>
     <string name="connect_approved_text">הטלפון הזה מחובר עכשיו לחשבון קוד שש שלכם, והקודים מסתנכרנים.</string>
-    <string name="connect_expired_title">הזמן לאישור פג</string>
-    <string name="connect_expired_text">החיבור לא אושר בזמן. נסו שוב.</string>
+    <string name="connect_expired_title">החיבור לא אושר</string>
+    <string name="connect_expired_text">החיבור נדחה או שתוקף הקישור פג. התחילו להתחבר מחדש.</string>
     <string name="connect_mismatch_title">אושר חשבון אחר</string>
+    <string name="connect_unknown_title">אי אפשר לאמת את החשבון של הטלפון הזה</string>
+    <string name="connect_unknown_text">אי אפשר לזהות את החשבון שהטלפון הזה מחובר אליו, ולכן חיבור מחדש לא יעבוד. נתקו את הטלפון ואז התחברו שוב.</string>
+    <string name="connect_unknown_org_text">אי אפשר לזהות את החשבון שהטלפון הזה מחובר אליו, והארגון שלכם מחייב שהטלפון יישאר מחובר. פנו למנהל הארגון לעזרה.</string>
+    <string name="connect_unknown_action">ניתוק וחיבור מחדש</string>
     <string name="connect_offline_title">אין חיבור לשרת</string>
     <string name="connect_retry">נסו שוב</string>
 

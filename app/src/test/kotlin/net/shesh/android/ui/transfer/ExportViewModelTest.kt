@@ -75,6 +75,28 @@ class ExportViewModelTest {
     }
 
     @Test
+    fun aRemoteUnlinkForgetsAFileWaitingForTheSaveDialog() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val export = exportOver(core)
+        export.exportJson(MASTER_PASSWORD)
+        assertTrue(export.startSaving() != null)
+        core.applyScenario(FakeScenario.UNLINKED_BY_SERVER)
+        main.settle()
+        assertNull(export.takePending())
+    }
+
+    @Test
+    fun aCodesLockForgetsAFileWaitingForTheSaveDialog() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val export = exportOver(core)
+        export.exportJson(MASTER_PASSWORD)
+        assertTrue(export.startSaving() != null)
+        core.applyScenario(FakeScenario.GRACE_EXPIRED)
+        main.settle()
+        assertNull(export.takePending())
+    }
+
+    @Test
     fun exportForbiddenByTheOrganizationCannotStart() {
         val export = exportOver(unlockedFakeCore(FakeScenario.ORGANIZATION_EXPORT_FORBIDDEN))
         export.onFormatChange(ExportFormat.JSON)

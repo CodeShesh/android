@@ -7,10 +7,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.BulkPreview
 import net.shesh.android.core.BulkResult
@@ -21,6 +25,7 @@ import net.shesh.android.core.Folder
 import net.shesh.android.core.OrgCollection
 import net.shesh.android.core.Phone
 import net.shesh.android.core.Quota
+import net.shesh.android.account.AccountSync
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.SyncStatus
 import net.shesh.android.settings.AppPreferences
@@ -54,7 +59,6 @@ data class CodesUiState(
     val selecting: Boolean = false,
     val selected: Set<String> = emptySet(),
     val linked: Boolean = false,
-    val accountFeatures: Boolean = false,
     val needsReauth: Boolean = false,
     val syncStatus: SyncStatus = SyncStatus.IDLE,
     val codesLock: CodesLock = CodesLock.NONE,
@@ -72,11 +76,11 @@ data class CodesUiState(
 
 class CodesViewModel(
     private val core: SheshCore,
+    private val accountSync: AccountSync,
     private val preferences: AppPreferences,
-    accountFeatures: Boolean = false,
 ) : ViewModel() {
 
-    private val local = MutableStateFlow(CodesUiState(accountFeatures = accountFeatures))
+    private val local = MutableStateFlow(CodesUiState())
     private val values = MutableStateFlow<Map<String, CodeValue>>(emptyMap())
 
     val state: StateFlow<CodesUiState> = combine(
@@ -110,11 +114,15 @@ class CodesViewModel(
             syncStatus = sync,
             codesLock = snapshot?.codesLock ?: CodesLock.NONE,
             quota = snapshot?.quota,
+            phones = if (linked) ui.phones else emptyList(),
             totalCodes = codes.size,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
     init {
+        viewModelScope.launch {
+            core.link.map { it?.email to it?.serverUrl }.distinctUntilChanged().drop(1).collect { local.update { it.copy(phones = emptyList()) } }
+        }
         viewModelScope.launch {
             while (isActive) {
                 values.value = core.codeValues()
@@ -134,7 +142,10 @@ class CodesViewModel(
         if (hidden && state.value.filter is CodesFilter.InCollection) selectFilter(CodesFilter.All)
     }
 
-    fun onCopied(codeId: String) = local.update { it.copy(copiedCodeId = codeId) }
+    fun onCopied(codeId: String) {
+        local.update { it.copy(copiedCodeId = codeId) }
+        core.track(AnalyticsEvent.CODE_COPIED)
+    }
 
     fun clearCopied() = local.update { it.copy(copiedCodeId = null) }
 
@@ -150,7 +161,7 @@ class CodesViewModel(
 
     fun stopSelecting() = local.update { it.copy(selecting = false, selected = emptySet()) }
 
-    fun refresh() = launchCore(::setBusy, ::setError) { core.syncNow() }
+    fun refresh() = launchCore(::setBusy, ::setError) { accountSync.syncNow() }
 
     fun loadPhones() = launchCore(::setBusy, ::setError) {
         val phones = core.phones()

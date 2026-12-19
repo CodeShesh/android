@@ -27,7 +27,7 @@ class SettingsViewModelTest {
     private var autoLockReloads = 0
 
     private fun settingsOver(core: FakeCore): SettingsViewModel =
-        main.track(SettingsViewModel(core, preferences, LanguageController(preferences, locales), APP_VERSION, true) { autoLockReloads++ }).also {
+        main.track(SettingsViewModel(core, preferences, LanguageController(preferences, locales), APP_VERSION) { autoLockReloads++ }).also {
             it.load()
             main.settle()
         }

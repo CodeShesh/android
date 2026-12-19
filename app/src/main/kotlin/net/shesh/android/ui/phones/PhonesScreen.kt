@@ -56,6 +56,8 @@ import net.shesh.android.core.Code
 import net.shesh.android.core.Phone
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.BadgeTone
+import net.shesh.android.ui.components.Banner
+import net.shesh.android.ui.components.BannerTone
 import net.shesh.android.ui.components.BrandTile
 import net.shesh.android.ui.components.EmptyState
 import net.shesh.android.ui.components.GhostButton
@@ -160,11 +162,20 @@ fun PhonesScreen(
                             color = colors.textMuted,
                         )
                     }
+                    if (loadError != null) {
+                        Banner(
+                            text = stringResource(ErrorText.of(loadError)),
+                            tone = BannerTone.ERROR,
+                            actionLabel = stringResource(R.string.phones_retry),
+                            onAction = actions.onRetry,
+                        )
+                    }
                     state.phones.forEach { phone ->
                         PhoneCard(
                             phone = phone,
                             accountCodes = state.accountCodes,
                             revealedPin = state.revealedPin?.takeIf { it.first == phone.id }?.second,
+                            editable = !state.busy && !phone.isDisabled,
                             actions = actions,
                         )
                     }
@@ -246,6 +257,7 @@ private fun PhoneCard(
     phone: Phone,
     accountCodes: List<Code>,
     revealedPin: String?,
+    editable: Boolean,
     actions: PhonesActions,
 ) {
     val colors = SheshTheme.colors
@@ -300,13 +312,13 @@ private fun PhoneCard(
                 icon = SheshIcons.Eye,
                 contentDescription = stringResource(R.string.phones_reveal_pin_for, number),
                 onClick = { actions.onRevealPin(phone) },
-                enabled = phone.hasPin && !phone.isDisabled,
+                enabled = phone.hasPin && editable,
             )
             SheshIconButton(
                 icon = SheshIcons.Lock,
                 contentDescription = stringResource(R.string.phones_set_pin_for, number),
                 onClick = { actions.onSetPin(phone) },
-                enabled = !phone.isDisabled,
+                enabled = editable,
             )
         }
         if (phone.isDisabled) {
@@ -320,7 +332,7 @@ private fun PhoneCard(
         if (revealedPin != null) {
             RevealedPin(pin = revealedPin, onHide = actions.onHidePin)
         }
-        PhoneCodesSummary(phone = phone, accountCodes = accountCodes, onEdit = { actions.onEditCodes(phone) })
+        PhoneCodesSummary(phone = phone, accountCodes = accountCodes, editable = editable, onEdit = { actions.onEditCodes(phone) })
     }
 }
 
@@ -391,11 +403,14 @@ private fun RevealedPin(
 private fun PhoneCodesSummary(
     phone: Phone,
     accountCodes: List<Code>,
+    editable: Boolean,
     onEdit: () -> Unit,
 ) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.small
     val codeIds = phone.codeIds
+    val notHere = phone.codesNotOnThisPhone.size
+    val none = codeIds != null && codeIds.isEmpty() && notHere == 0
     Column(
         modifier = Modifier
             .padding(top = 10.dp)
@@ -410,18 +425,18 @@ private fun PhoneCodesSummary(
                 text = stringResource(
                     when {
                         codeIds == null -> R.string.phones_all_codes_default
-                        codeIds.isEmpty() -> R.string.phones_no_codes_associated
+                        none -> R.string.phones_no_codes_associated
                         else -> R.string.phones_chosen_codes
                     },
                 ),
                 modifier = Modifier.weight(1f),
                 style = SheshTheme.type.caption.copy(fontWeight = FontWeight.Bold),
-                color = if (codeIds != null && codeIds.isEmpty()) colors.textMuted else colors.textPrimary,
+                color = if (none) colors.textMuted else colors.textPrimary,
             )
             MiniButton(
                 text = stringResource(R.string.phones_edit_codes),
                 onClick = onEdit,
-                enabled = !phone.isDisabled,
+                enabled = editable,
             )
         }
         if (!codeIds.isNullOrEmpty()) {
@@ -446,7 +461,19 @@ private fun PhoneCodesSummary(
                 }
             }
         }
+        if (codeIds != null && notHere > 0) {
+            CodesNotHereNote(count = notHere)
+        }
     }
+}
+
+@Composable
+private fun CodesNotHereNote(count: Int) {
+    Text(
+        text = pluralStringResource(R.plurals.phones_codes_not_here, count, count),
+        style = SheshTheme.type.caption,
+        color = SheshTheme.colors.textMuted,
+    )
 }
 
 @Composable
@@ -545,6 +572,7 @@ private fun PhoneCodesSheet(
             )
         }
         if (dialog.mode == PhoneCodesMode.CHOSEN) {
+            if (dialog.phone.codesNotOnThisPhone.isNotEmpty()) CodesNotHereNote(count = dialog.phone.codesNotOnThisPhone.size)
             if (state.accountCodes.isEmpty()) {
                 Text(
                     text = stringResource(R.string.phones_no_codes_available),

@@ -43,6 +43,10 @@
         <item quantity="one">Closing in %1$d second...</item>
         <item quantity="other">Closing in %1$d seconds...</item>
     </plurals>
+    <plurals name="phones_codes_not_here">
+        <item quantity="one">%1$d more code is linked on the account but isn\'t on this phone. It stays linked.</item>
+        <item quantity="other">%1$d more codes are linked on the account but aren\'t on this phone. They stay linked.</item>
+    </plurals>
     <plurals name="phones_codes_chosen_count">
         <item quantity="one">%1$d code chosen</item>
         <item quantity="other">%1$d codes chosen</item>
@@ -80,6 +84,16 @@
     <string name="account_device_version">Version %1$s</string>
     <string name="account_device_last_seen">Last seen %1$s</string>
     <string name="account_device_never_seen">Not seen yet</string>
+    <string name="account_device_unnamed">Unnamed device</string>
+    <string name="account_disconnect_changed">Something changed since you opened this. Check the details again.</string>
+    <plurals name="account_disconnect_pending">
+        <item quantity="one">%1$d change hasn\'t reached the account yet. The app sends it first. If it can\'t, a change to an account code is lost.</item>
+        <item quantity="other">%1$d changes haven\'t reached the account yet. The app sends them first. If it can\'t, changes to account codes are lost.</item>
+    </plurals>
+    <plurals name="account_disconnect_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
     <string name="account_revoke">Remove</string>
     <string name="account_revoke_title">Remove device</string>
     <string name="account_revoke_confirm">Disconnect %1$s from the account? It will stop syncing with this account.</string>
@@ -87,8 +101,6 @@
     <string name="account_disconnect">Disconnect account</string>
     <string name="account_disconnect_title">Disconnect the account from this phone?</string>
     <string name="account_disconnect_intro">Codes that are synced stay in your account. This is what happens on this phone:</string>
-    <string name="account_disconnect_sync_failed">The latest changes could not be synced to the account before disconnecting.</string>
-    <string name="account_disconnect_lost_changes">Changes to these codes were not saved to the account and will be lost:</string>
     <string name="account_disconnect_others_stay">Other devices stay connected.</string>
     <string name="account_disconnect_confirm">Disconnect</string>
     <string name="account_disconnected_title">Account disconnected</string>
@@ -99,12 +111,8 @@
         <item quantity="other">%1$d account codes will be removed from this phone.</item>
     </plurals>
     <plurals name="account_disconnect_kept">
-        <item quantity="one">%1$d code that exists only on this phone will stay here.</item>
-        <item quantity="other">%1$d codes that exist only on this phone will stay here.</item>
-    </plurals>
-    <plurals name="account_disconnect_unknown_kept">
-        <item quantity="one">%1$d code could not be confirmed with the server, so it stays on this phone.</item>
-        <item quantity="other">%1$d codes could not be confirmed with the server, so they stay on this phone.</item>
+        <item quantity="one">%1$d code will stay on this phone.</item>
+        <item quantity="other">%1$d codes will stay on this phone.</item>
     </plurals>
 
     <string name="import_title">Import Authentication Codes</string>
@@ -245,10 +253,10 @@
     <string name="settings_select_change">change</string>
     <string name="settings_version">Version</string>
     <string name="settings_about">About Code Shesh</string>
-    <string name="settings_analytics">Send anonymous usage data</string>
-    <string name="settings_analytics_desc">Helps us improve the app. No personal data or codes are sent.</string>
+    <string name="settings_analytics">Send usage data</string>
+    <string name="settings_analytics_desc">It includes a random ID for this installation. No codes or account details are sent.</string>
     <string name="settings_crash">Send crash reports</string>
-    <string name="settings_crash_desc">Sends technical crash details to fix bugs. No personal data.</string>
+    <string name="settings_crash_desc">Sends technical crash details with this installation\'s identifier. No codes or account details.</string>
     <string name="settings_footer">Version %1$s · %2$s</string>
     <plurals name="settings_auto_lock_after">
         <item quantity="one">After %1$d minute</item>
@@ -315,9 +323,17 @@
     <string name="wall_update_title">Update required</string>
     <string name="wall_update_text">This version is no longer supported. Update the app to keep using it.</string>
     <string name="wall_unlinked_title">Account disconnected</string>
-    <string name="wall_unlinked_text">The account was disconnected from the website. The synced codes were removed from this device.</string>
+    <string name="wall_unlinked_text">This phone was disconnected from the account on the website or from another device.</string>
+    <plurals name="wall_unlinked_removed">
+        <item quantity="one">%1$d account code was removed from this phone.</item>
+        <item quantity="other">%1$d account codes were removed from this phone.</item>
+    </plurals>
+    <plurals name="wall_unlinked_kept">
+        <item quantity="one">%1$d code stays on this phone.</item>
+        <item quantity="other">%1$d codes stay on this phone.</item>
+    </plurals>
     <string name="wall_crash_title">Send a crash report?</string>
-    <string name="wall_crash_text">Code Shesh closed unexpectedly. Sending the technical details of the crash helps us fix the problem. No personal data or codes are sent.</string>
+    <string name="wall_crash_text">Code Shesh closed unexpectedly. Sending the crash report helps us fix the problem. It holds the technical details of the crash, this installation\'s identifier (which the server can associate with this phone\'s link to an account), the app and Android versions and the phone model. No codes, names or account details are sent.</string>
     <string name="wall_crash_remembered">Your choice is remembered. You can change it in Settings.</string>
     <string name="wall_crash_send">Send</string>
     <string name="wall_crash_dont_send">Don\'t send</string>

@@ -5,11 +5,18 @@ import java.util.UUID
 import javax.crypto.Cipher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import net.shesh.android.core.AccountInfo
+import net.shesh.android.core.AccountUnlinked
+import net.shesh.android.core.AnalyticsEvent
+import net.shesh.android.core.AnalyticsScreen
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.BulkPreview
@@ -20,6 +27,7 @@ import net.shesh.android.core.CodeValue
 import net.shesh.android.core.CodesLock
 import net.shesh.android.core.CoreException
 import net.shesh.android.core.Device
+import net.shesh.android.core.DisconnectCode
 import net.shesh.android.core.DisconnectPreview
 import net.shesh.android.core.DisconnectResult
 import net.shesh.android.core.ExportFile
@@ -34,7 +42,9 @@ import net.shesh.android.core.LinkProgress
 import net.shesh.android.core.OrgCollection
 import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.OtpLink
+import net.shesh.android.core.PendingLink
 import net.shesh.android.core.Phone
+import net.shesh.android.core.PhoneSelection
 import net.shesh.android.core.PolicyStatus
 import net.shesh.android.core.QrScan
 import net.shesh.android.core.Quota
@@ -42,6 +52,7 @@ import net.shesh.android.core.Reauth
 import net.shesh.android.core.SecuritySettings
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
+import net.shesh.android.core.SyncResult
 import net.shesh.android.core.SyncStatus
 import net.shesh.android.core.VaultSnapshot
 import net.shesh.android.core.VaultState
@@ -62,7 +73,19 @@ class FakeCore(
     private var devices = mutableListOf<Device>()
     private var autoLockMinutes: Int? = 5
     private var generation = 0L
+    private var linkWhileLocked: LinkInfo? = null
+    private var pendingChanges = 0
+    private var previewIds = 0L
+    private var issuedPreview: Long? = null
     private var linkAttempt: Int = 0
+    private var pending: PendingLink? = null
+    private var expiredWhileAway = false
+    var syncCalls: Int = 0
+        private set
+    var forcedSyncs: Int = 0
+        private set
+    var heartbeats: Int = 0
+        private set
     private val values = HashMap<Pair<String, Long>, String>()
 
     private val _vaultState = MutableStateFlow(VaultState.NO_VAULT)
@@ -74,6 +97,8 @@ class FakeCore(
     private val _shortcut = MutableStateFlow(ShortcutState.OFF)
     private val _crashReportWaiting = MutableStateFlow(false)
     private val _analyticsEnabled = MutableStateFlow(true)
+    private val _accountUnlinked = MutableStateFlow<AccountUnlinked?>(null)
+    private val _localChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     override val vaultState: StateFlow<VaultState> = _vaultState.asStateFlow()
     override val snapshot: StateFlow<VaultSnapshot?> = _snapshot.asStateFlow()
@@ -84,9 +109,12 @@ class FakeCore(
     override val shortcut: StateFlow<ShortcutState> = _shortcut.asStateFlow()
     val crashReportWaiting: StateFlow<Boolean> = _crashReportWaiting.asStateFlow()
     override val analyticsEnabled: StateFlow<Boolean> = _analyticsEnabled.asStateFlow()
+    override val accountUnlinked: StateFlow<AccountUnlinked?> = _accountUnlinked.asStateFlow()
+    override val localChanges: Flow<Unit> = _localChanges.asSharedFlow()
 
     fun applyScenario(scenario: FakeScenario) {
         conditions = scenario.conditions
+        pendingChanges = if (conditions.disconnect == DisconnectOutcome.PENDING_CHANGES) PENDING_CHANGES else 0
         seedDemo()
         _shortcut.value = when {
             conditions.shortcutInvalidated -> ShortcutState.INVALIDATED
@@ -95,6 +123,7 @@ class FakeCore(
         }
         _crashReportWaiting.value = conditions.crashReportWaiting
         _syncStatus.value = if (conditions.linked) syncOutcome() else SyncStatus.IDLE
+        _accountUnlinked.value = if (conditions.unlinkedByServer) AccountUnlinked(codes.count { it.onAccount }, 0, codes.count { !it.onAccount }) else null
         _wall.value = when {
             conditions.updateRequired -> AppWall.UPDATE_REQUIRED
             conditions.unlinkedByServer -> AppWall.UNLINKED_BY_SERVER
@@ -109,6 +138,25 @@ class FakeCore(
 
     override suspend fun setAnalyticsEnabled(enabled: Boolean) {
         _analyticsEnabled.value = enabled
+    }
+
+    val tracked: MutableList<Pair<AnalyticsEvent, AnalyticsScreen>> = mutableListOf()
+    var shownScreen: AnalyticsScreen = AnalyticsScreen.FIRSTRUN
+        private set
+    var usageSends: Int = 0
+        private set
+
+    override fun showScreen(screen: AnalyticsScreen) {
+        shownScreen = screen
+    }
+
+    override fun track(event: AnalyticsEvent, data: Map<String, Long>) {
+        tracked += event to shownScreen
+    }
+
+    override suspend fun sendUsage(appOpened: Boolean) {
+        if (appOpened) track(AnalyticsEvent.APP_OPENED)
+        usageSends++
     }
 
     override suspend fun createVault(masterPassword: String) {
@@ -146,6 +194,8 @@ class FakeCore(
         generation++
         _vaultState.value = VaultState.LOCKED
         _snapshot.value = null
+        linkWhileLocked = _link.value ?: linkWhileLocked
+        _link.value = null
     }
 
     override suspend fun isCurrent(generation: Long): Boolean =
@@ -204,6 +254,7 @@ class FakeCore(
         )
         codes.add(code)
         publish()
+        _localChanges.tryEmit(Unit)
         return code
     }
 
@@ -227,6 +278,7 @@ class FakeCore(
             )
         }
         publish()
+        _localChanges.tryEmit(Unit)
     }
 
     override suspend fun deleteCode(id: String) {
@@ -235,6 +287,7 @@ class FakeCore(
         if (code.isShared) throw CoreException("credential_read_only")
         codes.remove(code)
         publish()
+        _localChanges.tryEmit(Unit)
     }
 
     override suspend fun revealSecret(id: String, reauth: Reauth): String {
@@ -321,13 +374,7 @@ class FakeCore(
             BulkAction.ASSIGN_PHONE, BulkAction.UNASSIGN_PHONE -> {
                 val phoneId = targetId ?: throw CoreException("not_found")
                 val eligible = codes.filter { it.id in ids && it.onAccount }.map { it.id }
-                phones.replaceAll { phone ->
-                    if (phone.id != phoneId) return@replaceAll phone
-                    if (action == BulkAction.ASSIGN_PHONE && phone.codeIds == null) return@replaceAll phone
-                    val current = phone.codeIds ?: codes.filter { it.onAccount }.map { it.id }
-                    val updated = if (action == BulkAction.ASSIGN_PHONE) (current + eligible).distinct() else current - eligible.toSet()
-                    phone.copy(codeIds = updated)
-                }
+                if (action == BulkAction.ASSIGN_PHONE) assign(phoneId, eligible, emptyList()) else assign(phoneId, emptyList(), eligible)
             }
         }
         publish()
@@ -441,34 +488,67 @@ class FakeCore(
         work()
         if (serverUrl != null && !serverUrl.startsWith(HTTPS)) throw CoreException("server_url_invalid")
         if (conditions.offline) throw CoreException("link_init_failed")
+        if (conditions.linked && conditions.linkOutcome == LinkOutcome.ACCOUNT_UNKNOWN) throw CoreException("link_account_unknown")
         linkAttempt = 0
-        return (serverUrl ?: DEFAULT_SERVER) + CONNECT_PATH + UUID.randomUUID()
+        val server = serverUrl ?: DEFAULT_SERVER
+        val url = server + CONNECT_PATH + UUID.randomUUID()
+        pending = PendingLink(url, server, clock())
+        return url
     }
 
     override suspend fun linkPoll(): LinkProgress {
         delay(latencyMillis)
+        if (pending == null) {
+            if (expiredWhileAway) {
+                expiredWhileAway = false
+                throw CoreException("link_expired")
+            }
+            throw CoreException("no_pending_link")
+        }
         linkAttempt++
         if (linkAttempt < 3) return LinkProgress.Waiting
-        return when (conditions.linkOutcome) {
-            LinkOutcome.EXPIRED -> LinkProgress.Expired
-            LinkOutcome.ACCOUNT_MISMATCH -> LinkProgress.AccountMismatch
-            LinkOutcome.OFFLINE -> LinkProgress.Offline
+        when (conditions.linkOutcome) {
+            LinkOutcome.EXPIRED -> {
+                pending = null
+                throw CoreException("link_expired")
+            }
+            LinkOutcome.ACCOUNT_MISMATCH -> {
+                pending = null
+                throw CoreException("link_account_mismatch")
+            }
+            LinkOutcome.ACCOUNT_UNKNOWN -> {
+                pending = null
+                throw CoreException("link_account_unknown")
+            }
+            LinkOutcome.OFFLINE -> throw CoreException("network_error")
             LinkOutcome.APPROVED -> {
+                pending = null
                 conditions = conditions.copy(linked = true, needsReauth = false)
                 codes.replaceAll { it.copy(onAccount = true) }
                 seedAccount()
                 publish()
-                LinkProgress.Approved
+                return LinkProgress.Approved
             }
         }
     }
 
     override suspend fun linkCancel() {
         linkAttempt = 0
+        pending = null
     }
 
-    override suspend fun syncNow() = withContext(NonCancellable) {
-        if (!conditions.linked) return@withContext
+    override suspend fun pendingLink(): PendingLink? = pending
+
+    fun expirePendingLink() {
+        if (pending == null) return
+        pending = null
+        expiredWhileAway = true
+    }
+
+    override suspend fun sync(forced: Boolean): SyncResult = withContext(NonCancellable) {
+        syncCalls++
+        if (forced) forcedSyncs++
+        if (!conditions.linked) return@withContext SyncResult(0, 0, 0, emptyList(), skipped = true, offline = false)
         _syncStatus.value = SyncStatus.SYNCING
         delay(latencyMillis * 2)
         _syncStatus.value = syncOutcome()
@@ -477,6 +557,12 @@ class FakeCore(
             _link.value = _link.value?.copy(lastSyncAt = clock())
         }
         publish()
+        SyncResult(0, 0, 0, emptyList(), skipped = false, offline = conditions.offline)
+    }
+
+    override suspend fun heartbeat(): Boolean {
+        heartbeats++
+        return conditions.linked
     }
 
     private fun syncOutcome(): SyncStatus = when {
@@ -507,41 +593,50 @@ class FakeCore(
     override suspend fun revokeDevice(id: String) {
         work()
         if (conditions.revokeFails) throw CoreException("network_error")
-        val device = devices.firstOrNull { it.id == id } ?: throw CoreException("not_found")
-        if (device.isThisDevice) throw CoreException("device_is_current")
+        val device = devices.firstOrNull { it.id == id } ?: throw CoreException("device_not_found")
+        if (device.isThisDevice) throw CoreException("device_is_this_device")
         devices.remove(device)
     }
 
     override suspend fun disconnectPreview(): DisconnectPreview {
         work()
-        val own = codes.filterNot { it.isShared }
-        val syncFailed = conditions.disconnect == DisconnectOutcome.SYNC_FAILED
-        val unknownKept = unknownOutcomeCodeId()
-        return DisconnectPreview(
-            blockedByPolicy = conditions.requireAccountLink,
-            syncFailed = syncFailed || unknownKept != null,
-            accountCodesDeleted = codes.count { it.onAccount && it.id != unknownKept },
-            localCodesKept = own.count { !it.onAccount },
-            unknownOutcomeKept = if (unknownKept != null) 1 else 0,
-            lostChanges = if (syncFailed) listOf(codes.firstOrNull()?.label.orEmpty()).filter { it.isNotEmpty() } else emptyList(),
-        )
+        return currentPreview()
     }
 
-    override suspend fun disconnect(): DisconnectResult {
+    private fun currentPreview(): DisconnectPreview {
+        val unknownKept = unknownOutcomeCodeId()
+        val deleted = codes.filter { it.onAccount && it.id != unknownKept }
+        val kept = codes.filter { !it.isShared && (!it.onAccount || it.id == unknownKept) }
+        return DisconnectPreview(
+            id = ++previewIds,
+            pendingChanges = pendingChanges,
+            deletedCount = deleted.size,
+            keptCount = kept.size,
+            deleted = deleted.map { DisconnectCode(it.label, it.account.ifBlank { null }) },
+            kept = kept.map { DisconnectCode(it.label, it.account.ifBlank { null }) },
+        ).also { issuedPreview = it.id }
+    }
+
+    override suspend fun disconnect(preview: DisconnectPreview): DisconnectResult {
         work()
         if (conditions.requireAccountLink) throw CoreException("account_link_required_by_org")
-        val serverUnlinked = conditions.disconnect != DisconnectOutcome.SERVER_UNREACHABLE
+        if (pendingChanges > 0) {
+            pendingChanges = 0
+            return DisconnectResult.Changed(currentPreview())
+        }
+        if (preview.id != issuedPreview) return DisconnectResult.Changed(currentPreview())
         val unknownKept = unknownOutcomeCodeId()
         codes.removeAll { it.onAccount && it.id != unknownKept }
         codes.replaceAll { if (it.id == unknownKept) it.copy(onAccount = false) else it }
         collections = emptyList()
         phones.clear()
         devices.clear()
+        val serverReached = conditions.disconnect != DisconnectOutcome.SERVER_UNREACHABLE
         conditions = conditions.copy(linked = false, organization = false, needsReauth = false)
         _syncStatus.value = SyncStatus.IDLE
         seedAccount()
         publish()
-        return DisconnectResult(serverUnlinked)
+        return DisconnectResult.Disconnected(serverReached)
     }
 
     private fun unknownOutcomeCodeId(): String? =
@@ -555,6 +650,7 @@ class FakeCore(
             publish()
         }
         _wall.value = AppWall.NONE
+        _accountUnlinked.value = null
     }
 
     override suspend fun phones(): List<Phone> {
@@ -563,9 +659,31 @@ class FakeCore(
         return phones.toList()
     }
 
-    override suspend fun setPhoneCodes(phoneId: String, codeIds: List<String>?) {
+    override suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection) {
         work()
-        phones.replaceAll { if (it.id == phoneId) it.copy(codeIds = codeIds) else it }
+        val codeIds = when (selection) {
+            PhoneSelection.All -> null
+            PhoneSelection.None -> emptyList()
+            is PhoneSelection.Chosen -> selection.codeIds
+        }
+        phones.replaceAll { if (it.id == phone.id) it.copy(codeIds = codeIds) else it }
+    }
+
+    override suspend fun changePhoneCodes(phoneId: String, add: List<String>, remove: List<String>) {
+        work()
+        requireLinked()
+        if ((add + remove).any { id -> codes.none { it.id == id && it.onAccount } }) throw CoreException("credential_not_synced")
+        assign(phoneId, add, remove)
+    }
+
+    private fun assign(phoneId: String, add: List<String>, remove: List<String>) {
+        phones.replaceAll { phone ->
+            when {
+                phone.id != phoneId -> phone
+                phone.codeIds == null && remove.isEmpty() -> phone
+                else -> phone.copy(codeIds = ((phone.codeIds ?: codes.filter { it.onAccount }.map { it.id }) + add - remove.toSet()).distinct())
+            }
+        }
     }
 
     override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {
@@ -700,8 +818,10 @@ class FakeCore(
         if (_vaultState.value != VaultState.UNLOCKED) {
             _snapshot.value = null
         } else {
+            linkWhileLocked?.let { _link.value = it }
+            linkWhileLocked = null
             _snapshot.value = VaultSnapshot(
-                codes = if (lockState() == CodesLock.NONE) codes.toList() else emptyList(),
+                codes = if (lockState() == CodesLock.NONE) codes.map { it.copy(serverId = if (it.onAccount) SERVER_ID_PREFIX + it.id else null) } else emptyList(),
                 folders = folders.toList(),
                 collections = collections,
                 codesLock = lockState(),
@@ -727,6 +847,7 @@ class FakeCore(
 
     private companion object {
         const val MIN_PASSWORD = 8
+        const val PENDING_CHANGES = 2
         private const val UTF_8 = "UTF-8"
         const val MAX_FOLDER_NAME = 100
         const val DEFAULT_DIGITS = 6
@@ -744,6 +865,7 @@ class FakeCore(
         const val PARAM_PERIOD = "period"
         const val HTTPS = "https://"
         const val DEFAULT_SERVER = "https://shesh.net"
+        const val SERVER_ID_PREFIX = "server-"
         const val CONNECT_PATH = "/connect/android?token="
         const val EXPORT_NAME = "code-shesh-export"
         const val EXPORT_CONTENT = "{}"

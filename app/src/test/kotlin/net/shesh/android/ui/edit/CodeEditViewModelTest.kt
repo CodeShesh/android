@@ -1,11 +1,13 @@
 package net.shesh.android.ui.edit
 
+import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.MainDispatcherRule
+import net.shesh.android.support.blocking
 import net.shesh.android.support.code
 import net.shesh.android.support.codes
 import net.shesh.android.support.unlockedFakeCore
@@ -21,10 +23,24 @@ class CodeEditViewModelTest {
     val main = MainDispatcherRule()
 
     private fun formOver(core: FakeCore, codeId: String? = null): CodeEditViewModel =
-        main.track(CodeEditViewModel(core)).also {
+        main.track(CodeEditViewModel(core, main.accountSync(core))).also {
             it.load(codeId)
             main.settle()
         }
+
+    @Test
+    fun aRemoteUnlinkHidesARevealedSecret() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val form = formOver(core, core.code(GOOGLE).id)
+        form.requestReveal()
+        form.onReauthPasswordChange(MASTER_PASSWORD)
+        form.reauthWithPassword()
+        main.settle()
+        assertTrue(form.state.value.revealedSecret.orEmpty().isNotEmpty())
+        core.applyScenario(FakeScenario.UNLINKED_BY_SERVER)
+        main.settle()
+        assertNull(form.state.value.revealedSecret)
+    }
 
     private fun CodeEditViewModel.fillValidCode(label: String = NEW_LABEL) {
         onLabelChange(label)
@@ -35,6 +51,29 @@ class CodeEditViewModelTest {
     private fun CodeEditViewModel.saveAndSettle() {
         save()
         main.settle()
+    }
+
+    @Test
+    fun takingOneCodeOffAPhoneThatGetsEveryCodeKeepsTheOthers() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val google = core.code(GOOGLE)
+        val form = formOver(core, google.id)
+        val phone = form.state.value.phones.first { !it.isDisabled && it.codeIds == null }
+        assertTrue(phone.id in form.state.value.phoneIds)
+
+        form.togglePhone(phone.id)
+        form.saveAndSettle()
+        val accountCodes = requireNotNull(core.snapshot.value).codes.filter { it.onAccount }.map { it.id }
+        assertEquals(accountCodes - google.id, blocking { core.phones() }.first { it.id == phone.id }.codeIds)
+    }
+
+    @Test
+    fun onlyANewCodeCountsAsAdded() {
+        val core = unlockedFakeCore()
+        formOver(core).apply { fillValidCode() }.saveAndSettle()
+        assertEquals(listOf(AnalyticsEvent.CODE_ADDED), core.tracked.map { it.first })
+        formOver(core, core.code(GOOGLE).id).apply { onLabelChange(NEW_LABEL) }.saveAndSettle()
+        assertEquals(listOf(AnalyticsEvent.CODE_ADDED), core.tracked.map { it.first })
     }
 
     @Test

@@ -7,10 +7,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.shesh.android.core.Code
 import net.shesh.android.core.Phone
+import net.shesh.android.core.PhoneSelection
 import net.shesh.android.core.SheshCore
 import net.shesh.android.ui.app.launchCore
 
@@ -39,6 +44,13 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
     val state: StateFlow<PhonesUiState> = _state.asStateFlow()
     private var hidePin: Job? = null
 
+    init {
+        viewModelScope.launch { core.accountUnlinked.filterNotNull().collect { _state.value = PhonesUiState() } }
+        viewModelScope.launch {
+            core.link.map { it?.email to it?.serverUrl }.distinctUntilChanged().drop(1).collect { _state.value = PhonesUiState() }
+        }
+    }
+
     fun load() = launchCore({ b -> _state.update { it.copy(loading = b) } }, ::setError) {
         val phones = core.phones()
         val info = core.accountInfo()
@@ -55,7 +67,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
     fun editCodes(phone: Phone) = _state.update {
         val mode = when {
             phone.codeIds == null -> PhoneCodesMode.ALL
-            phone.codeIds.isEmpty() -> PhoneCodesMode.NONE
+            phone.codeIds.isEmpty() && phone.codesNotOnThisPhone.isEmpty() -> PhoneCodesMode.NONE
             else -> PhoneCodesMode.CHOSEN
         }
         it.copy(dialog = PhoneDialog.Codes(phone, mode, phone.codeIds.orEmpty().toSet()), errorCode = null)
@@ -83,13 +95,14 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
     fun dismiss() = _state.update { it.copy(dialog = PhoneDialog.None, errorCode = null) }
 
     fun confirm() = launchCore(::setBusy, ::setError) {
-        when (val d = _state.value.dialog) {
+        val d = _state.value.dialog
+        when (d) {
             is PhoneDialog.Codes -> core.setPhoneCodes(
-                d.phone.id,
+                d.phone,
                 when (d.mode) {
-                    PhoneCodesMode.ALL -> null
-                    PhoneCodesMode.NONE -> emptyList()
-                    PhoneCodesMode.CHOSEN -> d.chosen.toList()
+                    PhoneCodesMode.ALL -> PhoneSelection.All
+                    PhoneCodesMode.NONE -> PhoneSelection.None
+                    PhoneCodesMode.CHOSEN -> PhoneSelection.Chosen(d.chosen.toList())
                 },
             )
             is PhoneDialog.SetPin -> core.setPhonePin(d.phone.id, d.pin, d.password)
@@ -104,7 +117,8 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
             }
             PhoneDialog.None -> Unit
         }
-        _state.update { it.copy(dialog = PhoneDialog.None, phones = core.phones()) }
+        _state.update { it.copy(dialog = PhoneDialog.None) }
+        if (d is PhoneDialog.Codes || d is PhoneDialog.SetPin) _state.update { it.copy(phones = core.phones()) }
     }
 
     fun hidePin() = _state.update { it.copy(revealedPin = null) }

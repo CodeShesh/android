@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -51,6 +52,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.shesh.android.AppContainer
+import net.shesh.android.account.LinkState
+import net.shesh.android.core.AnalyticsEvent
+import net.shesh.android.core.AnalyticsScreen
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.CoreException
@@ -122,10 +126,10 @@ import net.shesh.android.ui.transfer.SaveDocument
 @Composable
 fun AppRoot(container: AppContainer) {
     val appVm = viewModel {
-        AppViewModel(container.core, container.crashReports, container.preferences, container.language, container.accountFeatures)
+        AppViewModel(container.core, container.crashReports, container.preferences, container.language)
     }
     val settingsVm = viewModel {
-        SettingsViewModel(container.core, container.preferences, container.language, container.appVersion, container.accountFeatures) {
+        SettingsViewModel(container.core, container.preferences, container.language, container.appVersion) {
             container.autoLock.reload()
         }
     }
@@ -157,6 +161,7 @@ fun AppRoot(container: AppContainer) {
             when {
                 app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(onClose = { activity?.finish() })
                 app.vaultState == VaultState.NO_VAULT -> {
+                    ShownScreen(container, AnalyticsScreen.CREATE)
                     val state by startVm.create.collectAsStateWithLifecycle()
                     CreateVaultScreen(
                         state = state,
@@ -165,6 +170,7 @@ fun AppRoot(container: AppContainer) {
                     )
                 }
                 app.vaultState == VaultState.LOCKED -> {
+                    ShownScreen(container, AnalyticsScreen.UNLOCK)
                     val state by startVm.unlock.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { startVm.onUnlockScreenShown(authenticate) }
                     UnlockScreen(
@@ -178,15 +184,14 @@ fun AppRoot(container: AppContainer) {
                     )
                 }
                 else -> {
-                    if (showWelcome && !container.accountFeatures) LaunchedEffect(Unit) { startVm.finishWelcome() }
                     CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                        MainContent(container, appVm, settingsVm, startVm, showWelcome && container.accountFeatures, app.linked, authenticate)
+                        MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
                     }
                 }
             }
         }
         if (app.wall == AppWall.UNLINKED_BY_SERVER && app.vaultState == VaultState.UNLOCKED) {
-            UnlinkedByServerDialog(onDismiss = appVm::dismissWall)
+            UnlinkedByServerDialog(unlinked = app.unlinked, onDismiss = appVm::dismissWall)
         }
         if (app.askCrashConsent) {
             CrashConsentDialog(onSend = { appVm.answerCrashConsent(true) }, onDontSend = { appVm.answerCrashConsent(false) })
@@ -211,6 +216,7 @@ private fun MainContent(
     val clipboard = container.clipboard
     val handoff = container.handoff
     var addSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var disconnectThenConnect by rememberSaveable { mutableStateOf(false) }
     var pasteLink by remember { mutableStateOf<String?>(null) }
     var pasteError by remember { mutableStateOf<String?>(null) }
     var addError by remember { mutableStateOf<String?>(null) }
@@ -232,6 +238,7 @@ private fun MainContent(
     }
 
     if (showWelcome) {
+        ShownScreen(container, AnalyticsScreen.FIRSTRUN)
         WelcomeScreen(
             onConnect = {
                 connectAfterWelcome = true
@@ -244,6 +251,10 @@ private fun MainContent(
 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
+    ShownScreen(container, analyticsScreenOf(route))
+    val linkState by container.accountSync.linkState.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    val openInBrowser: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
     val tab = when (route) {
         Routes.PHONES -> MainTab.PHONES
         Routes.ACCOUNT -> MainTab.ACCOUNT
@@ -259,9 +270,13 @@ private fun MainContent(
                     nav.navigate(Routes.CONNECT)
                 }
             }
+            LaunchedEffect(linkState, route) {
+                val shown = linkState is LinkState.Waiting || linkState is LinkState.Ended
+                if (shown && route != null && route != Routes.CONNECT) nav.navigate(Routes.CONNECT)
+            }
             NavHost(navController = nav, startDestination = Routes.CODES) {
                 composable(Routes.CODES) {
-                    val vm = viewModel { CodesViewModel(container.core, container.preferences, container.accountFeatures) }
+                    val vm = viewModel { CodesViewModel(container.core, container.accountSync, container.preferences) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     CodesScreen(
                         state = state,
@@ -291,7 +306,10 @@ private fun MainContent(
                             onCancelBulk = vm::cancelBulk,
                             onDismissBulkResult = vm::clearBulkResult,
                             onLoadPhones = vm::loadPhones,
-                            onAdd = { addSheetOpen = true },
+                            onAdd = {
+                                addSheetOpen = true
+                                container.core.track(AnalyticsEvent.ADD_CHOOSER_OPENED)
+                            },
                             onToggleSearch = vm::toggleSearch,
                             onQueryChange = vm::onQueryChange,
                             onFilter = vm::selectFilter,
@@ -331,9 +349,15 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.ACCOUNT) {
-                    val vm = viewModel { AccountViewModel(container.core) }
+                    val vm = viewModel { AccountViewModel(container.core, container.accountSync) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { vm.load() }
+                    LaunchedEffect(disconnectThenConnect) {
+                        if (disconnectThenConnect) {
+                            disconnectThenConnect = false
+                            vm.requestDisconnect(thenConnect = true)
+                        }
+                    }
                     AccountScreen(
                         state = state,
                         actions = AccountActions(
@@ -341,12 +365,14 @@ private fun MainContent(
                             onRevoke = vm::requestRevoke,
                             onConfirmRevoke = vm::confirmRevoke,
                             onCancelRevoke = vm::cancelRevoke,
-                            onDisconnect = vm::requestDisconnect,
+                            onDisconnect = { vm.requestDisconnect() },
                             onConfirmDisconnect = vm::confirmDisconnect,
                             onCancelDisconnect = vm::cancelDisconnect,
                             onDismissDisconnectResult = {
+                                val connect = state.connectAfterDisconnect
                                 vm.clearDisconnectResult()
                                 nav.navigate(Routes.CODES) { popUpTo(Routes.CODES) { inclusive = true } }
+                                if (connect) nav.navigate(Routes.CONNECT)
                             },
                             onPolicy = { nav.navigate(Routes.POLICY) },
                             onReconnect = { nav.navigate(Routes.CONNECT) },
@@ -356,18 +382,19 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.CONNECT) {
-                    val vm = viewModel { ConnectViewModel(container.core) }
+                    val vm = viewModel { ConnectViewModel(container.accountSync, container.core.link.value?.serverUrl, container.core.policy) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     ConnectScreen(
                         state = state,
                         actions = ConnectActions(
                             onServerUrlChange = vm::onServerUrlChange,
                             onToggleAdvanced = vm::toggleAdvanced,
-                            onStart = vm::start,
-                            onOpenBrowser = { },
+                            onStart = { vm.start(openInBrowser) },
+                            onOpenBrowser = openInBrowser,
                             onCancel = vm::cancel,
                             onRetry = vm::reset,
                             onDone = {
+                                vm.reset()
                                 if (state.step == ConnectStep.APPROVED) {
                                     nav.navigate(Routes.CODES) { popUpTo(Routes.CODES) { inclusive = true } }
                                 } else {
@@ -375,8 +402,13 @@ private fun MainContent(
                                 }
                             },
                             onBack = {
-                                vm.cancel()
+                                vm.reset()
                                 nav.popBackStack()
+                            },
+                            onDisconnectAndConnect = {
+                                vm.reset()
+                                disconnectThenConnect = true
+                                nav.navigateTab(Routes.ACCOUNT)
                             },
                         ),
                     )
@@ -387,7 +419,7 @@ private fun MainContent(
                 ) { entry ->
                     val codeId = entry.arguments?.getString(Routes.ARG_CODE_ID).orEmpty().ifEmpty { null }
                     val vm = viewModel {
-                        CodeEditViewModel(container.core).apply {
+                        CodeEditViewModel(container.core, container.accountSync).apply {
                             load(codeId)
                             if (codeId == null) {
                                 when (val item = handoff.take()) {
@@ -702,6 +734,20 @@ private fun MainContent(
     addError?.let { code ->
         InfoDialog(text = stringResource(ErrorText.of(code)), onDismiss = { addError = null }, icon = SheshIcons.AlertTriangle)
     }
+}
+
+@Composable
+private fun ShownScreen(container: AppContainer, screen: AnalyticsScreen) {
+    LaunchedEffect(screen) { container.core.showScreen(screen) }
+}
+
+private fun analyticsScreenOf(route: String?): AnalyticsScreen = when (route) {
+    Routes.PHONES -> AnalyticsScreen.PHONES
+    Routes.ACCOUNT -> AnalyticsScreen.ACCOUNT
+    Routes.CONNECT -> AnalyticsScreen.CONNECT
+    Routes.EDIT_PATTERN, Routes.SCAN -> AnalyticsScreen.EDIT
+    Routes.IMPORT, Routes.EXPORT, Routes.SETTINGS, Routes.CHANGE_PASSWORD, Routes.POLICY, Routes.ABOUT, Routes.LICENCES -> AnalyticsScreen.SETTINGS
+    else -> AnalyticsScreen.MAIN
 }
 
 private fun openScan(
