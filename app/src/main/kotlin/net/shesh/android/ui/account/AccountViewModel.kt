@@ -52,7 +52,11 @@ class AccountViewModel(private val core: SheshCore, private val accountSync: Acc
         local.update { it.copy(info = info, devices = devices, errorCode = null) }
     }
 
-    fun syncNow() = launchCore(::setBusy, ::setError) { accountSync.syncNow() }
+    fun syncNow() = launchCore(::setBusy, ::setError) {
+        accountSync.syncNow()
+        val info = core.accountInfo()
+        local.update { it.copy(info = info) }
+    }
 
     fun requestRevoke(device: Device) = local.update { it.copy(confirmRevoke = device, errorCode = null) }
     fun cancelRevoke() = local.update { it.copy(confirmRevoke = null) }

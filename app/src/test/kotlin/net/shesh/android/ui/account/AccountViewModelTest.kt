@@ -1,11 +1,16 @@
 package net.shesh.android.ui.account
 
+import kotlinx.coroutines.runBlocking
+import net.shesh.android.core.CodeDraft
+import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.codes
+import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,6 +27,21 @@ class AccountViewModelTest {
         requestDisconnect()
         main.settle()
         requireNotNull(state.value.disconnectPreview)
+    }
+
+    @Test
+    fun syncNowRefreshesTheAccountLimits() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val account = accountOver(core)
+        account.load()
+        main.settle()
+        val before = requireNotNull(account.state.value.info).codesUsed
+        runBlocking { core.addCode(CodeDraft("Example", "", randomOtpSecret(), OtpAlgorithm.SHA1, 6, 30, null, emptyList())) }
+        account.syncNow()
+        main.settle()
+        val fresh = runBlocking { core.accountInfo() }.codesUsed
+        assertNotEquals(before, fresh)
+        assertEquals(fresh, account.state.value.info?.codesUsed)
     }
 
     @Test

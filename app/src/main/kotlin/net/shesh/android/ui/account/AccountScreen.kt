@@ -148,7 +148,14 @@ fun AccountScreen(
                     actionLabel = stringResource(R.string.account_connect),
                     onAction = actions.onReconnect,
                 )
-                info == null && errorCode != null -> LoadErrorState(onRetry = retry)
+                info == null && errorCode != null -> {
+                    LoadErrorState(onRetry = retry)
+                    DisconnectSection(
+                        blockedByPolicy = state.policy?.requireAccountLink == true,
+                        busy = state.busy,
+                        onDisconnect = actions.onDisconnect,
+                    )
+                }
                 info == null -> LoadingState()
                 else -> {
                     if (link.needsReauth) {
