@@ -4,16 +4,27 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import java.io.File
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import net.shesh.android.account.AccountSync
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.VaultState
 import net.shesh.android.core.ffi.FfiCore
 import net.shesh.android.core.ffi.OkHttpHost
 import net.shesh.android.core.shortcut.KeystoreShortcutKeys
+import net.shesh.android.crash.CrashDevice
+import net.shesh.android.crash.CrashFile
 import net.shesh.android.crash.CrashReports
+import net.shesh.android.crash.FileCrashReports
 import net.shesh.android.crash.NoCrashReports
 import net.shesh.android.security.AutoLock
 import net.shesh.android.security.SensitiveClipboard
@@ -30,6 +41,7 @@ class AppContainer(
     context: Context,
     val core: SheshCore,
     val crashReports: CrashReports = NoCrashReports,
+    foreground: Flow<Boolean>,
     elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val accountFeatures: Boolean = false
@@ -40,9 +52,16 @@ class AppContainer(
     val autoLock = AutoLock(core, scope, elapsedRealtime).also { it.start() }
     val handoff = CodeHandoff()
     val clipboard = SensitiveClipboard(SystemClipboard(context.applicationContext), scope, elapsedRealtime) { preferences.clipboardClearSeconds.value }
+    val accountSync = AccountSync(core, scope, foreground.stateIn(scope, SharingStarted.Eagerly, false)).also { it.start() }
 
     init {
         scope.launch { core.vaultState.collect { if (it != VaultState.UNLOCKED) handoff.clear() } }
+        scope.launch {
+            combine(core.vaultState, core.link) { vault, link -> vault to link }.collect { (vault, link) ->
+                val url = link?.serverUrl
+                if (vault == VaultState.UNLOCKED && preferences.linkedServerUrl != url) preferences.linkedServerUrl = url
+            }
+        }
     }
 
     companion object {
@@ -56,8 +75,14 @@ class AppContainer(
                 appVersion = versionName(context),
                 device = DeviceInfo(Build.MODEL, Build.VERSION.RELEASE, Build.SUPPORTED_ABIS.firstOrNull().orEmpty()),
             )
-            val core = FfiCore(config, KeystoreShortcutKeys(File(dataDir, SHORTCUT_FILE)), OkHttpHost.client())
-            return AppContainer(context, core)
+            val client = OkHttpHost.client()
+            val core = FfiCore(config, KeystoreShortcutKeys(File(dataDir, SHORTCUT_FILE)), { OkHttpHost(client) })
+            val crashReports = FileCrashReports(CrashFile(File(dataDir, FileCrashReports.FILE_NAME)), client)
+            val foreground = ProcessLifecycleOwner.get().lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) }
+            val container = AppContainer(context, core, crashReports, foreground)
+            val device = CrashDevice(core::installId, versionName(context), "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})", Build.MODEL)
+            crashReports.installHandler({ container.preferences.linkedServerUrl ?: FileCrashReports.BUILT_IN_SERVER }, device)
+            return container
         }
 
         private fun versionName(context: Context): String =

@@ -2,17 +2,24 @@ package net.shesh.android.core.ffi
 
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import net.shesh.android.core.AccountInfo
+import net.shesh.android.core.AccountUnlinked
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.BulkPreview
@@ -34,6 +41,9 @@ import net.shesh.android.core.ImportPreview
 import net.shesh.android.core.ImportResult
 import net.shesh.android.core.LinkInfo
 import net.shesh.android.core.LinkProgress
+import net.shesh.android.core.PendingLink
+import net.shesh.android.core.PhoneSelection
+import net.shesh.android.core.SyncResult
 import net.shesh.android.core.OrgCollection
 import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.OtpLink
@@ -51,7 +61,6 @@ import net.shesh.android.core.VaultState
 import net.shesh.android.navigation.PlatformKeys
 import net.shesh.android.core.shortcut.ShortcutKeys
 import net.shesh.android.core.shortcut.ShortcutUnusableException
-import okhttp3.OkHttpClient
 import uniffi.shesh_core.CredentialInput
 import uniffi.shesh_core.CredentialPatch
 import uniffi.shesh_core.DataDto
@@ -70,11 +79,12 @@ import uniffi.shesh_ffi.InternalException as FfiInternalException
 class FfiCore(
     config: HostConfig,
     private val shortcutKeys: ShortcutKeys,
-    private val httpClient: OkHttpClient,
+    private val newHost: () -> HttpHost,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : SheshCore {
-    private val vault = Executors.newSingleThreadExecutor { Thread(it, VAULT_THREAD) }.asCoroutineDispatcher()
+    private val vaultExecutor: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, VAULT_THREAD) }
+    private val vault = vaultExecutor.asCoroutineDispatcher()
     private val network: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, NETWORK_THREAD) }
     private val core = Core(config)
     private val installId: String = runCatching { core.installState().installId }.getOrDefault("")
@@ -85,15 +95,24 @@ class FfiCore(
     private val _policy = MutableStateFlow<PolicyStatus?>(null)
     private val _wall = MutableStateFlow(AppWall.NONE)
     private val _shortcut = MutableStateFlow(if (shortcutKeys.isEnabled()) ShortcutState.ON else ShortcutState.OFF)
+    private val _syncStatus = MutableStateFlow(SyncStatus.IDLE)
+    private val _accountUnlinked = MutableStateFlow<AccountUnlinked?>(null)
+    private val _localChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val unseenByPhone = ConcurrentHashMap<String, List<String>>()
+    @Volatile private var accessEpoch = 0L
+    private var lastGeneration: Long? = null
+    private var lastCodesLock = CodesLock.NONE
 
     override val vaultState: StateFlow<VaultState> = _vaultState.asStateFlow()
     override val snapshot: StateFlow<VaultSnapshot?> = _snapshot.asStateFlow()
     override val link: StateFlow<LinkInfo?> = _link.asStateFlow()
-    override val syncStatus: StateFlow<SyncStatus> = MutableStateFlow(SyncStatus.IDLE).asStateFlow()
+    override val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
     override val policy: StateFlow<PolicyStatus?> = _policy.asStateFlow()
     override val wall: StateFlow<AppWall> = _wall.asStateFlow()
     override val shortcut: StateFlow<ShortcutState> = _shortcut.asStateFlow()
     override val analyticsEnabled: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+    override val accountUnlinked: StateFlow<AccountUnlinked?> = _accountUnlinked.asStateFlow()
+    override val localChanges: Flow<Unit> = _localChanges.asSharedFlow()
 
     init {
         refresh()
@@ -149,7 +168,7 @@ class FfiCore(
     }
 
     override suspend fun isCurrent(generation: Long): Boolean = withContext(vault) {
-        _vaultState.value == VaultState.UNLOCKED && mapped { core.unlockGeneration() }.toLong() == generation
+        _vaultState.value == VaultState.UNLOCKED && accessEpoch == generation && isCurrentGeneration(lastGeneration ?: -1)
     }
 
     override suspend fun codeValues(): Map<String, CodeValue> = withContext(vault) {
@@ -162,7 +181,7 @@ class FfiCore(
     }
 
     override suspend fun addCode(draft: CodeDraft): Code {
-        val id = write {
+        val id = userWrite {
             credentialAdd(
                 CredentialInput(
                     label = draft.label,
@@ -195,10 +214,10 @@ class FfiCore(
                 logo = draft.logo.orEmpty(),
             )
         }
-        write { credentialUpdate(id, patch) }
+        userWrite { credentialUpdate(id, patch) }
     }
 
-    override suspend fun deleteCode(id: String) = write { credentialDelete(id) }
+    override suspend fun deleteCode(id: String) = userWrite { credentialDelete(id) }
 
     override suspend fun revealSecret(id: String, reauth: Reauth): String = withContext(vault) {
         val generation = mapped { core.unlockGeneration() }
@@ -233,31 +252,48 @@ class FfiCore(
                 BulkPreview(action, own.size, selected.size - own.size, own.count { it.onAccount }, own.count { !it.onAccount }, 0)
             }
             BulkAction.ADD_TO_FOLDER, BulkAction.CLEAR_FOLDERS -> BulkPreview(action, selected.size, 0, 0, 0, 0)
-            BulkAction.ASSIGN_PHONE, BulkAction.UNASSIGN_PHONE -> throw CoreException(NOT_LINKED)
+            BulkAction.ASSIGN_PHONE, BulkAction.UNASSIGN_PHONE -> {
+                val assignable = selected.count { it.serverId != null }
+                BulkPreview(action, assignable, 0, 0, 0, selected.size - assignable)
+            }
         }
     }
 
     override suspend fun bulkApply(action: BulkAction, ids: List<String>, targetId: String?): BulkResult {
+        if (action == BulkAction.ASSIGN_PHONE || action == BulkAction.UNASSIGN_PHONE) return bulkPhone(action, ids, targetId)
         val preview = bulkPreview(action, ids, targetId)
-        val done = write {
+        val done = userWrite {
             when (action) {
                 BulkAction.DELETE -> credentialsBulkDelete(ids)
                 BulkAction.ADD_TO_FOLDER -> credentialsBulkFolder(ids, targetId ?: throw CoreException(NOT_FOUND))
-                BulkAction.CLEAR_FOLDERS -> credentialsBulkFolder(ids, null)
-                BulkAction.ASSIGN_PHONE, BulkAction.UNASSIGN_PHONE -> throw CoreException(NOT_LINKED)
+                else -> credentialsBulkFolder(ids, null)
             }
         }.toInt()
         return BulkResult(action, done, preview.sharedSkipped)
     }
 
+    private suspend fun bulkPhone(action: BulkAction, ids: List<String>, phoneId: String?): BulkResult {
+        val phone = phones().firstOrNull { it.id == phoneId } ?: throw CoreException(NOT_FOUND)
+        val accountCodes = _snapshot.value?.codes.orEmpty().filter { it.serverId != null }.map { it.id }
+        val assignable = ids.filter { it in accountCodes }
+        val current = phone.codeIds
+        val selection = when {
+            action == BulkAction.UNASSIGN_PHONE -> PhoneSelection.Chosen((current ?: accountCodes) - assignable.toSet())
+            current == null -> null
+            else -> PhoneSelection.Chosen((current + assignable).distinct())
+        }
+        if (selection != null) setPhoneCodes(phone.id, selection)
+        return BulkResult(action, assignable.size, ids.size - assignable.size)
+    }
+
     override suspend fun addFolder(name: String): Folder {
-        val id = write { folderAdd(name) }
+        val id = userWrite { folderAdd(name) }
         return _snapshot.value?.folders?.firstOrNull { it.id == id } ?: Folder(id, name.trim())
     }
 
-    override suspend fun renameFolder(id: String, name: String) = write { folderRename(id, name) }
+    override suspend fun renameFolder(id: String, name: String) = userWrite { folderRename(id, name) }
 
-    override suspend fun deleteFolder(id: String) = write { folderDelete(id) }
+    override suspend fun deleteFolder(id: String) = userWrite { folderDelete(id) }
 
     override suspend fun importPreview(content: ByteArray, fileName: String, password: String?): ImportPreview = withContext(vault) {
         val parsed = try {
@@ -277,6 +313,7 @@ class FfiCore(
         val items = selected.distinct().sorted().mapNotNull { pending.items.getOrNull(it) }
         try {
             val result = mapped { core.vaultImport(items, skipDuplicates) }
+            _localChanges.tryEmit(Unit)
             ImportResult(result.imported.toInt(), result.skipped.toInt(), result.limitSkipped.toInt(), result.foldersCreated.toInt())
         } finally {
             refresh()
@@ -284,7 +321,7 @@ class FfiCore(
     }
 
     override suspend fun export(format: ExportFormat, filePassword: String?, reauth: Reauth): ExportFile = withContext(vault) {
-        val generation = mapped { core.unlockGeneration() }.toLong()
+        val generation = accessEpoch
         val (name, extension, mime) = when (format) {
             ExportFormat.AEGIS_ENCRYPTED -> Triple(FORMAT_AEGIS_ENCRYPTED, EXT_JSON, MIME_JSON)
             ExportFormat.JSON -> Triple(FORMAT_JSON, EXT_JSON, MIME_JSON)
@@ -319,28 +356,87 @@ class FfiCore(
     override suspend fun linkStart(serverUrl: String?): String = online { linkStart(it, serverUrl) }.connectUrl
 
     override suspend fun linkPoll(): LinkProgress {
-        val poll = online { linkPoll(it) }
-        if (!poll.connected) return LinkProgress.Waiting
+        if (!online { linkPoll(it) }.connected) return LinkProgress.Waiting
         online { linkFinalize(it) }
         return LinkProgress.Approved
     }
 
-    override suspend fun linkCancel() = Unit
+    override suspend fun linkCancel() = write { linkCancel() }
 
-    override suspend fun syncNow() {
-        online { syncNow(it, false) }
+    override suspend fun pendingLink(): PendingLink? = withContext(vault) {
+        mapped { core.pendingLink() }?.let { PendingLink(it.connectUrl, it.serverUrl, it.startedAt * MILLIS) }
     }
 
-    override suspend fun accountInfo(): AccountInfo = throw CoreException(NOT_LINKED)
-    override suspend fun devices(): List<Device> = throw CoreException(NOT_LINKED)
-    override suspend fun revokeDevice(id: String) = throw CoreException(NOT_LINKED)
-    override suspend fun disconnectPreview(): DisconnectPreview = throw CoreException(NOT_LINKED)
-    override suspend fun disconnect(): DisconnectResult = DisconnectResult(!online { linkDisconnect(it) }.serverUnreachable)
-    override suspend fun dismissWall() = Unit
-    override suspend fun phones(): List<Phone> = throw CoreException(NOT_LINKED)
-    override suspend fun setPhoneCodes(phoneId: String, codeIds: List<String>?) = throw CoreException(NOT_LINKED)
-    override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) = throw CoreException(NOT_LINKED)
-    override suspend fun revealPhonePin(phoneId: String, accountPassword: String): String = throw CoreException(NOT_LINKED)
+    override suspend fun sync(forced: Boolean): SyncResult {
+        val before = _syncStatus.value.takeUnless { it == SyncStatus.SYNCING } ?: SyncStatus.IDLE
+        _syncStatus.value = SyncStatus.SYNCING
+        val report = try {
+            online { syncNow(it, forced) }
+        } catch (e: CoreException) {
+            _syncStatus.value = if (e.code == NETWORK_ERROR) SyncStatus.OFFLINE else SyncStatus.ERROR
+            throw e
+        } catch (e: Throwable) {
+            _syncStatus.value = before
+            throw e
+        }
+        _syncStatus.value = when {
+            report.skipped -> before
+            report.offline -> SyncStatus.OFFLINE
+            report.errors.isNotEmpty() -> SyncStatus.ERROR
+            else -> SyncStatus.SYNCED
+        }
+        return SyncResult(report.pulled.toInt(), report.pushed.toInt(), report.deleted.toInt(), report.errors, report.skipped, report.offline)
+    }
+
+    override suspend fun heartbeat(): Boolean = online { heartbeatTick(it) }
+
+    override suspend fun accountInfo(): AccountInfo {
+        val account = AccountJsonFormat.account(online { accountInfo(it) })
+        val phonesUsed = phones().size
+        val used = withContext(vault) { mapped { core.linkStatus() }.credentialsUsed.toInt() }
+        return AccountInfo(
+            email = account.email.ifBlank { _link.value?.email.orEmpty() },
+            organization = account.organization ?: _policy.value?.organization,
+            codesUsed = used,
+            codesMax = account.maxCodes,
+            phonesUsed = phonesUsed,
+            phonesMax = account.maxPhones,
+        )
+    }
+
+    override suspend fun devices(): List<Device> = throw CoreException(NOT_AVAILABLE)
+    override suspend fun revokeDevice(id: String) = throw CoreException(NOT_AVAILABLE)
+    override suspend fun disconnectPreview(): DisconnectPreview = throw CoreException(NOT_AVAILABLE)
+    override suspend fun disconnect(): DisconnectResult = throw CoreException(NOT_AVAILABLE)
+
+    override suspend fun dismissWall() = withContext(vault) {
+        _accountUnlinked.value = null
+        refresh()
+    }
+
+    override suspend fun phones(): List<Phone> {
+        val listed = AccountJsonFormat.phones(online { phonesList(it) })
+        val localByServerId = _snapshot.value?.codes.orEmpty().mapNotNull { code -> code.serverId?.let { it to code.id } }.toMap()
+        val views = listed.map { PhoneCodeIds.view(it, localByServerId) }
+        unseenByPhone.clear()
+        views.forEach { unseenByPhone[it.phone.id] = it.unseenServerIds }
+        return views.map { it.phone }
+    }
+
+    override suspend fun setPhoneCodes(phoneId: String, selection: PhoneSelection) {
+        if (selection is PhoneSelection.Chosen && !unseenByPhone.containsKey(phoneId)) phones()
+        val serverIdByLocal = _snapshot.value?.codes.orEmpty().mapNotNull { code -> code.serverId?.let { code.id to it } }.toMap()
+        val csv = PhoneCodeIds.csv(selection, serverIdByLocal, unseenByPhone[phoneId].orEmpty())
+        online { phoneSetCredentials(it, phoneId, csv) }
+    }
+
+    override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {
+        online { phoneUpdatePin(it, phoneId, pin, accountPassword) }
+    }
+
+    override suspend fun revealPhonePin(phoneId: String, accountPassword: String): String =
+        AccountJsonFormat.pin(online { phoneRevealPin(it, phoneId, accountPassword) })
+
     override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
 
     override fun installId(): String = installId
@@ -353,16 +449,33 @@ class FfiCore(
         }
     }
 
+    private suspend fun <T> userWrite(block: Core.() -> T): T = write(block).also { _localChanges.tryEmit(Unit) }
+
     private suspend fun <T> online(block: Core.(Http) -> T): T {
-        val host = OkHttpHost(httpClient)
-        return try {
-            suspendCancellableCoroutine { continuation ->
-                continuation.invokeOnCancellation { host.cancel() }
-                network.execute { continuation.resumeWith(runCatching { mapped { core.block(host) } }) }
+        val host = newHost()
+        val cancelled = AtomicBoolean(false)
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation {
+                cancelled.set(true)
+                host.cancel()
             }
-        } finally {
-            withContext(vault + NonCancellable) { refresh() }
+            network.execute {
+                if (cancelled.get()) return@execute
+                val result = runCatching { mapped { core.block(host) } }
+                vaultExecutor.execute {
+                    takeAccountUnlinked()
+                    refresh()
+                    continuation.resumeWith(result)
+                }
+            }
         }
+    }
+
+    private fun takeAccountUnlinked() {
+        val taken = runCatching { core.takeAccountUnlinked() }.getOrNull() ?: return
+        _accountUnlinked.value = AccountUnlinked(taken.credentialsRemoved.toInt(), taken.foldersRemoved.toInt(), taken.credentialsKept.toInt())
+        unseenByPhone.clear()
+        accessEpoch++
     }
 
     private fun <T> withReauth(reauth: Reauth, block: (FfiReauth) -> T): T = when (reauth) {
@@ -430,9 +543,15 @@ class FfiCore(
             val policy = core.policyStatus()
             val link = runCatching { core.linkStatus() }.getOrNull()?.takeIf { it.linked }
             _policy.value = policyOf(policy)
-            _wall.value = if (policy.updateRequired) AppWall.UPDATE_REQUIRED else AppWall.NONE
-            _link.value = link?.let { LinkInfo(it.email.orEmpty(), policy.orgName.ifBlank { null }, it.language, it.needsReauth, it.lastSyncAt?.times(MILLIS)) }
-            _snapshot.value = if (state == VaultState.UNLOCKED) snapshotOf(core.listData(), policy, link) else null
+            _wall.value = when {
+                policy.updateRequired -> AppWall.UPDATE_REQUIRED
+                _accountUnlinked.value != null -> AppWall.UNLINKED_BY_SERVER
+                else -> AppWall.NONE
+            }
+            _link.value = link?.let { LinkInfo(it.email.orEmpty(), policy.orgName.ifBlank { null }, it.language, it.needsReauth, it.lastSyncAt?.times(MILLIS), it.serverUrl) }
+            val snapshot = if (state == VaultState.UNLOCKED) snapshotOf(core.listData(), policy, link) else null
+            trackAccess(if (state == VaultState.UNLOCKED) core.unlockGeneration().toLong() else null, snapshot?.codesLock ?: CodesLock.NONE)
+            _snapshot.value = snapshot
             _vaultState.value = state
         } catch (_: FfiCoreException) {
             return
@@ -441,6 +560,15 @@ class FfiCore(
         } catch (_: FfiInternalException) {
             return
         }
+    }
+
+    private fun trackAccess(generation: Long?, codesLock: CodesLock) {
+        if (generation != lastGeneration) {
+            lastGeneration = generation
+            accessEpoch++
+        }
+        if (codesLock != CodesLock.NONE && lastCodesLock == CodesLock.NONE) accessEpoch++
+        lastCodesLock = codesLock
     }
 
     private fun snapshotOf(data: DataDto, policy: PolicyStatusDto, link: LinkStatusDto?) = VaultSnapshot(
@@ -459,6 +587,7 @@ class FfiCore(
                 sharedBy = it.sharedBy,
                 onAccount = it.serverId != null,
                 syncErrorCode = null,
+                serverId = it.serverId,
             )
         },
         folders = data.folders.map { Folder(it.id, it.name) },
@@ -502,7 +631,8 @@ class FfiCore(
         const val INTERNAL_ERROR = "internal_error"
         private const val WRONG_PASSWORD = "wrong_password"
         private const val NOT_FOUND = "not_found"
-        private const val NOT_LINKED = "not_linked"
+        private const val NOT_AVAILABLE = "not_available"
+        private const val NETWORK_ERROR = "network_error"
         private const val LOCKED = "locked"
         private const val INVALID_LINK = "invalid_otpauth_link"
         private const val UNSUPPORTED_OTP_TYPE = "unsupported_otp_type"

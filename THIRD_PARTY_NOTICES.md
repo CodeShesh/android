@@ -30,7 +30,7 @@ The app links these libraries from Google's Maven repository and Maven Central. 
 | Libraries | Licence |
 | --- | --- |
 | AndroidX (Activity, AppCompat, Biometric, Camera, Core, Lifecycle, Navigation) and Jetpack Compose (UI, Foundation, Material 3) | Apache License 2.0 |
-| Kotlin standard library and kotlinx.coroutines | Apache License 2.0 |
+| Kotlin standard library, kotlinx.coroutines and kotlinx.serialization | Apache License 2.0 |
 | OkHttp and Okio | Apache License 2.0 |
 | Java Native Access (JNA) | Apache License 2.0, one of the two licences it offers |
 

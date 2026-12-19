@@ -48,7 +48,7 @@ class FakeCoreTest {
             applyScenario(FakeScenario.LINKED)
             createVault(MASTER_PASSWORD)
         }
-        val screen = launch { core.syncNow() }
+        val screen = launch { core.sync(forced = true) }
         runCurrent()
         assertEquals(SyncStatus.SYNCING, core.syncStatus.value)
         screen.cancel()

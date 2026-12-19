@@ -15,6 +15,9 @@ import net.shesh.android.core.OtpLink
 import net.shesh.android.core.Reauth
 import net.shesh.android.core.OtpAuth
 import net.shesh.android.core.Phone
+import net.shesh.android.core.PhoneSelection
+import net.shesh.android.core.accessRevocations
+import net.shesh.android.account.AccountSync
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
 import net.shesh.android.ui.app.Authenticate
@@ -62,9 +65,15 @@ data class CodeFormUiState(
     val readOnly: Boolean get() = isShared
 }
 
-class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
+class CodeEditViewModel(private val core: SheshCore, private val accountSync: AccountSync) : ViewModel() {
     private val _state = MutableStateFlow(CodeFormUiState())
     val state: StateFlow<CodeFormUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            core.accessRevocations().collect { _state.update { it.copy(revealedSecret = null, reauth = ReauthUiState(), phones = emptyList(), phoneIds = emptySet()) } }
+        }
+    }
 
     fun load(codeId: String?, otpLink: String? = null) {
         val snapshot = core.snapshot.value
@@ -179,7 +188,7 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
     fun hideSecret() = _state.update { it.copy(revealedSecret = null) }
 
     fun syncThenLoadPhones() = launchCore(::setBusy, ::setError) {
-        core.syncNow()
+        accountSync.syncNow()
         val id = _state.value.codeId
         val onAccount = core.snapshot.value?.codes?.firstOrNull { it.id == id }?.onAccount == true
         _state.update { it.copy(onAccount = onAccount) }
@@ -220,12 +229,13 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
     }
 
     private suspend fun savePhoneLinks(codeId: String, form: CodeFormUiState) {
-        val accountCodes = core.snapshot.value?.codes.orEmpty().filter { it.onAccount }.map { it.id }
+        val accountCodes = core.snapshot.value?.codes.orEmpty().filter { it.serverId != null }.map { it.id }
+        if (codeId !in accountCodes) return
         form.phones.forEach { phone ->
             val current = phone.codeIds ?: accountCodes
             val wanted = phone.id in form.phoneIds
             if (wanted == (codeId in current)) return@forEach
-            core.setPhoneCodes(phone.id, if (wanted) current + codeId else current - codeId)
+            core.setPhoneCodes(phone.id, PhoneSelection.Chosen(if (wanted) current + codeId else current - codeId))
         }
     }
 

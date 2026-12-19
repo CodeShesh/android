@@ -437,7 +437,7 @@ fun ConnectScreen(
             AuthTitle(text = stringResource(R.string.connect_title))
             when (state.step) {
                 ConnectStep.FORM -> ConnectForm(state = state, actions = actions)
-                ConnectStep.WAITING -> ConnectWaiting(approvalUrl = state.approvalUrl, actions = actions)
+                ConnectStep.WAITING -> ConnectWaiting(approvalUrl = state.approvalUrl, offline = state.offline, actions = actions)
                 ConnectStep.APPROVED -> ConnectOutcome(
                     tone = OutcomeTone.SUCCESS,
                     title = stringResource(R.string.connect_approved_title),
@@ -457,14 +457,6 @@ fun ConnectScreen(
                     tone = OutcomeTone.ERROR,
                     title = stringResource(R.string.connect_mismatch_title),
                     text = stringResource(R.string.error_link_account_mismatch),
-                    primaryLabel = stringResource(R.string.connect_retry),
-                    onPrimary = actions.onRetry,
-                    onBack = actions.onBack,
-                )
-                ConnectStep.OFFLINE -> ConnectOutcome(
-                    tone = OutcomeTone.WARNING,
-                    title = stringResource(R.string.connect_offline_title),
-                    text = stringResource(R.string.error_network_error),
                     primaryLabel = stringResource(R.string.connect_retry),
                     onPrimary = actions.onRetry,
                     onBack = actions.onBack,
@@ -546,7 +538,7 @@ private fun ConnectForm(state: ConnectUiState, actions: ConnectActions) {
 }
 
 @Composable
-private fun ConnectWaiting(approvalUrl: String?, actions: ConnectActions) {
+private fun ConnectWaiting(approvalUrl: String?, offline: Boolean, actions: ConnectActions) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.small
     ConnectStepColumn {
@@ -566,6 +558,14 @@ private fun ConnectWaiting(approvalUrl: String?, actions: ConnectActions) {
             color = colors.textMuted,
             textAlign = TextAlign.Center,
         )
+        if (offline) {
+            Text(
+                text = stringResource(R.string.connect_offline_title),
+                style = SheshTheme.type.caption,
+                color = colors.warning,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (approvalUrl != null) {
             LabeledField(label = stringResource(R.string.connect_address_label)) {
                 Text(

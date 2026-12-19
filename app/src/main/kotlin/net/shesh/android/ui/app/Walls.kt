@@ -20,12 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
+import net.shesh.android.core.AccountUnlinked
 import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.InfoDialog
 import net.shesh.android.ui.components.PrimaryButton
@@ -108,9 +110,14 @@ fun UpdateRequiredWall(
 }
 
 @Composable
-fun UnlinkedByServerDialog(onDismiss: () -> Unit) {
+fun UnlinkedByServerDialog(unlinked: AccountUnlinked?, onDismiss: () -> Unit) {
+    val lines = listOfNotNull(
+        stringResource(R.string.wall_unlinked_text),
+        unlinked?.codesRemoved?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.wall_unlinked_removed, it, it) },
+        unlinked?.codesKept?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.wall_unlinked_kept, it, it) },
+    )
     InfoDialog(
-        text = stringResource(R.string.wall_unlinked_text),
+        text = lines.joinToString("\n"),
         onDismiss = onDismiss,
         title = stringResource(R.string.wall_unlinked_title),
         icon = SheshIcons.Power,

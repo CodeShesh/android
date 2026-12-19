@@ -2,66 +2,68 @@ package net.shesh.android.ui.start
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import net.shesh.android.account.AccountSync
+import net.shesh.android.account.LinkState
 import net.shesh.android.core.CoreException
-import net.shesh.android.core.LinkProgress
-import net.shesh.android.core.SheshCore
 
-enum class ConnectStep { FORM, WAITING, APPROVED, EXPIRED, ACCOUNT_MISMATCH, OFFLINE }
+enum class ConnectStep { FORM, WAITING, APPROVED, EXPIRED, ACCOUNT_MISMATCH }
 
 data class ConnectUiState(
     val serverUrl: String = "",
     val showAdvanced: Boolean = false,
     val step: ConnectStep = ConnectStep.FORM,
     val approvalUrl: String? = null,
+    val offline: Boolean = false,
+    val busy: Boolean = false,
     val errorCode: String? = null,
 )
 
-class ConnectViewModel(private val core: SheshCore) : ViewModel() {
-    private val _state = MutableStateFlow(ConnectUiState())
-    val state: StateFlow<ConnectUiState> = _state.asStateFlow()
-    private var polling: Job? = null
+class ConnectViewModel(private val accountSync: AccountSync, relinkServerUrl: String?) : ViewModel() {
+    private val form = MutableStateFlow(ConnectUiState(serverUrl = relinkServerUrl.orEmpty(), showAdvanced = relinkServerUrl != null))
 
-    fun onServerUrlChange(value: String) = _state.update { it.copy(serverUrl = value, errorCode = null) }
+    val state: StateFlow<ConnectUiState> = combine(form, accountSync.linkState) { local, link ->
+        when (link) {
+            LinkState.Idle -> local
+            is LinkState.Waiting -> local.copy(step = ConnectStep.WAITING, approvalUrl = link.connectUrl, offline = link.offline)
+            LinkState.Approved -> local.copy(step = ConnectStep.APPROVED)
+            is LinkState.Ended -> when (link.code) {
+                AccountSync.LINK_EXPIRED -> local.copy(step = ConnectStep.EXPIRED)
+                AccountSync.LINK_ACCOUNT_MISMATCH -> local.copy(step = ConnectStep.ACCOUNT_MISMATCH)
+                else -> local.copy(errorCode = link.code)
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, form.value)
 
-    fun toggleAdvanced() = _state.update { it.copy(showAdvanced = !it.showAdvanced) }
+    fun onServerUrlChange(value: String) = form.update { it.copy(serverUrl = value, errorCode = null) }
 
-    fun start() {
-        polling?.cancel()
-        polling = viewModelScope.launch {
+    fun toggleAdvanced() = form.update { it.copy(showAdvanced = !it.showAdvanced) }
+
+    fun start(onApprovalUrl: (String) -> Unit = {}) {
+        if (form.value.busy) return
+        accountSync.acknowledgeLink()
+        form.update { it.copy(busy = true, errorCode = null) }
+        viewModelScope.launch {
             try {
-                val url = core.linkStart(_state.value.serverUrl.trim().ifEmpty { null })
-                _state.update { it.copy(step = ConnectStep.WAITING, approvalUrl = url, errorCode = null) }
-                while (true) {
-                    val step = when (core.linkPoll()) {
-                        LinkProgress.Waiting -> null
-                        LinkProgress.Approved -> ConnectStep.APPROVED
-                        LinkProgress.Expired -> ConnectStep.EXPIRED
-                        LinkProgress.AccountMismatch -> ConnectStep.ACCOUNT_MISMATCH
-                        LinkProgress.Offline -> ConnectStep.OFFLINE
-                    }
-                    if (step != null) {
-                        _state.update { it.copy(step = step) }
-                        if (step == ConnectStep.APPROVED) core.syncNow()
-                        break
-                    }
-                }
+                onApprovalUrl(accountSync.startLink(form.value.serverUrl.trim().ifEmpty { null }))
             } catch (e: CoreException) {
-                _state.update { it.copy(step = ConnectStep.FORM, errorCode = e.code) }
+                form.update { it.copy(errorCode = e.code) }
+            } finally {
+                form.update { it.copy(busy = false) }
             }
         }
     }
 
-    fun cancel() {
-        polling?.cancel()
-        viewModelScope.launch { core.linkCancel() }
-        _state.update { it.copy(step = ConnectStep.FORM, approvalUrl = null) }
-    }
+    fun cancel() = accountSync.cancelLink()
 
-    fun reset() = _state.update { ConnectUiState(serverUrl = it.serverUrl, showAdvanced = it.showAdvanced) }
+    fun reset() {
+        accountSync.acknowledgeLink()
+        form.update { ConnectUiState(serverUrl = it.serverUrl, showAdvanced = it.showAdvanced) }
+    }
 }

@@ -17,7 +17,7 @@ class AccountViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
 
-    private fun accountOver(core: FakeCore): AccountViewModel = main.track(AccountViewModel(core)).also { main.settle() }
+    private fun accountOver(core: FakeCore): AccountViewModel = main.track(AccountViewModel(core, main.accountSync(core))).also { main.settle() }
 
     private fun AccountViewModel.previewDisconnect() = run {
         requestDisconnect()

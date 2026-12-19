@@ -7,10 +7,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.shesh.android.core.Code
 import net.shesh.android.core.Phone
+import net.shesh.android.core.PhoneSelection
 import net.shesh.android.core.SheshCore
 import net.shesh.android.ui.app.launchCore
 
@@ -38,6 +40,10 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
     private val _state = MutableStateFlow(PhonesUiState())
     val state: StateFlow<PhonesUiState> = _state.asStateFlow()
     private var hidePin: Job? = null
+
+    init {
+        viewModelScope.launch { core.accountUnlinked.filterNotNull().collect { _state.value = PhonesUiState() } }
+    }
 
     fun load() = launchCore({ b -> _state.update { it.copy(loading = b) } }, ::setError) {
         val phones = core.phones()
@@ -87,9 +93,9 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
             is PhoneDialog.Codes -> core.setPhoneCodes(
                 d.phone.id,
                 when (d.mode) {
-                    PhoneCodesMode.ALL -> null
-                    PhoneCodesMode.NONE -> emptyList()
-                    PhoneCodesMode.CHOSEN -> d.chosen.toList()
+                    PhoneCodesMode.ALL -> PhoneSelection.All
+                    PhoneCodesMode.NONE -> PhoneSelection.None
+                    PhoneCodesMode.CHOSEN -> PhoneSelection.Chosen(d.chosen.toList())
                 },
             )
             is PhoneDialog.SetPin -> core.setPhonePin(d.phone.id, d.pin, d.password)

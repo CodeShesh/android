@@ -18,6 +18,7 @@ data class Code(
     val sharedBy: String?,
     val onAccount: Boolean,
     val syncErrorCode: String?,
+    val serverId: String? = null,
 )
 
 data class CodeValue(val current: String, val next: String, val secondsLeft: Int, val period: Int)
@@ -70,16 +71,26 @@ data class LinkInfo(
     val language: String?,
     val needsReauth: Boolean,
     val lastSyncAt: Long?,
+    val serverUrl: String? = null,
 )
+
+data class PendingLink(val connectUrl: String, val serverUrl: String, val startedAt: Long)
+
+data class SyncResult(val pulled: Int, val pushed: Int, val deleted: Int, val errors: List<String>, val skipped: Boolean, val offline: Boolean)
+
+data class AccountUnlinked(val codesRemoved: Int, val foldersRemoved: Int, val codesKept: Int)
 
 enum class SyncStatus { IDLE, SYNCING, SYNCED, OFFLINE, ERROR }
 
 sealed interface LinkProgress {
     data object Waiting : LinkProgress
     data object Approved : LinkProgress
-    data object Expired : LinkProgress
-    data object AccountMismatch : LinkProgress
-    data object Offline : LinkProgress
+}
+
+sealed interface PhoneSelection {
+    data object All : PhoneSelection
+    data object None : PhoneSelection
+    data class Chosen(val codeIds: List<String>) : PhoneSelection
 }
 
 data class PolicyStatus(

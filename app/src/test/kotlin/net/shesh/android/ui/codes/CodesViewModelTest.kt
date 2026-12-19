@@ -26,7 +26,7 @@ class CodesViewModelTest {
     private val preferences = AppPreferences(InMemorySharedPreferences())
 
     private fun viewModelOver(core: FakeCore): CodesViewModel =
-        main.track(CodesViewModel(core, preferences)).also { main.settle() }
+        main.track(CodesViewModel(core, main.accountSync(core), preferences)).also { main.settle() }
 
     private fun CodesViewModel.labels(): List<String> {
         main.settle()

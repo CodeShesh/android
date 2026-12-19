@@ -1,6 +1,7 @@
 package net.shesh.android.core
 
 import javax.crypto.Cipher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 interface SheshCore {
@@ -12,6 +13,8 @@ interface SheshCore {
     val wall: StateFlow<AppWall>
     val shortcut: StateFlow<ShortcutState>
     val analyticsEnabled: StateFlow<Boolean>
+    val accountUnlinked: StateFlow<AccountUnlinked?>
+    val localChanges: Flow<Unit>
 
     suspend fun createVault(masterPassword: String)
     suspend fun unlock(masterPassword: String)
@@ -49,7 +52,9 @@ interface SheshCore {
     suspend fun linkStart(serverUrl: String?): String
     suspend fun linkPoll(): LinkProgress
     suspend fun linkCancel()
-    suspend fun syncNow()
+    suspend fun pendingLink(): PendingLink?
+    suspend fun sync(forced: Boolean): SyncResult
+    suspend fun heartbeat(): Boolean
     suspend fun accountInfo(): AccountInfo
     suspend fun devices(): List<Device>
     suspend fun revokeDevice(id: String)
@@ -58,7 +63,7 @@ interface SheshCore {
     suspend fun dismissWall()
 
     suspend fun phones(): List<Phone>
-    suspend fun setPhoneCodes(phoneId: String, codeIds: List<String>?)
+    suspend fun setPhoneCodes(phoneId: String, selection: PhoneSelection)
     suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String)
     suspend fun revealPhonePin(phoneId: String, accountPassword: String): String
 

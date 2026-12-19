@@ -15,7 +15,11 @@ import uniffi.shesh_core.HttpHeader
 import uniffi.shesh_core.HttpRequest
 import uniffi.shesh_core.HttpResponse
 
-class OkHttpHost(private val client: OkHttpClient) : Http {
+interface HttpHost : Http {
+    fun cancel()
+}
+
+class OkHttpHost(private val client: OkHttpClient) : HttpHost {
     private val lock = Any()
     private var cancelled = false
     private var current: Call? = null
@@ -41,7 +45,7 @@ class OkHttpHost(private val client: OkHttpClient) : Http {
         }
     }
 
-    fun cancel() {
+    override fun cancel() {
         synchronized(lock) {
             cancelled = true
             current?.cancel()

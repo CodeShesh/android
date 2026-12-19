@@ -21,10 +21,24 @@ class CodeEditViewModelTest {
     val main = MainDispatcherRule()
 
     private fun formOver(core: FakeCore, codeId: String? = null): CodeEditViewModel =
-        main.track(CodeEditViewModel(core)).also {
+        main.track(CodeEditViewModel(core, main.accountSync(core))).also {
             it.load(codeId)
             main.settle()
         }
+
+    @Test
+    fun aRemoteUnlinkHidesARevealedSecret() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val form = formOver(core, core.code(GOOGLE).id)
+        form.requestReveal()
+        form.onReauthPasswordChange(MASTER_PASSWORD)
+        form.reauthWithPassword()
+        main.settle()
+        assertTrue(form.state.value.revealedSecret.orEmpty().isNotEmpty())
+        core.applyScenario(FakeScenario.UNLINKED_BY_SERVER)
+        main.settle()
+        assertNull(form.state.value.revealedSecret)
+    }
 
     private fun CodeEditViewModel.fillValidCode(label: String = NEW_LABEL) {
         onLabelChange(label)

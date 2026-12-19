@@ -33,6 +33,10 @@ class AppPreferences(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_FOLLOW_ACCOUNT_LANGUAGE, true)
         set(value) = prefs.edit { putBoolean(KEY_FOLLOW_ACCOUNT_LANGUAGE, value) }
 
+    var linkedServerUrl: String?
+        get() = prefs.getString(KEY_LINKED_SERVER_URL, null)
+        set(value) = prefs.edit { if (value == null) remove(KEY_LINKED_SERVER_URL) else putString(KEY_LINKED_SERVER_URL, value) }
+
     var lastAppliedLocale: String?
         get() = prefs.getString(KEY_LAST_APPLIED_LOCALE, null)
         set(value) = prefs.edit { putString(KEY_LAST_APPLIED_LOCALE, value) }
@@ -73,6 +77,7 @@ class AppPreferences(private val prefs: SharedPreferences) {
         const val KEY_CRASH_CONSENT = "crash_consent"
         const val KEY_FOLLOW_ACCOUNT_LANGUAGE = "follow_account_language"
         const val KEY_LAST_APPLIED_LOCALE = "last_applied_locale"
+        const val KEY_LINKED_SERVER_URL = "linked_server_url"
         const val KEY_HIDE_COLLECTIONS = "hide_collections"
         const val KEY_CLIPBOARD_CLEAR = "clipboard_clear_seconds"
         const val CLIPBOARD_CLEAR_NEVER = 0

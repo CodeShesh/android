@@ -7,8 +7,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import net.shesh.android.account.AccountSync
 import net.shesh.android.core.AccountInfo
+import net.shesh.android.core.CoreException
 import net.shesh.android.core.Device
 import net.shesh.android.core.DisconnectPreview
 import net.shesh.android.core.DisconnectResult
@@ -31,8 +35,12 @@ data class AccountUiState(
     val errorCode: String? = null,
 )
 
-class AccountViewModel(private val core: SheshCore) : ViewModel() {
+class AccountViewModel(private val core: SheshCore, private val accountSync: AccountSync) : ViewModel() {
     private val local = MutableStateFlow(AccountUiState())
+
+    init {
+        viewModelScope.launch { core.accountUnlinked.filterNotNull().collect { local.value = AccountUiState() } }
+    }
 
     val state: StateFlow<AccountUiState> = combine(local, core.link, core.policy, core.syncStatus) { ui, link, policy, sync ->
         ui.copy(link = link, policy = policy, syncStatus = sync)
@@ -40,11 +48,16 @@ class AccountViewModel(private val core: SheshCore) : ViewModel() {
 
     fun load() = launchCore({}, ::setError) {
         val info = core.accountInfo()
-        val devices = core.devices()
+        val devices = try {
+            core.devices()
+        } catch (e: CoreException) {
+            if (e.code != NOT_AVAILABLE) throw e
+            emptyList()
+        }
         local.update { it.copy(info = info, devices = devices, errorCode = null) }
     }
 
-    fun syncNow() = launchCore(::setBusy, ::setError) { core.syncNow() }
+    fun syncNow() = launchCore(::setBusy, ::setError) { accountSync.syncNow() }
 
     fun requestRevoke(device: Device) = local.update { it.copy(confirmRevoke = device, errorCode = null) }
     fun cancelRevoke() = local.update { it.copy(confirmRevoke = null) }
@@ -77,4 +90,8 @@ class AccountViewModel(private val core: SheshCore) : ViewModel() {
 
     private fun setBusy(busy: Boolean) = local.update { it.copy(busy = busy) }
     private fun setError(code: String) = local.update { it.copy(errorCode = code) }
+
+    private companion object {
+        const val NOT_AVAILABLE = "not_available"
+    }
 }

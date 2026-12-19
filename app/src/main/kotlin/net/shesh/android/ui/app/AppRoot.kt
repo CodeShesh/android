@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -51,6 +52,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.shesh.android.AppContainer
+import net.shesh.android.account.LinkState
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.CoreException
@@ -186,7 +188,7 @@ fun AppRoot(container: AppContainer) {
             }
         }
         if (app.wall == AppWall.UNLINKED_BY_SERVER && app.vaultState == VaultState.UNLOCKED) {
-            UnlinkedByServerDialog(onDismiss = appVm::dismissWall)
+            UnlinkedByServerDialog(unlinked = app.unlinked, onDismiss = appVm::dismissWall)
         }
         if (app.askCrashConsent) {
             CrashConsentDialog(onSend = { appVm.answerCrashConsent(true) }, onDontSend = { appVm.answerCrashConsent(false) })
@@ -244,6 +246,9 @@ private fun MainContent(
 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
+    val linkState by container.accountSync.linkState.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    val openInBrowser: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
     val tab = when (route) {
         Routes.PHONES -> MainTab.PHONES
         Routes.ACCOUNT -> MainTab.ACCOUNT
@@ -259,9 +264,13 @@ private fun MainContent(
                     nav.navigate(Routes.CONNECT)
                 }
             }
+            LaunchedEffect(linkState, route) {
+                val shown = linkState is LinkState.Waiting || linkState is LinkState.Ended
+                if (shown && route != null && route != Routes.CONNECT) nav.navigate(Routes.CONNECT)
+            }
             NavHost(navController = nav, startDestination = Routes.CODES) {
                 composable(Routes.CODES) {
-                    val vm = viewModel { CodesViewModel(container.core, container.preferences, container.accountFeatures) }
+                    val vm = viewModel { CodesViewModel(container.core, container.accountSync, container.preferences, container.accountFeatures) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     CodesScreen(
                         state = state,
@@ -331,7 +340,7 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.ACCOUNT) {
-                    val vm = viewModel { AccountViewModel(container.core) }
+                    val vm = viewModel { AccountViewModel(container.core, container.accountSync) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { vm.load() }
                     AccountScreen(
@@ -356,18 +365,19 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.CONNECT) {
-                    val vm = viewModel { ConnectViewModel(container.core) }
+                    val vm = viewModel { ConnectViewModel(container.accountSync, container.core.link.value?.serverUrl) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     ConnectScreen(
                         state = state,
                         actions = ConnectActions(
                             onServerUrlChange = vm::onServerUrlChange,
                             onToggleAdvanced = vm::toggleAdvanced,
-                            onStart = vm::start,
-                            onOpenBrowser = { },
+                            onStart = { vm.start(openInBrowser) },
+                            onOpenBrowser = openInBrowser,
                             onCancel = vm::cancel,
                             onRetry = vm::reset,
                             onDone = {
+                                vm.reset()
                                 if (state.step == ConnectStep.APPROVED) {
                                     nav.navigate(Routes.CODES) { popUpTo(Routes.CODES) { inclusive = true } }
                                 } else {
@@ -375,7 +385,7 @@ private fun MainContent(
                                 }
                             },
                             onBack = {
-                                vm.cancel()
+                                vm.reset()
                                 nav.popBackStack()
                             },
                         ),
@@ -387,7 +397,7 @@ private fun MainContent(
                 ) { entry ->
                     val codeId = entry.arguments?.getString(Routes.ARG_CODE_ID).orEmpty().ifEmpty { null }
                     val vm = viewModel {
-                        CodeEditViewModel(container.core).apply {
+                        CodeEditViewModel(container.core, container.accountSync).apply {
                             load(codeId)
                             if (codeId == null) {
                                 when (val item = handoff.take()) {

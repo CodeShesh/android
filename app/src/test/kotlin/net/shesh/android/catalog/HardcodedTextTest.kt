@@ -65,7 +65,11 @@ class HardcodedTextTest {
 
         val DATA_AND_IDENTIFIER_FILES = setOf(
             "AppContainer.kt",
+            "account/AccountSync.kt",
+            "core/ffi/AccountJson.kt",
             "core/ffi/FfiCore.kt",
+            "crash/CrashReport.kt",
+            "crash/FileCrashReports.kt",
             "core/ffi/OkHttpHost.kt",
             "core/shortcut/KeystoreShortcutKeys.kt",
             "ui/transfer/ExportWriter.kt",
@@ -86,6 +90,7 @@ class HardcodedTextTest {
 
         val IDENTIFIER_LITERALS_IN_SCREEN_FILES = mapOf(
             "ui/account/AccountScreen.kt" to setOf("not_linked"),
+            "ui/account/AccountViewModel.kt" to setOf("not_available"),
             "ui/phones/PhonesScreen.kt" to setOf("not_linked"),
             "ui/codes/CodesScreen.kt" to setOf("folder:", "collection:"),
             "ui/start/StartScreens.kt" to setOf("he", "iw"),

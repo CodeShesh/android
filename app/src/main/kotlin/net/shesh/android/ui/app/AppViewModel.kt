@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import net.shesh.android.core.AccountUnlinked
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.VaultState
@@ -22,6 +23,7 @@ data class AppUiState(
     val wall: AppWall = AppWall.NONE,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val askCrashConsent: Boolean = false,
+    val unlinked: AccountUnlinked? = null,
 )
 
 class AppViewModel(
@@ -35,16 +37,17 @@ class AppViewModel(
     val state: StateFlow<AppUiState> = combine(
         core.vaultState,
         core.link,
-        core.wall,
+        combine(core.wall, core.accountUnlinked) { wall, unlinked -> wall to unlinked },
         preferences.theme,
         combine(crashReports.reportWaiting, preferences.crashConsent) { waiting, consent -> waiting to consent },
-    ) { vault, link, wall, theme, (waiting, consent) ->
+    ) { vault, link, (wall, unlinked), theme, (waiting, consent) ->
         AppUiState(
             vaultState = vault,
             linked = link != null,
             wall = wall,
             theme = theme,
             askCrashConsent = accountFeatures && waiting && consent == CrashConsent.UNASKED,
+            unlinked = unlinked,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 

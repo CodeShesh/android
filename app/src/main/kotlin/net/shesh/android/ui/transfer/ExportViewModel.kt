@@ -16,6 +16,7 @@ import net.shesh.android.core.Reauth
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
 import net.shesh.android.core.VaultState
+import net.shesh.android.core.accessRevocations
 import net.shesh.android.ui.app.Authenticate
 import net.shesh.android.ui.app.launchCore
 
@@ -64,6 +65,7 @@ class ExportViewModel(private val core: SheshCore) : ViewModel() {
         viewModelScope.launch {
             core.vaultState.collect { if (it != VaultState.UNLOCKED) forget() }
         }
+        viewModelScope.launch { core.accessRevocations().collect { forget() } }
     }
 
     fun startSaving(): ExportFile? {

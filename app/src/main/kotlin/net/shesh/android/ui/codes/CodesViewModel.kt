@@ -21,6 +21,7 @@ import net.shesh.android.core.Folder
 import net.shesh.android.core.OrgCollection
 import net.shesh.android.core.Phone
 import net.shesh.android.core.Quota
+import net.shesh.android.account.AccountSync
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.SyncStatus
 import net.shesh.android.settings.AppPreferences
@@ -72,6 +73,7 @@ data class CodesUiState(
 
 class CodesViewModel(
     private val core: SheshCore,
+    private val accountSync: AccountSync,
     private val preferences: AppPreferences,
     accountFeatures: Boolean = false,
 ) : ViewModel() {
@@ -150,7 +152,7 @@ class CodesViewModel(
 
     fun stopSelecting() = local.update { it.copy(selecting = false, selected = emptySet()) }
 
-    fun refresh() = launchCore(::setBusy, ::setError) { core.syncNow() }
+    fun refresh() = launchCore(::setBusy, ::setError) { accountSync.syncNow() }
 
     fun loadPhones() = launchCore(::setBusy, ::setError) {
         val phones = core.phones()
