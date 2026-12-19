@@ -81,15 +81,15 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun organizationThatRequiresTheAccountRefusesDisconnect() {
+    fun anOrganizationAccountCanDisconnect() {
         val core = unlockedFakeCore(FakeScenario.ORGANIZATION)
         val account = accountOver(core)
         account.previewDisconnect()
         account.confirmDisconnect()
         main.settle()
-        assertEquals(LINK_REQUIRED, account.state.value.errorCode)
-        assertNull(account.state.value.disconnected)
-        assertNotNull(core.link.value)
+        assertNull(account.state.value.errorCode)
+        assertNotNull(account.state.value.disconnected)
+        assertNull(core.link.value)
     }
 
     @Test
@@ -189,7 +189,6 @@ class AccountViewModelTest {
     }
 
     private companion object {
-        const val LINK_REQUIRED = "account_link_required_by_org"
         const val NETWORK_ERROR = "network_error"
         const val DEVICE_IS_CURRENT = "device_is_this_device"
         const val LOCAL_ONLY = "Router"

@@ -99,7 +99,6 @@ data class PolicyStatus(
     val lastServerCheck: Long?,
     val forbidExport: Boolean,
     val autoLockCeilingMinutes: Int?,
-    val requireAccountLink: Boolean,
     val failClosed: Boolean,
 )
 

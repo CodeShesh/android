@@ -107,7 +107,6 @@
     <string name="account_revoke">הסרה</string>
     <string name="account_revoke_title">הסרת מכשיר</string>
     <string name="account_revoke_confirm">לנתק את %1$s מהחשבון? המכשיר יפסיק להסתנכרן עם החשבון הזה.</string>
-    <string name="account_link_required">הארגון שלכם מחייב שהטלפון הזה יישאר מחובר לחשבון, ולכן לא ניתן לנתק אותו כאן.</string>
     <string name="account_disconnect">ניתוק החשבון</string>
     <string name="account_disconnect_title">לנתק את החשבון מהטלפון הזה?</string>
     <string name="account_disconnect_intro">קודים שסונכרנו נשארים בחשבון שלכם. זה מה שיקרה בטלפון הזה:</string>
@@ -340,8 +339,6 @@
     <string name="policy_export_forbidden">אסור</string>
     <string name="policy_auto_lock">נעילה אוטומטית</string>
     <string name="policy_auto_lock_free">ללא הגבלה</string>
-    <string name="policy_account_link">חיבור לחשבון</string>
-    <string name="policy_account_link_required">הטלפון הזה חייב להישאר מחובר לחשבון</string>
     <plurals name="policy_offline_grace_hours">
         <item quantity="one">עד שעה בלי להגיע לשרת</item>
         <item quantity="two">עד %1$d שעות בלי להגיע לשרת</item>

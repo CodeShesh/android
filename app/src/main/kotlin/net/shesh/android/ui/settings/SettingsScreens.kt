@@ -959,13 +959,6 @@ private fun ColumnScope.PolicyRows(policy: PolicyStatus) {
         } ?: stringResource(R.string.policy_auto_lock_free),
         icon = SheshIcons.Lock,
     )
-    ListRow(
-        title = stringResource(R.string.policy_account_link),
-        description = stringResource(
-            if (policy.requireAccountLink) R.string.policy_account_link_required else R.string.policy_not_required,
-        ),
-        icon = SheshIcons.Link,
-    )
 }
 
 @Composable

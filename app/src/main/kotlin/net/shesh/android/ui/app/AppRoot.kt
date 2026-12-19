@@ -386,7 +386,7 @@ private fun MainContent(
                     )
                 }
                 composable(Routes.CONNECT) {
-                    val vm = viewModel { ConnectViewModel(container.accountSync, container.core.link.value?.serverUrl, container.core.policy) }
+                    val vm = viewModel { ConnectViewModel(container.accountSync, container.core.link.value?.serverUrl) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     ConnectScreen(
                         state = state,

@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import net.shesh.android.account.AccountSync
 import net.shesh.android.account.LinkState
 import net.shesh.android.core.CoreException
-import net.shesh.android.core.PolicyStatus
 
 enum class ConnectStep { FORM, WAITING, APPROVED, EXPIRED, ACCOUNT_MISMATCH, ACCOUNT_UNKNOWN }
 
@@ -23,18 +22,16 @@ data class ConnectUiState(
     val approvalUrl: String? = null,
     val offline: Boolean = false,
     val busy: Boolean = false,
-    val linkRequired: Boolean = false,
     val errorCode: String? = null,
 )
 
 class ConnectViewModel(
     private val accountSync: AccountSync,
     relinkServerUrl: String?,
-    policy: StateFlow<PolicyStatus?>,
 ) : ViewModel() {
     private val form = MutableStateFlow(ConnectUiState(serverUrl = relinkServerUrl.orEmpty(), showAdvanced = relinkServerUrl != null))
 
-    val state: StateFlow<ConnectUiState> = combine(form, accountSync.linkState, policy) { local, link, rules ->
+    val state: StateFlow<ConnectUiState> = combine(form, accountSync.linkState) { local, link ->
         when (link) {
             LinkState.Idle -> local
             is LinkState.Waiting -> local.copy(step = ConnectStep.WAITING, approvalUrl = link.connectUrl, offline = link.offline)
@@ -49,7 +46,6 @@ class ConnectViewModel(
             shown.copy(
                 step = if (unknown) ConnectStep.ACCOUNT_UNKNOWN else shown.step,
                 errorCode = shown.errorCode.takeUnless { unknown },
-                linkRequired = rules?.requireAccountLink == true,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, form.value)

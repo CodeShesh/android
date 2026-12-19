@@ -619,7 +619,6 @@ class FakeCore(
 
     override suspend fun disconnect(preview: DisconnectPreview): DisconnectResult {
         work()
-        if (conditions.requireAccountLink) throw CoreException("account_link_required_by_org")
         if (pendingChanges > 0) {
             pendingChanges = 0
             return DisconnectResult.Changed(currentPreview())
@@ -837,7 +836,6 @@ class FakeCore(
                 lastServerCheck = clock() - if (conditions.graceExpired) 80 * 3_600_000L else 7_200_000L,
                 forbidExport = conditions.forbidExport || conditions.failClosed,
                 autoLockCeilingMinutes = conditions.autoLockCeilingMinutes ?: if (conditions.failClosed) 1 else null,
-                requireAccountLink = conditions.requireAccountLink || conditions.failClosed,
                 failClosed = conditions.failClosed,
             )
         } else {
