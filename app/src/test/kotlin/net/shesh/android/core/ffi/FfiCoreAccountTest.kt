@@ -23,6 +23,7 @@ import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.LinkProgress
 import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.Reauth
+import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.randomPassword
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -144,7 +145,7 @@ class FfiCoreAccountTest {
     @Test
     fun aSuspendedAccountLocksExportRevealAndEveryCurrentCode() = runBlocking {
         val core = newCore().apply { createVault(password) }
-        val code = core.addCode(CodeDraft(LABEL, "", SECRET, OtpAlgorithm.SHA1, DIGITS, PERIOD, null, emptyList()))
+        val code = core.addCode(CodeDraft(LABEL, "", randomOtpSecret(), OtpAlgorithm.SHA1, DIGITS, PERIOD, null, emptyList()))
         assertTrue(core.codeValues().containsKey(code.id))
         val linkAnswer = """{"connected":true,"access_token":"${randomPassword()}","user_id":"${UUID.randomUUID()}",""" +
             """"transport_server_public_key":"${serverPublicKey()}"}"""
@@ -213,7 +214,6 @@ class FfiCoreAccountTest {
         const val ACCOUNT_SUSPENDED = "account_suspended"
         const val CODES_LOCKED = "codes_locked"
         const val LABEL = "Locked"
-        const val SECRET = "JBSWY3DPEHPK3PXP"
         const val DIGITS = 6
         const val PERIOD = 30
         const val EC = "EC"
