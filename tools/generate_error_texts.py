@@ -46,7 +46,7 @@ new = {
  'link_account_unknown': ("Couldn't identify the account for this connection. Start connecting again.", "לא הצלחנו לזהות את החשבון לחיבור הזה. התחילו להתחבר מחדש."),
  'operation_skipped': ("This action stopped because something else changed in the meantime. Try again.", "הפעולה הופסקה כי משהו אחר השתנה בינתיים. נסו שוב."),
  'shared_code_unavailable': ("This shared code isn't available on this phone right now. Sync and try again.", "הקוד המשותף הזה אינו זמין כרגע בטלפון הזה. סנכרנו ונסו שוב."),
- 'unsupported_otp_type': ("This isn't a time-based (TOTP) code, for example HOTP or Steam. Code Shesh supports only TOTP codes.", "זה אינו קוד מבוסס זמן (TOTP), למשל HOTP או Steam. Code Shesh תומך רק בקודי TOTP."),
+ 'unsupported_otp_type': ("This kind of code isn't supported. You can add only standard time-based (TOTP) codes, not HOTP or Steam codes.", "סוג הקוד הזה אינו נתמך. אפשר להוסיף רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam."),
  'export_partial_file_left': ("Couldn't finish saving the file. A partial file may be left where you chose to save it, and a file you chose to replace may now be incomplete. Export again under a new name.", "לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש."),
 }
 app_side = ['account_suspended','desktop_transport_token_stale','internal_error','import_file_too_large','image_too_large','image_decode_failed','shortcut_unusable','export_partial_file_left']

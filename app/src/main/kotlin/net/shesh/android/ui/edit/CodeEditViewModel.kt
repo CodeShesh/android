@@ -141,6 +141,7 @@ class CodeEditViewModel(private val core: SheshCore) : ViewModel() {
                 digits = parsed.digits,
                 period = parsed.period,
                 fieldErrors = emptySet(),
+                errorCode = null,
             )
         }
     }

@@ -85,6 +85,6 @@
     <string name="error_link_account_unknown">לא הצלחנו לזהות את החשבון לחיבור הזה. התחילו להתחבר מחדש.</string>
     <string name="error_operation_skipped">הפעולה הופסקה כי משהו אחר השתנה בינתיים. נסו שוב.</string>
     <string name="error_shared_code_unavailable">הקוד המשותף הזה אינו זמין כרגע בטלפון הזה. סנכרנו ונסו שוב.</string>
-    <string name="error_unsupported_otp_type">זה אינו קוד מבוסס זמן (TOTP), למשל HOTP או Steam. Code Shesh תומך רק בקודי TOTP.</string>
+    <string name="error_unsupported_otp_type">סוג הקוד הזה אינו נתמך. אפשר להוסיף רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam.</string>
     <string name="error_export_partial_file_left">לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש.</string>
 </resources>
