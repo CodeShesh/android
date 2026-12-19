@@ -1,6 +1,7 @@
 package net.shesh.android.ui.settings
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -34,6 +35,17 @@ class SettingsScreenTest {
             .assertIsOff()
             .performClick()
         assertEquals(listOf(true), requests)
+    }
+
+    @Test
+    fun anUnsavedScreenCaptureSettingWarnsUnderTheSwitch() {
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsScreen(state = SettingsUiState(screenCaptureNotSaved = true), actions = actions {})
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.settings_section_security)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.settings_screen_capture_not_saved)).performScrollTo().assertIsDisplayed()
     }
 
     private fun actions(onScreenCaptureChange: (Boolean) -> Unit) = SettingsActions(

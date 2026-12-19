@@ -86,7 +86,6 @@
     <string name="error_shared_code_unavailable">הקוד המשותף הזה אינו זמין כרגע בטלפון הזה. סנכרנו ונסו שוב.</string>
     <string name="error_unsupported_otp_type">סוג הקוד הזה אינו נתמך. אפשר להוסיף רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam.</string>
     <string name="error_export_partial_file_left">לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש.</string>
-    <string name="error_setting_not_saved">לא ניתן לוודא שההגדרה נשמרה. ייתכן שצילום המסך יהיה מותר בפתיחה הבאה.</string>
     <string name="error_session_expired">החיבור לחשבון פג. התחברו באתר, ואז חברו את הטלפון הזה מחדש.</string>
     <string name="error_android_transport_nonce_required">השרת לא הצליח לקרוא את הבקשה המאובטחת של הטלפון. עדכנו את האפליקציה ונסו שוב.</string>
     <string name="error_android_transport_required">השרת לא הצליח לקרוא את הבקשה המאובטחת של הטלפון. עדכנו את האפליקציה ונסו שוב.</string>

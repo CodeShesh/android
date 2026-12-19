@@ -643,6 +643,9 @@ private fun ColumnScope.SecuritySection(
             onCheckedChange = actions.onScreenCaptureChange,
             description = stringResource(R.string.settings_screen_capture_desc),
         )
+        if (state.screenCaptureNotSaved) {
+            Banner(text = stringResource(R.string.settings_screen_capture_not_saved), tone = BannerTone.WARNING)
+        }
     }
     SettingsGroup {
         ToggleRow(

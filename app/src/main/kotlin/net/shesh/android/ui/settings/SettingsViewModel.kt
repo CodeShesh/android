@@ -28,6 +28,7 @@ data class SettingsUiState(
     val crashConsent: CrashConsent = CrashConsent.UNASKED,
     val clipboardClearSeconds: Int? = null,
     val allowScreenCapture: Boolean = false,
+    val screenCaptureNotSaved: Boolean = false,
     val shortcut: ShortcutState = ShortcutState.OFF,
     val shortcutExplainOpen: Boolean = false,
     val link: LinkInfo? = null,
@@ -86,7 +87,8 @@ class SettingsViewModel(
     fun setClipboardClear(seconds: Int?) = preferences.setClipboardClear(seconds)
 
     fun requestScreenCapture(allow: Boolean) {
-        if (!preferences.setAllowScreenCapture(allow)) setError(SAVE_FAILED_ERROR)
+        val saved = preferences.setAllowScreenCapture(allow)
+        local.update { it.copy(screenCaptureNotSaved = !saved) }
     }
 
     fun requestShortcut(enabled: Boolean) {
@@ -103,8 +105,4 @@ class SettingsViewModel(
     private fun applyShortcut(enabled: Boolean) = launchCore(::setBusy, ::setError) { core.setShortcutEnabled(enabled) }
     private fun setBusy(busy: Boolean) = local.update { it.copy(busy = busy) }
     private fun setError(code: String) = local.update { it.copy(errorCode = code) }
-
-    private companion object {
-        const val SAVE_FAILED_ERROR = "setting_not_saved"
-    }
 }

@@ -47,7 +47,6 @@ new = {
  'shared_code_unavailable': ("This shared code isn't available on this phone right now. Sync and try again.", "הקוד המשותף הזה אינו זמין כרגע בטלפון הזה. סנכרנו ונסו שוב."),
  'unsupported_otp_type': ("This kind of code isn't supported. You can add only standard time-based (TOTP) codes, not HOTP or Steam codes.", "סוג הקוד הזה אינו נתמך. אפשר להוסיף רק קודים רגילים מבוססי זמן (TOTP), לא קודי HOTP או Steam."),
  'export_partial_file_left': ("Couldn't finish saving the file. A partial file may be left where you chose to save it, and a file you chose to replace may now be incomplete. Export again under a new name.", "לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש."),
- 'setting_not_saved': ("Couldn't confirm that this setting was saved. Screen capture may be allowed the next time you open the app.", "לא ניתן לוודא שההגדרה נשמרה. ייתכן שצילום המסך יהיה מותר בפתיחה הבאה."),
  'session_expired': ('The connection to the account expired. Sign in on the website, then connect this phone again.', 'החיבור לחשבון פג. התחברו באתר, ואז חברו את הטלפון הזה מחדש.'),
  'android_transport_nonce_required': ("The server couldn't read this phone's secure request. Update the app and try again.", 'השרת לא הצליח לקרוא את הבקשה המאובטחת של הטלפון. עדכנו את האפליקציה ונסו שוב.'),
  'android_transport_required': ("The server couldn't read this phone's secure request. Update the app and try again.", 'השרת לא הצליח לקרוא את הבקשה המאובטחת של הטלפון. עדכנו את האפליקציה ונסו שוב.'),
@@ -88,7 +87,7 @@ new = {
  'credential_not_synced': ("This code isn't on the account yet. Sync first, then try again.", 'הקוד הזה עוד לא בחשבון. סנכרנו קודם ונסו שוב.'),
  'analytics_rejected': ("The stats server didn't accept the usage data, so it was dropped.", 'שרת הסטטיסטיקה לא קיבל את נתוני השימוש, ולכן הם לא נשמרו.'),
 }
-app_side = ['account_suspended','desktop_transport_token_stale','internal_error','import_file_too_large','image_too_large','image_decode_failed','shortcut_unusable','export_partial_file_left','setting_not_saved']
+app_side = ['account_suspended','desktop_transport_token_stale','internal_error','import_file_too_large','image_too_large','image_decode_failed','shortcut_unusable','export_partial_file_left']
 phone_wording = {
  'request_failed': (None, "הבקשה נכשלה. נסו שוב."),
  'current_password_verification_failed': (None, "אימות הסיסמה נכשל. נסו שוב."),

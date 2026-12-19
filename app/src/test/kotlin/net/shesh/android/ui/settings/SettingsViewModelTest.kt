@@ -115,18 +115,25 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun aScreenCaptureSettingThatWasNotSavedStaysOffAndSaysSo() {
+    fun aScreenCaptureSettingThatWasNotSavedStaysOffAndWarnsUntilASaveWorks() {
         val settings = settingsOver(unlockedFakeCore())
         sharedPreferences.diskWritesFail = true
         settings.requestScreenCapture(true)
         main.settle()
         assertFalse(settings.state.value.allowScreenCapture)
-        assertEquals(SAVE_FAILED, settings.state.value.errorCode)
+        assertTrue(settings.state.value.screenCaptureNotSaved)
+        settings.clearError()
+        main.settle()
+        assertTrue(settings.state.value.screenCaptureNotSaved)
+        sharedPreferences.diskWritesFail = false
+        settings.requestScreenCapture(true)
+        main.settle()
+        assertTrue(settings.state.value.allowScreenCapture)
+        assertFalse(settings.state.value.screenCaptureNotSaved)
     }
 
     private companion object {
         const val APP_VERSION = "0.1.0"
-        const val SAVE_FAILED = "setting_not_saved"
         const val HEBREW = "he"
     }
 }

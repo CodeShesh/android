@@ -77,7 +77,6 @@ class ErrorTextTest {
             "image_decode_failed",
             "shortcut_unusable",
             "export_partial_file_left",
-            "setting_not_saved",
         )
         val ERROR_CONSTANT = Regex("""const val \w*(?:ERROR|FAILED)\w* = "([a-z0-9_]+)"""")
     }
