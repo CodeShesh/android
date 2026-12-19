@@ -1,5 +1,6 @@
 package net.shesh.android.ui.settings
 
+import kotlinx.coroutines.runBlocking
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.settings.AppPreferences
@@ -129,6 +130,22 @@ class SettingsViewModelTest {
         assertFalse(settings.state.value.screenCaptureConfirmOpen)
         assertFalse(settings.state.value.allowScreenCapture)
         assertFalse(AppPreferences(sharedPreferences.reopen()).allowScreenCapture.value)
+    }
+
+    @Test
+    fun lockingTheVaultClosesPendingConfirmations() {
+        val core = unlockedFakeCore()
+        val settings = settingsOver(core)
+        settings.requestScreenCapture(true)
+        settings.requestShortcut(true)
+        main.settle()
+        assertTrue(settings.state.value.screenCaptureConfirmOpen)
+        assertTrue(settings.state.value.shortcutExplainOpen)
+        runBlocking { core.lock() }
+        main.settle()
+        assertFalse(settings.state.value.screenCaptureConfirmOpen)
+        assertFalse(settings.state.value.shortcutExplainOpen)
+        assertFalse(settings.state.value.allowScreenCapture)
     }
 
     @Test

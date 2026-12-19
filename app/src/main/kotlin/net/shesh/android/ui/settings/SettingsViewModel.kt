@@ -6,13 +6,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import net.shesh.android.core.LinkInfo
 import net.shesh.android.core.PolicyStatus
 import net.shesh.android.core.SecuritySettings
 import net.shesh.android.core.SheshCore
 import net.shesh.android.core.ShortcutState
+import net.shesh.android.core.VaultState
 import net.shesh.android.settings.AppPreferences
 import net.shesh.android.settings.CrashConsent
 import net.shesh.android.settings.LanguageChoice
@@ -48,6 +51,14 @@ class SettingsViewModel(
     private val onAutoLockChanged: suspend () -> Unit,
 ) : ViewModel() {
     private val local = MutableStateFlow(SettingsUiState(appVersion = appVersion, installId = core.installId()))
+
+    init {
+        viewModelScope.launch {
+            core.vaultState.filter { it != VaultState.UNLOCKED }.collect {
+                local.update { it.copy(screenCaptureConfirmOpen = false, shortcutExplainOpen = false) }
+            }
+        }
+    }
 
     val state: StateFlow<SettingsUiState> = combine(
         local,
