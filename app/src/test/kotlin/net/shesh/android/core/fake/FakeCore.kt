@@ -70,6 +70,7 @@ class FakeCore(
     private var devices = mutableListOf<Device>()
     private var autoLockMinutes: Int? = 5
     private var generation = 0L
+    private var linkWhileLocked: LinkInfo? = null
     private var linkAttempt: Int = 0
     private var pending: PendingLink? = null
     private var expiredWhileAway = false
@@ -167,6 +168,8 @@ class FakeCore(
         generation++
         _vaultState.value = VaultState.LOCKED
         _snapshot.value = null
+        linkWhileLocked = _link.value ?: linkWhileLocked
+        _link.value = null
     }
 
     override suspend fun isCurrent(generation: Long): Boolean =
@@ -764,6 +767,8 @@ class FakeCore(
         if (_vaultState.value != VaultState.UNLOCKED) {
             _snapshot.value = null
         } else {
+            linkWhileLocked?.let { _link.value = it }
+            linkWhileLocked = null
             _snapshot.value = VaultSnapshot(
                 codes = if (lockState() == CodesLock.NONE) codes.map { it.copy(serverId = if (it.onAccount) SERVER_ID_PREFIX + it.id else null) } else emptyList(),
                 folders = folders.toList(),

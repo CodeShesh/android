@@ -1,5 +1,6 @@
 package net.shesh.android.ui.app
 
+import kotlinx.coroutines.runBlocking
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.VaultState
 import net.shesh.android.core.fake.FakeCore
@@ -8,6 +9,7 @@ import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.settings.AppPreferences
 import net.shesh.android.settings.LanguageController
 import net.shesh.android.support.InMemorySharedPreferences
+import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.RecordingLocales
 import net.shesh.android.support.codes
@@ -87,6 +89,19 @@ class AppViewModelTest {
         val app = appOver(unlockedFakeCore())
         switchTo(FakeScenario.LINKED)
         assertEquals(ACCOUNT_LANGUAGE, locales.currentTag)
+    }
+
+    @Test
+    fun lockingAndUnlockingALinkedVaultKeepsTheAccountLanguage() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val app = appOver(core)
+        val applied = locales.applied.toList()
+        app.lock()
+        main.settle()
+        runBlocking { core.unlock(MASTER_PASSWORD) }
+        main.settle()
+        assertEquals(ACCOUNT_LANGUAGE, locales.currentTag)
+        assertEquals(applied, locales.applied)
     }
 
     @Test

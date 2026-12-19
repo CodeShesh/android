@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import net.shesh.android.core.AccountUnlinked
@@ -52,7 +53,7 @@ class AppViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 
     init {
-        viewModelScope.launch { core.link.collect { language.onAccountLanguage(it?.language) } }
+        viewModelScope.launch { core.link.filterNotNull().collect { language.onAccountLanguage(it.language) } }
         viewModelScope.launch {
             combine(crashReports.reportWaiting, preferences.crashConsent) { w, c -> w to c }.collect { (waiting, consent) ->
                 if (!waiting) return@collect
