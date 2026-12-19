@@ -2,8 +2,12 @@ package net.shesh.android.support
 
 import android.content.SharedPreferences
 
-class InMemorySharedPreferences : SharedPreferences {
-    private val values = mutableMapOf<String, Any>()
+class InMemorySharedPreferences(stored: Map<String, Any> = emptyMap()) : SharedPreferences {
+    private val values = stored.toMutableMap()
+    private var onDisk: Map<String, Any> = stored.toMap()
+    var diskWritesFail = false
+
+    fun reopen(): InMemorySharedPreferences = InMemorySharedPreferences(onDisk)
 
     override fun getAll(): MutableMap<String, *> = values.toMutableMap()
 
@@ -53,15 +57,17 @@ class InMemorySharedPreferences : SharedPreferences {
         }
 
         override fun commit(): Boolean {
-            apply()
-            return true
-        }
-
-        override fun apply() {
             if (clearFirst) values.clear()
             changes.forEach { (key, value) -> if (value == null) values.remove(key) else values[key] = value }
             changes.clear()
             clearFirst = false
+            if (diskWritesFail) return false
+            onDisk = values.toMap()
+            return true
+        }
+
+        override fun apply() {
+            commit()
         }
 
         private fun put(key: String, value: Any?): SharedPreferences.Editor {

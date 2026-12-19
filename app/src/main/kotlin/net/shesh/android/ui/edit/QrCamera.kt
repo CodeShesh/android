@@ -37,7 +37,12 @@ fun QrCameraPreview(onFrame: QrFrameHandler, onUnavailable: () -> Unit, modifier
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val handler = rememberUpdatedState(onFrame)
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val previewView = remember {
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
+    }
     val executor = remember { Executors.newSingleThreadExecutor() }
     val analyzer = remember { FrameAnalyzer { image, name -> handler.value(image, name) } }
     var obtained by remember { mutableStateOf<ProcessCameraProvider?>(null) }

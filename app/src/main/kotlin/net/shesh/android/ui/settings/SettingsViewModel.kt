@@ -27,6 +27,8 @@ data class SettingsUiState(
     val analyticsEnabled: Boolean = true,
     val crashConsent: CrashConsent = CrashConsent.UNASKED,
     val clipboardClearSeconds: Int? = null,
+    val allowScreenCapture: Boolean = false,
+    val screenCaptureNotSaved: Boolean = false,
     val shortcut: ShortcutState = ShortcutState.OFF,
     val shortcutExplainOpen: Boolean = false,
     val link: LinkInfo? = null,
@@ -50,11 +52,12 @@ class SettingsViewModel(
         local,
         combine(preferences.theme, language.choice, preferences.crashConsent) { t, l, c -> Triple(t, l, c) },
         combine(core.analyticsEnabled, core.shortcut, preferences.clipboardClearSeconds) { a, s, c -> Triple(a, s, c) },
-        core.link,
+        combine(core.link, preferences.allowScreenCapture, ::Pair),
         core.policy,
-    ) { ui, (theme, lang, crash), (analytics, shortcut, clipboard), link, policy ->
+    ) { ui, (theme, lang, crash), (analytics, shortcut, clipboard), (link, screenCapture), policy ->
         ui.copy(
             clipboardClearSeconds = clipboard,
+            allowScreenCapture = screenCapture,
             theme = theme,
             language = lang,
             crashConsent = crash,
@@ -82,6 +85,11 @@ class SettingsViewModel(
     }
 
     fun setClipboardClear(seconds: Int?) = preferences.setClipboardClear(seconds)
+
+    fun requestScreenCapture(allow: Boolean) {
+        val saved = preferences.setAllowScreenCapture(allow)
+        local.update { it.copy(screenCaptureNotSaved = !saved) }
+    }
 
     fun requestShortcut(enabled: Boolean) {
         if (enabled) local.update { it.copy(shortcutExplainOpen = true) } else applyShortcut(false)

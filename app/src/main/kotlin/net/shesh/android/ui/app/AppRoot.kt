@@ -74,6 +74,7 @@ import net.shesh.android.ui.codes.CodesActions
 import net.shesh.android.ui.codes.CodesScreen
 import net.shesh.android.ui.codes.CodesViewModel
 import net.shesh.android.ui.components.InfoDialog
+import net.shesh.android.ui.components.LocalScreenCaptureAllowed
 import net.shesh.android.ui.edit.CodeEditActions
 import net.shesh.android.ui.edit.CodeEditScreen
 import net.shesh.android.ui.edit.CodeEditViewModel
@@ -137,6 +138,7 @@ fun AppRoot(container: AppContainer) {
     val app by appVm.state.collectAsStateWithLifecycle()
     val settings by settingsVm.state.collectAsStateWithLifecycle()
     val showWelcome by startVm.showWelcome.collectAsStateWithLifecycle()
+    val screenCaptureAllowed by container.preferences.allowScreenCapture.collectAsStateWithLifecycle()
     val authenticate = rememberAuthenticate()
     val dark = when (app.theme) {
         ThemeChoice.SYSTEM -> isSystemInDarkTheme()
@@ -151,50 +153,52 @@ fun AppRoot(container: AppContainer) {
         onLanguageChange = settingsVm::setLanguage,
     )
 
-    SheshTheme(dark = dark) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(SheshTheme.colors.bgPrimary)
-                .windowInsetsPadding(WindowInsets.statusBars),
-        ) {
-            when {
-                app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(onClose = { activity?.finish() })
-                app.vaultState == VaultState.NO_VAULT -> {
-                    ShownScreen(container, AnalyticsScreen.CREATE)
-                    val state by startVm.create.collectAsStateWithLifecycle()
-                    CreateVaultScreen(
-                        state = state,
-                        actions = CreateVaultActions(startVm::onPasswordChange, startVm::onConfirmationChange, startVm::createVault),
-                        appearance = appearance,
-                    )
-                }
-                app.vaultState == VaultState.LOCKED -> {
-                    ShownScreen(container, AnalyticsScreen.UNLOCK)
-                    val state by startVm.unlock.collectAsStateWithLifecycle()
-                    LaunchedEffect(Unit) { startVm.onUnlockScreenShown(authenticate) }
-                    UnlockScreen(
-                        state = state,
-                        actions = UnlockActions(
-                            onPasswordChange = startVm::onUnlockPasswordChange,
-                            onSubmit = startVm::unlockWithPassword,
-                            onOpenShortcut = { startVm.unlockWithShortcut(authenticate) },
-                        ),
-                        appearance = appearance,
-                    )
-                }
-                else -> {
-                    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                        MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
+    CompositionLocalProvider(LocalScreenCaptureAllowed provides screenCaptureAllowed) {
+        SheshTheme(dark = dark) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(SheshTheme.colors.bgPrimary)
+                    .windowInsetsPadding(WindowInsets.statusBars),
+            ) {
+                when {
+                    app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(onClose = { activity?.finish() })
+                    app.vaultState == VaultState.NO_VAULT -> {
+                        ShownScreen(container, AnalyticsScreen.CREATE)
+                        val state by startVm.create.collectAsStateWithLifecycle()
+                        CreateVaultScreen(
+                            state = state,
+                            actions = CreateVaultActions(startVm::onPasswordChange, startVm::onConfirmationChange, startVm::createVault),
+                            appearance = appearance,
+                        )
+                    }
+                    app.vaultState == VaultState.LOCKED -> {
+                        ShownScreen(container, AnalyticsScreen.UNLOCK)
+                        val state by startVm.unlock.collectAsStateWithLifecycle()
+                        LaunchedEffect(Unit) { startVm.onUnlockScreenShown(authenticate) }
+                        UnlockScreen(
+                            state = state,
+                            actions = UnlockActions(
+                                onPasswordChange = startVm::onUnlockPasswordChange,
+                                onSubmit = startVm::unlockWithPassword,
+                                onOpenShortcut = { startVm.unlockWithShortcut(authenticate) },
+                            ),
+                            appearance = appearance,
+                        )
+                    }
+                    else -> {
+                        CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+                            MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
+                        }
                     }
                 }
             }
-        }
-        if (app.wall == AppWall.UNLINKED_BY_SERVER && app.vaultState == VaultState.UNLOCKED) {
-            UnlinkedByServerDialog(unlinked = app.unlinked, onDismiss = appVm::dismissWall)
-        }
-        if (app.askCrashConsent) {
-            CrashConsentDialog(onSend = { appVm.answerCrashConsent(true) }, onDontSend = { appVm.answerCrashConsent(false) })
+            if (app.wall == AppWall.UNLINKED_BY_SERVER && app.vaultState == VaultState.UNLOCKED) {
+                UnlinkedByServerDialog(unlinked = app.unlinked, onDismiss = appVm::dismissWall)
+            }
+            if (app.askCrashConsent) {
+                CrashConsentDialog(onSend = { appVm.answerCrashConsent(true) }, onDontSend = { appVm.answerCrashConsent(false) })
+            }
         }
     }
 }
@@ -618,6 +622,7 @@ private fun MainContent(
                             onCancelShortcut = settingsVm::cancelShortcut,
                             onAutoLockChange = settingsVm::setAutoLock,
                             onClipboardClearChange = settingsVm::setClipboardClear,
+                            onScreenCaptureChange = settingsVm::requestScreenCapture,
                             onThemeChange = settingsVm::setTheme,
                             onLanguageChange = settingsVm::setLanguage,
                             onAnalyticsChange = settingsVm::setAnalytics,

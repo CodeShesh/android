@@ -17,10 +17,11 @@ class MainActivity : AppCompatActivity() {
     private val container: AppContainer get() = (application as SheshApplication).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        applyScreenCapture(container.preferences.allowScreenCapture.value)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent { AppRoot(container) }
+        lifecycleScope.launch { container.preferences.allowScreenCapture.collect(::applyScreenCapture) }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -28,6 +29,14 @@ class MainActivity : AppCompatActivity() {
                     container.autoLock.tick()
                 }
             }
+        }
+    }
+
+    private fun applyScreenCapture(allowed: Boolean) {
+        if (allowed) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 
