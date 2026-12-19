@@ -2,13 +2,17 @@ package net.shesh.android.ui.account
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.shesh.android.R
+import net.shesh.android.core.AccountInfo
 import net.shesh.android.core.LinkInfo
+import net.shesh.android.core.PolicyStatus
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,18 +34,47 @@ class AccountScreenTest {
             loadErrorCode = LOAD_ERROR,
         )
         compose.setContent {
-            SheshTheme(dark = false) { AccountScreen(state = state, actions = actions { reconnects++ }) }
+            SheshTheme(dark = false) { AccountScreen(state = state, actions = actions(onReconnect = { reconnects++ })) }
         }
         compose.onNodeWithText(context.getString(R.string.codes_reauth_action)).assertIsDisplayed().performClick()
         assertEquals(1, reconnects)
     }
 
-    private fun actions(onReconnect: () -> Unit) = AccountActions(
+    @Test
+    fun anOrganizationAccountCanStartADisconnect() {
+        var disconnects = 0
+        val state = AccountUiState(
+            link = LinkInfo(EMAIL, ORGANIZATION, null, needsReauth = false, lastSyncAt = null),
+            info = AccountInfo(EMAIL, ORGANIZATION, codesUsed = 1, codesMax = null, phonesUsed = 0, phonesMax = null),
+            policy = PolicyStatus(
+                organization = ORGANIZATION,
+                requireServerCheck = true,
+                offlineGraceHours = 0,
+                graceLeftHours = 0,
+                lastServerCheck = null,
+                forbidExport = true,
+                autoLockCeilingMinutes = 1,
+                failClosed = true,
+            ),
+        )
+        compose.setContent {
+            SheshTheme(dark = false) {
+                AccountScreen(state = state, actions = actions(onReconnect = {}, onDisconnect = { disconnects++ }))
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.account_disconnect))
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+        assertEquals(1, disconnects)
+    }
+
+    private fun actions(onReconnect: () -> Unit, onDisconnect: () -> Unit = {}) = AccountActions(
         onSyncNow = {},
         onRevoke = {},
         onConfirmRevoke = {},
         onCancelRevoke = {},
-        onDisconnect = {},
+        onDisconnect = onDisconnect,
         onConfirmDisconnect = {},
         onCancelDisconnect = {},
         onDismissDisconnectResult = {},
@@ -53,6 +86,7 @@ class AccountScreenTest {
 
     private companion object {
         const val EMAIL = "someone@example.com"
+        const val ORGANIZATION = "Example Org"
         const val LOAD_ERROR = "server_unreachable"
     }
 }

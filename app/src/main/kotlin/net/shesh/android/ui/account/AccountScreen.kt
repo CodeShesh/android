@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -166,11 +164,7 @@ fun AccountScreen(
                             onDismiss = actions.onDismissError,
                         )
                     }
-                    DisconnectSection(
-                        blockedByPolicy = state.policy?.requireAccountLink == true,
-                        busy = state.busy,
-                        onDisconnect = actions.onDisconnect,
-                    )
+                    DisconnectSection(busy = state.busy, onDisconnect = actions.onDisconnect)
                 }
                 info == null -> LoadingState()
                 else -> {
@@ -194,11 +188,7 @@ fun AccountScreen(
                     LimitsSection(info = info)
                     SyncSection(state = state, onSyncNow = actions.onSyncNow)
                     DevicesSection(devices = state.devices, busy = state.busy, onRevoke = actions.onRevoke)
-                    DisconnectSection(
-                        blockedByPolicy = state.policy?.requireAccountLink == true,
-                        busy = state.busy,
-                        onDisconnect = actions.onDisconnect,
-                    )
+                    DisconnectSection(busy = state.busy, onDisconnect = actions.onDisconnect)
                 }
             }
         }
@@ -587,42 +577,14 @@ private fun DeviceCard(
 }
 
 @Composable
-private fun DisconnectSection(
-    blockedByPolicy: Boolean,
-    busy: Boolean,
-    onDisconnect: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (blockedByPolicy) {
-            PolicyNote(text = stringResource(R.string.account_link_required))
-        }
-        DangerButton(
-            text = stringResource(R.string.account_disconnect),
-            onClick = onDisconnect,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !blockedByPolicy && !busy,
-            icon = SheshIcons.Power,
-        )
-    }
-}
-
-@Composable
-private fun PolicyNote(text: String) {
-    val colors = SheshTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(2.dp)
-                .background(colors.warning),
-        )
-        Text(text = text, modifier = Modifier.weight(1f), style = SheshTheme.type.hint, color = colors.textMuted)
-    }
+private fun DisconnectSection(busy: Boolean, onDisconnect: () -> Unit) {
+    DangerButton(
+        text = stringResource(R.string.account_disconnect),
+        onClick = onDisconnect,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !busy,
+        icon = SheshIcons.Power,
+    )
 }
 
 @Composable

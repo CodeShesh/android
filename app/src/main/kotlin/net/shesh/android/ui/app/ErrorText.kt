@@ -42,7 +42,6 @@ object ErrorText {
         "export_password_too_short" to R.string.error_export_password_too_short,
         "import_password_required" to R.string.error_import_password_required,
         "export_forbidden_by_org" to R.string.error_export_forbidden_by_org,
-        "account_link_required_by_org" to R.string.error_account_link_required_by_org,
         "app_update_required" to R.string.error_app_update_required,
         "server_check_required_by_org" to R.string.error_server_check_required_by_org,
         "account_access_denied" to R.string.error_account_access_denied,

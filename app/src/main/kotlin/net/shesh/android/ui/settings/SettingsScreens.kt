@@ -80,7 +80,6 @@ import net.shesh.android.ui.components.PasswordField
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.ScreenHeader
 import net.shesh.android.ui.components.SecondaryButton
-import net.shesh.android.ui.components.SectionHeader
 import net.shesh.android.ui.components.SheetHeader
 import net.shesh.android.ui.components.SheshBottomSheet
 import net.shesh.android.ui.components.SheshCard
@@ -958,13 +957,6 @@ private fun ColumnScope.PolicyRows(policy: PolicyStatus) {
             pluralStringResource(R.plurals.policy_auto_lock_ceiling, it, it)
         } ?: stringResource(R.string.policy_auto_lock_free),
         icon = SheshIcons.Lock,
-    )
-    ListRow(
-        title = stringResource(R.string.policy_account_link),
-        description = stringResource(
-            if (policy.requireAccountLink) R.string.policy_account_link_required else R.string.policy_not_required,
-        ),
-        icon = SheshIcons.Link,
     )
 }
 

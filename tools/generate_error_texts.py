@@ -7,7 +7,7 @@ from_desktop = ['wrong_password','corrupt_vault','not_found','invalid_secret','i
   'server_url_insecure','server_url_invalid','not_linked','reauth_required','request_failed','too_many_requests','rate_limited','fetch_failed',
   'current_password_verification_failed','no_personal_code_for_phone','personal_code_length_invalid','phone_disabled','credential_limit_reached',
   'credential_read_only','generic','aegis_invalid_file','aegis_not_encrypted','aegis_unsupported_version','aegis_wrong_password',
-  'export_password_too_short','import_password_required','export_forbidden_by_org','account_link_required_by_org','app_update_required',
+  'export_password_too_short','import_password_required','export_forbidden_by_org','app_update_required',
   'server_check_required_by_org','account_access_denied','vault_exists','vault_not_found','io_error','kdf_error','crypto_error',
   'serialization_error','lock_error','no_pending_link','invalid_export_format']
 new = {
@@ -94,7 +94,6 @@ phone_wording = {
  'credential_limit_reached': (None, "הגעתם למגבלת הקודים של התוכנית שלכם"),
  'generic': (None, "משהו השתבש. נסו שוב."),
  'export_forbidden_by_org': ("Your organization does not allow exporting codes from this phone.", "הארגון שלכם אינו מתיר ייצוא קודים מהטלפון הזה."),
- 'account_link_required_by_org': ("Your organization requires this phone to stay connected to the account.", "הארגון שלכם מחייב שהטלפון הזה יישאר מחובר לחשבון."),
  'app_update_required': (None, "הארגון שלכם מחייב גרסה חדשה יותר של האפליקציה."),
  'server_check_required_by_org': (None, "הארגון שלכם מתיר להשתמש באפליקציה רק כל עוד היא מצליחה להגיע לשרת. התחברו לאינטרנט ונסו שוב. שום דבר לא נמחק."),
 }

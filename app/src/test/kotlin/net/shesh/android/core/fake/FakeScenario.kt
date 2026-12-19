@@ -7,7 +7,6 @@ data class FakeConditions(
     val denied: Boolean = false,
     val failClosed: Boolean = false,
     val forbidExport: Boolean = false,
-    val requireAccountLink: Boolean = false,
     val autoLockCeilingMinutes: Int? = null,
     val updateRequired: Boolean = false,
     val unlinkedByServer: Boolean = false,
@@ -29,7 +28,7 @@ enum class DisconnectOutcome { SYNCED, PENDING_CHANGES, OFFLINE_UNKNOWN_KEPT, SE
 enum class FakeScenario(val conditions: FakeConditions) {
     LOCAL(FakeConditions()),
     LINKED(FakeConditions(linked = true)),
-    ORGANIZATION(FakeConditions(linked = true, organization = true, requireAccountLink = true)),
+    ORGANIZATION(FakeConditions(linked = true, organization = true)),
     ORGANIZATION_AUTOLOCK_7(FakeConditions(linked = true, organization = true, autoLockCeilingMinutes = 7)),
     ORGANIZATION_EXPORT_FORBIDDEN(FakeConditions(linked = true, organization = true, forbidExport = true)),
     GRACE_EXPIRED(FakeConditions(linked = true, organization = true, graceExpired = true)),
@@ -42,9 +41,6 @@ enum class FakeScenario(val conditions: FakeConditions) {
     LINK_ACCOUNT_MISMATCH(FakeConditions(linkOutcome = LinkOutcome.ACCOUNT_MISMATCH)),
     LINK_OFFLINE(FakeConditions(linkOutcome = LinkOutcome.OFFLINE)),
     RELINK_ACCOUNT_UNKNOWN(FakeConditions(linked = true, needsReauth = true, linkOutcome = LinkOutcome.ACCOUNT_UNKNOWN)),
-    RELINK_ACCOUNT_UNKNOWN_ORGANIZATION(
-        FakeConditions(linked = true, organization = true, requireAccountLink = true, needsReauth = true, linkOutcome = LinkOutcome.ACCOUNT_UNKNOWN),
-    ),
     OFFLINE(FakeConditions(linked = true, offline = true)),
     SYNC_ERROR_ON_CODE(FakeConditions(linked = true, syncErrorOnCode = true)),
     QUOTA_REACHED(FakeConditions(linked = true, quotaReached = true)),

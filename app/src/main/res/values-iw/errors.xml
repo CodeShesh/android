@@ -37,7 +37,6 @@
     <string name="error_export_password_too_short">סיסמת הקובץ צריכה לפחות 8 תווים</string>
     <string name="error_import_password_required">הגיבוי הזה מוצפן. הזינו את הסיסמה שאיתה נוצר</string>
     <string name="error_export_forbidden_by_org">הארגון שלכם אינו מתיר ייצוא קודים מהטלפון הזה.</string>
-    <string name="error_account_link_required_by_org">הארגון שלכם מחייב שהטלפון הזה יישאר מחובר לחשבון.</string>
     <string name="error_app_update_required">הארגון שלכם מחייב גרסה חדשה יותר של האפליקציה.</string>
     <string name="error_server_check_required_by_org">הארגון שלכם מתיר להשתמש באפליקציה רק כל עוד היא מצליחה להגיע לשרת. התחברו לאינטרנט ונסו שוב. שום דבר לא נמחק.</string>
     <string name="error_account_access_denied">השרת אומר שאי אפשר להשתמש בחשבון הזה כרגע. פנו למי שמנהל את הארגון שלכם.</string>

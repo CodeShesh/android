@@ -1,4 +1,3 @@
-account_link_required_by_org
 account_suspended
 aegis_invalid_file
 aegis_not_encrypted

@@ -713,7 +713,6 @@ class FfiCore(
             lastServerCheck = policy.lastServerCheck?.times(MILLIS),
             forbidExport = policy.forbidExport,
             autoLockCeilingMinutes = policy.maxAutolockMinutes?.toInt(),
-            requireAccountLink = policy.requireAccountLink,
             failClosed = policy.failClosed,
         )
     }
