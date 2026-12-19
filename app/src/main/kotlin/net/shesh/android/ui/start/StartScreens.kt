@@ -28,11 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +69,6 @@ import net.shesh.android.ui.components.PillOption
 import net.shesh.android.ui.components.PillToggle
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.SecondaryButton
-import net.shesh.android.ui.components.SheshDialog
 import net.shesh.android.ui.components.SheshTextField
 import net.shesh.android.ui.components.Spinner
 import net.shesh.android.ui.icons.SetupIcons

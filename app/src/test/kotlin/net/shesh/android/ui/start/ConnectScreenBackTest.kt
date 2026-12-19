@@ -25,7 +25,7 @@ class ConnectScreenBackTest {
         onRetry = {},
         onDone = { pressed += DONE },
         onBack = { pressed += BACK },
-        onDisconnectAndConnect = {},
+        onDisconnectAndConnect = { pressed += DISCONNECT },
     )
 
     private fun pressBackOn(step: ConnectStep): List<String> {
@@ -55,9 +55,15 @@ class ConnectScreenBackTest {
         assertEquals(listOf(DONE), pressBackOn(ConnectStep.APPROVED))
     }
 
+    @Test
+    fun backOnAnUnknownAccountLeavesWithoutDisconnecting() {
+        assertEquals(listOf(DONE), pressBackOn(ConnectStep.ACCOUNT_UNKNOWN))
+    }
+
     private companion object {
         const val CANCEL = "cancel"
         const val DONE = "done"
         const val BACK = "back"
+        const val DISCONNECT = "disconnect"
     }
 }

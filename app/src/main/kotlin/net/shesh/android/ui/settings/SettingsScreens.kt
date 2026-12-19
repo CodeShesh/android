@@ -80,7 +80,6 @@ import net.shesh.android.ui.components.PasswordField
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.ScreenHeader
 import net.shesh.android.ui.components.SecondaryButton
-import net.shesh.android.ui.components.SectionHeader
 import net.shesh.android.ui.components.SheetHeader
 import net.shesh.android.ui.components.SheshBottomSheet
 import net.shesh.android.ui.components.SheshCard

@@ -63,6 +63,7 @@ import net.shesh.android.core.QrScan
 import net.shesh.android.core.VaultState
 import net.shesh.android.navigation.PlatformKeys
 import net.shesh.android.navigation.Routes
+import net.shesh.android.navigation.openAccountToDisconnect
 import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.account.AccountActions
 import net.shesh.android.ui.account.AccountScreen
@@ -412,7 +413,7 @@ private fun MainContent(
                             onDisconnectAndConnect = {
                                 vm.reset()
                                 disconnectThenConnect = true
-                                nav.navigateTab(Routes.ACCOUNT)
+                                nav.openAccountToDisconnect()
                             },
                         ),
                     )
