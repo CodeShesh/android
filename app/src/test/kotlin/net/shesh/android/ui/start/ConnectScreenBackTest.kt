@@ -24,7 +24,7 @@ class ConnectScreenBackTest {
         onCancel = { pressed += CANCEL },
         onRetry = {},
         onDone = { pressed += DONE },
-        onBack = {},
+        onBack = { pressed += BACK },
         onDisconnectAndConnect = {},
     )
 
@@ -33,6 +33,11 @@ class ConnectScreenBackTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         return pressed
+    }
+
+    @Test
+    fun backOnTheFormLeavesTheSameWayAsTheScreenBackButton() {
+        assertEquals(listOf(BACK), pressBackOn(ConnectStep.FORM))
     }
 
     @Test
@@ -53,5 +58,6 @@ class ConnectScreenBackTest {
     private companion object {
         const val CANCEL = "cancel"
         const val DONE = "done"
+        const val BACK = "back"
     }
 }
