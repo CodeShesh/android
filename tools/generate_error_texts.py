@@ -83,6 +83,7 @@ new = {
  'codes_locked': ("Your codes are locked right now, so this can't be done. The codes screen says why.", 'הקודים נעולים כרגע, ולכן אי אפשר לעשות את זה. מסך הקודים מסביר למה.'),
  'invalid_value': ("The account didn't accept a value in this change. Edit the code and try again.", 'החשבון לא קיבל את אחד הערכים בשינוי הזה. ערכו את הקוד ונסו שוב.'),
  'sync_in_progress': ('A sync is running right now. Try again in a moment.', 'סנכרון רץ כרגע. נסו שוב בעוד רגע.'),
+ 'analytics_send_failed': ("Usage data couldn't be sent. The app tries again later.", 'לא הצלחנו לשלוח את נתוני השימוש. האפליקציה תנסה שוב מאוחר יותר.'),
 }
 app_side = ['account_suspended','desktop_transport_token_stale','internal_error','import_file_too_large','image_too_large','image_decode_failed','shortcut_unusable','export_partial_file_left']
 phone_wording = {

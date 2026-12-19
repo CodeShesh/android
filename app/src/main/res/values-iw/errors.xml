@@ -122,4 +122,5 @@
     <string name="error_codes_locked">הקודים נעולים כרגע, ולכן אי אפשר לעשות את זה. מסך הקודים מסביר למה.</string>
     <string name="error_invalid_value">החשבון לא קיבל את אחד הערכים בשינוי הזה. ערכו את הקוד ונסו שוב.</string>
     <string name="error_sync_in_progress">סנכרון רץ כרגע. נסו שוב בעוד רגע.</string>
+    <string name="error_analytics_send_failed">לא הצלחנו לשלוח את נתוני השימוש. האפליקציה תנסה שוב מאוחר יותר.</string>
 </resources>

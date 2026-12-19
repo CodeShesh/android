@@ -122,4 +122,5 @@
     <string name="error_codes_locked">Your codes are locked right now, so this can\'t be done. The codes screen says why.</string>
     <string name="error_invalid_value">The account didn\'t accept a value in this change. Edit the code and try again.</string>
     <string name="error_sync_in_progress">A sync is running right now. Try again in a moment.</string>
+    <string name="error_analytics_send_failed">Usage data couldn\'t be sent. The app tries again later.</string>
 </resources>

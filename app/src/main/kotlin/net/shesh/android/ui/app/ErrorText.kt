@@ -127,6 +127,7 @@ object ErrorText {
         "codes_locked" to R.string.error_codes_locked,
         "invalid_value" to R.string.error_invalid_value,
         "sync_in_progress" to R.string.error_sync_in_progress,
+        "analytics_send_failed" to R.string.error_analytics_send_failed,
     )
 
     val knownCodes: Set<String> get() = messages.keys
