@@ -19,6 +19,13 @@ class ErrorTextTest {
     }
 
     @Test
+    fun everyServerErrorCodeAPhoneCanReceiveHasAMessage() {
+        val serverCodes = File(SERVER_ERROR_CODES).readLines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        assertTrue(ANDROID_UNLINKED in serverCodes)
+        assertEquals(emptySet<String>(), serverCodes - ErrorText.knownCodes)
+    }
+
+    @Test
     fun appSideErrorCodesHaveMessages() {
         assertEquals(emptySet<String>(), APP_SIDE_CODES - ErrorText.knownCodes)
     }
@@ -56,6 +63,8 @@ class ErrorTextTest {
     private companion object {
         const val SOURCE_ROOT = "src/main/kotlin/net/shesh/android"
         const val CORE_ERROR_CODES = "src/test/resources/core-error-codes.txt"
+        const val SERVER_ERROR_CODES = "src/test/resources/server-error-codes.txt"
+        const val ANDROID_UNLINKED = "android_unlinked"
         const val KOTLIN = "kt"
         const val ERROR_PREFIX = "error_"
         const val WRONG_PASSWORD = "wrong_password"
