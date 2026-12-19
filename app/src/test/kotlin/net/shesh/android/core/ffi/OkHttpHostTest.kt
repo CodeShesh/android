@@ -7,6 +7,7 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import uniffi.shesh_core.HttpException
@@ -21,6 +22,15 @@ class OkHttpHostTest {
 
     @After
     fun stop() = server.close()
+
+    @Test
+    fun aCallConnectsWithinFiveSecondsAndEndsWithinFifteenLikeTheDesktopApp() {
+        val client = OkHttpHost.client()
+        assertEquals(5_000, client.connectTimeoutMillis)
+        assertEquals(15_000, client.callTimeoutMillis)
+        assertTrue(client.readTimeoutMillis >= client.callTimeoutMillis)
+        assertTrue(client.writeTimeoutMillis >= client.callTimeoutMillis)
+    }
 
     @Test
     fun aRequestWithABodyIsSentOnceEvenWhenTheServerAsksForAnImmediateRetry() {
