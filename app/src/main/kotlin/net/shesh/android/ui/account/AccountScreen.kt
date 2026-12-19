@@ -140,6 +140,14 @@ fun AccountScreen(
                 .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp + bottomInset),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (link?.needsReauth == true) {
+                Banner(
+                    text = stringResource(R.string.codes_reauth_text),
+                    tone = BannerTone.WARNING,
+                    actionLabel = stringResource(R.string.codes_reauth_action),
+                    onAction = actions.onReconnect,
+                )
+            }
             when {
                 link == null -> EmptyState(
                     icon = SheshIcons.User,
@@ -166,14 +174,6 @@ fun AccountScreen(
                 }
                 info == null -> LoadingState()
                 else -> {
-                    if (link.needsReauth) {
-                        Banner(
-                            text = stringResource(R.string.codes_reauth_text),
-                            tone = BannerTone.WARNING,
-                            actionLabel = stringResource(R.string.codes_reauth_action),
-                            onAction = actions.onReconnect,
-                        )
-                    }
                     if (errorCode != null) {
                         Banner(
                             text = stringResource(ErrorText.of(errorCode)),
