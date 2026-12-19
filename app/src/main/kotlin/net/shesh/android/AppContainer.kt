@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -56,13 +57,7 @@ class AppContainer(
     val accountSync = AccountSync(core, scope, inFront).also { it.start() }
 
     init {
-        scope.launch {
-            var opened = false
-            inFront.filter { it }.collect {
-                core.sendUsage(appOpened = !opened)
-                opened = true
-            }
-        }
+        scope.launch { sendUsageWhileOpen(core, inFront) }
         scope.launch { core.vaultState.collect { if (it != VaultState.UNLOCKED) handoff.clear() } }
         scope.launch {
             combine(core.vaultState, core.link) { vault, link -> vault to link }.collect { (vault, link) ->
@@ -96,4 +91,15 @@ class AppContainer(
         private fun versionName(context: Context): String =
             context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
+}
+
+internal suspend fun sendUsageWhileOpen(core: SheshCore, foreground: Flow<Boolean>) {
+    var opened = false
+    combine(foreground, core.vaultState) { front, vault -> front && vault != VaultState.LOCKED }
+        .distinctUntilChanged()
+        .filter { it }
+        .collect {
+            core.sendUsage(appOpened = !opened)
+            opened = true
+        }
 }
