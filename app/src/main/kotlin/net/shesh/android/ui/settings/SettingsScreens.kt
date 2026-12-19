@@ -106,6 +106,8 @@ data class SettingsActions(
     val onAutoLockChange: (Int?) -> Unit,
     val onClipboardClearChange: (Int?) -> Unit,
     val onScreenCaptureChange: (Boolean) -> Unit,
+    val onConfirmScreenCapture: () -> Unit,
+    val onCancelScreenCapture: () -> Unit,
     val onThemeChange: (ThemeChoice) -> Unit,
     val onLanguageChange: (LanguageChoice) -> Unit,
     val onAnalyticsChange: (Boolean) -> Unit,
@@ -282,6 +284,26 @@ fun SettingsScreen(
             PrimaryButton(
                 text = stringResource(R.string.settings_shortcut_turn_on),
                 onClick = actions.onConfirmShortcut,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+
+    if (state.screenCaptureConfirmOpen) {
+        SheshDialog(
+            onDismissRequest = actions.onCancelScreenCapture,
+            title = stringResource(R.string.settings_screen_capture_confirm_title),
+            text = stringResource(R.string.settings_screen_capture_confirm_text),
+            icon = SheshIcons.ShieldCheck,
+        ) {
+            GhostButton(
+                text = stringResource(R.string.common_cancel),
+                onClick = actions.onCancelScreenCapture,
+                modifier = Modifier.weight(1f),
+            )
+            PrimaryButton(
+                text = stringResource(R.string.settings_screen_capture_allow),
+                onClick = actions.onConfirmScreenCapture,
                 modifier = Modifier.weight(1f),
             )
         }

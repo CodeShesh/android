@@ -104,14 +104,44 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun screenCaptureIsOffByDefaultAndTurningItOnIsShownAndSaved() {
+    fun turningScreenCaptureOnAsksFirstAndSavesNothingUntilAllowed() {
         val settings = settingsOver(unlockedFakeCore())
         assertFalse(settings.state.value.allowScreenCapture)
         settings.requestScreenCapture(true)
         main.settle()
+        assertTrue(settings.state.value.screenCaptureConfirmOpen)
+        assertFalse(settings.state.value.allowScreenCapture)
+        assertFalse(AppPreferences(sharedPreferences.reopen()).allowScreenCapture.value)
+        settings.confirmScreenCapture()
+        main.settle()
+        assertFalse(settings.state.value.screenCaptureConfirmOpen)
         assertTrue(settings.state.value.allowScreenCapture)
         assertNull(settings.state.value.errorCode)
         assertTrue(AppPreferences(sharedPreferences.reopen()).allowScreenCapture.value)
+    }
+
+    @Test
+    fun cancellingTheScreenCaptureConfirmationKeepsItOff() {
+        val settings = settingsOver(unlockedFakeCore())
+        settings.requestScreenCapture(true)
+        settings.cancelScreenCapture()
+        main.settle()
+        assertFalse(settings.state.value.screenCaptureConfirmOpen)
+        assertFalse(settings.state.value.allowScreenCapture)
+        assertFalse(AppPreferences(sharedPreferences.reopen()).allowScreenCapture.value)
+    }
+
+    @Test
+    fun turningScreenCaptureOffSavesWithoutAsking() {
+        val settings = settingsOver(unlockedFakeCore())
+        settings.requestScreenCapture(true)
+        settings.confirmScreenCapture()
+        main.settle()
+        settings.requestScreenCapture(false)
+        main.settle()
+        assertFalse(settings.state.value.screenCaptureConfirmOpen)
+        assertFalse(settings.state.value.allowScreenCapture)
+        assertFalse(AppPreferences(sharedPreferences.reopen()).allowScreenCapture.value)
     }
 
     @Test
@@ -119,6 +149,7 @@ class SettingsViewModelTest {
         val settings = settingsOver(unlockedFakeCore())
         sharedPreferences.diskWritesFail = true
         settings.requestScreenCapture(true)
+        settings.confirmScreenCapture()
         main.settle()
         assertFalse(settings.state.value.allowScreenCapture)
         assertTrue(settings.state.value.screenCaptureNotSaved)
@@ -127,6 +158,7 @@ class SettingsViewModelTest {
         assertTrue(settings.state.value.screenCaptureNotSaved)
         sharedPreferences.diskWritesFail = false
         settings.requestScreenCapture(true)
+        settings.confirmScreenCapture()
         main.settle()
         assertTrue(settings.state.value.allowScreenCapture)
         assertFalse(settings.state.value.screenCaptureNotSaved)

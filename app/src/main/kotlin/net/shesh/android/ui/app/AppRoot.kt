@@ -623,6 +623,8 @@ private fun MainContent(
                             onAutoLockChange = settingsVm::setAutoLock,
                             onClipboardClearChange = settingsVm::setClipboardClear,
                             onScreenCaptureChange = settingsVm::requestScreenCapture,
+                            onConfirmScreenCapture = settingsVm::confirmScreenCapture,
+                            onCancelScreenCapture = settingsVm::cancelScreenCapture,
                             onThemeChange = settingsVm::setTheme,
                             onLanguageChange = settingsVm::setLanguage,
                             onAnalyticsChange = settingsVm::setAnalytics,

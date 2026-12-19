@@ -268,6 +268,9 @@
     <string name="settings_screen_capture">לאפשר צילום מסך</string>
     <string name="settings_screen_capture_not_saved">לא ניתן לוודא שההגדרה נשמרה. ייתכן שצילום המסך יהיה מותר בפתיחה הבאה.</string>
     <string name="settings_screen_capture_desc">כשהאפשרות פעילה, הקודים והמפתחות הסודיים שלכם יכולים להופיע בצילומי מסך, בהקלטות מסך, בשיתוף מסך ובתצוגת האפליקציות האחרונות</string>
+    <string name="settings_screen_capture_confirm_title">לאפשר צילום מסך?</string>
+    <string name="settings_screen_capture_confirm_text">הקודים והמפתחות הסודיים שלכם יוכלו להופיע בצילומי מסך, בהקלטות מסך, בשיתוף מסך ובתצוגת האפליקציות האחרונות.</string>
+    <string name="settings_screen_capture_allow">לאפשר</string>
     <string name="settings_shortcut">פתיחה בטביעת אצבע או בזיהוי פנים</string>
     <string name="settings_shortcut_desc">פתיחת הכספת בטביעת אצבע, בזיהוי פנים או בנעילת המסך של הטלפון, בלי להקליד את סיסמת הכספת</string>
     <string name="settings_shortcut_invalidated">לא הצלחנו להשתמש בפתיחה המהירה, ולכן היא כובתה. אפשר להפעיל אותה שוב כאן.</string>

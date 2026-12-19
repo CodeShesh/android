@@ -29,6 +29,7 @@ data class SettingsUiState(
     val clipboardClearSeconds: Int? = null,
     val allowScreenCapture: Boolean = false,
     val screenCaptureNotSaved: Boolean = false,
+    val screenCaptureConfirmOpen: Boolean = false,
     val shortcut: ShortcutState = ShortcutState.OFF,
     val shortcutExplainOpen: Boolean = false,
     val link: LinkInfo? = null,
@@ -87,6 +88,15 @@ class SettingsViewModel(
     fun setClipboardClear(seconds: Int?) = preferences.setClipboardClear(seconds)
 
     fun requestScreenCapture(allow: Boolean) {
+        if (allow) local.update { it.copy(screenCaptureConfirmOpen = true) } else saveScreenCapture(false)
+    }
+    fun cancelScreenCapture() = local.update { it.copy(screenCaptureConfirmOpen = false) }
+    fun confirmScreenCapture() {
+        local.update { it.copy(screenCaptureConfirmOpen = false) }
+        saveScreenCapture(true)
+    }
+
+    private fun saveScreenCapture(allow: Boolean) {
         val saved = preferences.setAllowScreenCapture(allow)
         local.update { it.copy(screenCaptureNotSaved = !saved) }
     }
