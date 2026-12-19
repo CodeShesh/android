@@ -50,18 +50,44 @@ class AppViewModelTest {
     }
 
     @Test
-    fun unlinkedByServerScenarioShowsTheWallUntilDismissed() {
+    fun aServerUnlinkRemovesTheAccountBeforeTheMessageAndDismissingOnlyClosesIt() {
         val core = unlockedFakeCore()
         val app = appOver(core)
         switchTo(FakeScenario.UNLINKED_BY_SERVER)
         assertEquals(AppWall.UNLINKED_BY_SERVER, app.state.value.wall)
-        assertTrue(app.state.value.linked)
-        app.dismissWall()
-        main.settle()
-        assertEquals(AppWall.NONE, app.state.value.wall)
         assertFalse(app.state.value.linked)
         assertTrue(core.codes().none { it.onAccount })
         assertTrue(core.codes().isNotEmpty())
+        app.dismissWall()
+        main.settle()
+        assertEquals(AppWall.NONE, app.state.value.wall)
+        assertNull(app.state.value.unlinked)
+    }
+
+    @Test
+    fun aDisconnectLiftsTheUpdateWallAndAServerUnlinkDoesToo() {
+        val core = unlockedFakeCore(FakeScenario.UPDATE_REQUIRED)
+        val app = appOver(core)
+        assertEquals(AppWall.UPDATE_REQUIRED, app.state.value.wall)
+        runBlocking { core.disconnect(core.disconnectPreview()) }
+        main.settle()
+        assertEquals(AppWall.NONE, app.state.value.wall)
+        assertFalse(app.state.value.linked)
+
+        switchTo(FakeScenario.UPDATE_REQUIRED)
+        core.unlinkByServer()
+        main.settle()
+        assertEquals(AppWall.UNLINKED_BY_SERVER, app.state.value.wall)
+    }
+
+    @Test
+    fun theUpdateWallStaysAcrossALock() {
+        val core = unlockedFakeCore(FakeScenario.UPDATE_REQUIRED)
+        val app = appOver(core)
+        app.lock()
+        main.settle()
+        assertEquals(AppWall.UPDATE_REQUIRED, app.state.value.wall)
+        assertEquals(VaultState.LOCKED, app.state.value.vaultState)
     }
 
     @Test

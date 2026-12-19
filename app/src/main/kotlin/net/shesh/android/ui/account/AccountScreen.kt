@@ -588,7 +588,7 @@ private fun DisconnectSection(busy: Boolean, onDisconnect: () -> Unit) {
 }
 
 @Composable
-private fun DisconnectPreviewDialog(
+internal fun DisconnectPreviewDialog(
     preview: DisconnectPreview,
     changed: Boolean,
     onConfirm: () -> Unit,
@@ -685,7 +685,7 @@ private fun PreviewLine(
 }
 
 @Composable
-private fun DisconnectResultDialog(
+internal fun DisconnectResultDialog(
     result: DisconnectResult.Disconnected,
     onDismiss: () -> Unit,
 ) {

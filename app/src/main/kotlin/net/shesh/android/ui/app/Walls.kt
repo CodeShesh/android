@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
 import net.shesh.android.core.AccountUnlinked
+import net.shesh.android.ui.components.DangerButton
 import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.InfoDialog
 import net.shesh.android.ui.components.PrimaryButton
@@ -44,6 +45,8 @@ private val WallIconGlyph = 28.dp
 @Composable
 fun UpdateRequiredWall(
     onClose: () -> Unit,
+    onDisconnect: (() -> Unit)?,
+    disconnecting: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = SheshTheme.colors
@@ -104,6 +107,16 @@ fun UpdateRequiredWall(
                         .padding(top = 4.dp)
                         .fillMaxWidth(),
                 )
+                if (onDisconnect != null) {
+                    DangerButton(
+                        text = stringResource(R.string.account_disconnect),
+                        onClick = onDisconnect,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !disconnecting,
+                        loading = disconnecting,
+                        icon = SheshIcons.Power,
+                    )
+                }
             }
         }
     }

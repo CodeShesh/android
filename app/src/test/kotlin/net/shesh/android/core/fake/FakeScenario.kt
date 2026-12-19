@@ -23,7 +23,7 @@ data class FakeConditions(
 
 enum class LinkOutcome { APPROVED, EXPIRED, ACCOUNT_MISMATCH, ACCOUNT_UNKNOWN, OFFLINE }
 
-enum class DisconnectOutcome { SYNCED, PENDING_CHANGES, OFFLINE_UNKNOWN_KEPT, SERVER_UNREACHABLE }
+enum class DisconnectOutcome { SYNCED, PENDING_CHANGES, OFFLINE_UNKNOWN_KEPT, SERVER_UNREACHABLE, SAVE_FAILS }
 
 enum class FakeScenario(val conditions: FakeConditions) {
     LOCAL(FakeConditions()),
@@ -35,6 +35,8 @@ enum class FakeScenario(val conditions: FakeConditions) {
     DENIED(FakeConditions(linked = true, organization = true, denied = true)),
     FAIL_CLOSED(FakeConditions(linked = true, organization = true, failClosed = true)),
     UPDATE_REQUIRED(FakeConditions(linked = true, updateRequired = true)),
+    UPDATE_REQUIRED_PENDING_CHANGES(FakeConditions(linked = true, updateRequired = true, disconnect = DisconnectOutcome.PENDING_CHANGES)),
+    UPDATE_REQUIRED_SAVE_FAILS(FakeConditions(linked = true, updateRequired = true, disconnect = DisconnectOutcome.SAVE_FAILS)),
     UNLINKED_BY_SERVER(FakeConditions(linked = true, unlinkedByServer = true)),
     NEEDS_REAUTH(FakeConditions(linked = true, needsReauth = true)),
     LINK_EXPIRED(FakeConditions(linkOutcome = LinkOutcome.EXPIRED)),

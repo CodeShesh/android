@@ -255,6 +255,19 @@ class CodeEditViewModelTest {
         assertNull(form.state.value.revealedSecret)
     }
 
+    @Test
+    fun revealIsRefusedOnceAnUpdateIsRequired() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val form = formOver(core, core.code(GOOGLE).id)
+        core.requireUpdate()
+        form.requestReveal()
+        form.onReauthPasswordChange(MASTER_PASSWORD)
+        form.reauthWithPassword()
+        main.settle()
+        assertEquals(UPDATE_REQUIRED, form.state.value.reauth.errorCode)
+        assertNull(form.state.value.revealedSecret)
+    }
+
     private companion object {
         const val NEW_LABEL = "Example"
         const val RENAMED = "Renamed"
@@ -273,5 +286,6 @@ class CodeEditViewModelTest {
         const val INVALID_LINK = "invalid_otpauth_link"
         const val LIMIT_REACHED = "credential_limit_reached"
         const val SERVER_CHECK_REQUIRED = "server_check_required_by_org"
+        const val UPDATE_REQUIRED = "app_update_required"
     }
 }

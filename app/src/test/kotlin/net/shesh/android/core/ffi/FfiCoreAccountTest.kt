@@ -16,9 +16,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import net.shesh.android.core.AppWall
 import net.shesh.android.core.CodeDraft
 import net.shesh.android.core.CodesLock
 import net.shesh.android.core.CoreException
+import net.shesh.android.core.DisconnectResult
 import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.LinkProgress
 import net.shesh.android.core.OtpAlgorithm
@@ -27,6 +29,7 @@ import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.randomPassword
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -147,17 +150,7 @@ class FfiCoreAccountTest {
         val core = newCore().apply { createVault(password) }
         val code = core.addCode(CodeDraft(LABEL, "", randomOtpSecret(), OtpAlgorithm.SHA1, DIGITS, PERIOD, null, emptyList()))
         assertTrue(core.codeValues().containsKey(code.id))
-        val linkAnswer = """{"connected":true,"access_token":"${randomPassword()}","user_id":"${UUID.randomUUID()}",""" +
-            """"transport_server_public_key":"${serverPublicKey()}"}"""
-        host.answer = { request ->
-            when {
-                request.url.endsWith(INIT_ROUTE) -> ok(initAnswer())
-                request.url.endsWith(CHECK_ROUTE) -> ok(linkAnswer)
-                else -> HttpResponse(FORBIDDEN, emptyList(), SUSPENDED_ANSWER.encodeToByteArray())
-            }
-        }
-        core.linkStart(SERVER)
-        assertEquals(LinkProgress.Approved, core.linkPoll())
+        link(core) { HttpResponse(FORBIDDEN, emptyList(), SUSPENDED_ANSWER.encodeToByteArray()) }
 
         assertEquals(ACCOUNT_SUSPENDED, failureOf { core.sync(forced = true) })
         assertEquals(CodesLock.ACCOUNT_NOT_ACTIVE, core.snapshot.value?.codesLock)
@@ -169,6 +162,48 @@ class FfiCoreAccountTest {
         val direct = Core(config())
         mapped { direct.vaultUnlock(password) }
         assertEquals(CODES_LOCKED, failureOf { mapped { direct.codeFor(code.id, System.currentTimeMillis().toULong() / 1000u) } })
+    }
+
+    @Test
+    fun anUpdateRefusalHidesCodesUntilADisconnectAndThenTheLocalCodesWork() = runBlocking {
+        val core = newCore().apply { createVault(password) }
+        link(core) { request ->
+            if (request.url.endsWith(SYNC_ROUTE)) HttpResponse(UPGRADE_REQUIRED, emptyList(), EMPTY_JSON.encodeToByteArray())
+            else throw HttpException.Unreachable()
+        }
+        val code = core.addCode(CodeDraft(LABEL, "", randomOtpSecret(), OtpAlgorithm.SHA1, DIGITS, PERIOD, null, emptyList()))
+        val prepared = core.export(ExportFormat.JSON, null, Reauth.Password(password))
+        assertTrue(core.isCurrent(prepared.generation))
+
+        core.sync(forced = true)
+
+        assertEquals(AppWall.UPDATE_REQUIRED, core.wall.value)
+        assertTrue(core.codeValues().isEmpty())
+        assertEquals(UPDATE_REQUIRED, failureOf { core.export(ExportFormat.JSON, null, Reauth.Password(password)) })
+        assertEquals(UPDATE_REQUIRED, failureOf { core.revealSecret(code.id, Reauth.Password(password)) })
+        assertFalse(core.isCurrent(prepared.generation))
+        val preview = core.disconnectPreview()
+        assertEquals(listOf(LABEL), preview.kept.map { it.label })
+
+        assertTrue(core.disconnect(preview) is DisconnectResult.Disconnected)
+
+        assertEquals(AppWall.NONE, core.wall.value)
+        assertNull(core.link.value)
+        assertTrue(core.codeValues().containsKey(code.id))
+    }
+
+    private suspend fun link(core: FfiCore, otherwise: (HttpRequest) -> HttpResponse) {
+        val linkAnswer = """{"connected":true,"access_token":"${randomPassword()}","user_id":"${UUID.randomUUID()}",""" +
+            """"transport_server_public_key":"${serverPublicKey()}"}"""
+        host.answer = { request ->
+            when {
+                request.url.endsWith(INIT_ROUTE) -> ok(initAnswer())
+                request.url.endsWith(CHECK_ROUTE) -> ok(linkAnswer)
+                else -> otherwise(request)
+            }
+        }
+        core.linkStart(SERVER)
+        assertEquals(LinkProgress.Approved, core.linkPoll())
     }
 
     private fun serverPublicKey(): String {
@@ -213,6 +248,10 @@ class FfiCoreAccountTest {
         const val SUSPENDED_ANSWER = """{"detail":"account_suspended"}"""
         const val ACCOUNT_SUSPENDED = "account_suspended"
         const val CODES_LOCKED = "codes_locked"
+        const val SYNC_ROUTE = "/api/v1/android/sync"
+        const val UPGRADE_REQUIRED: UShort = 426u
+        const val EMPTY_JSON = "{}"
+        const val UPDATE_REQUIRED = "app_update_required"
         const val LABEL = "Locked"
         const val DIGITS = 6
         const val PERIOD = 30

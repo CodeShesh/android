@@ -119,6 +119,7 @@ class FfiCore(
     @Volatile private var accessEpoch = 0L
     private var lastGeneration: Long? = null
     private var lastCodesLock = CodesLock.NONE
+    private var lastUpdateRequired = false
 
     override val vaultState: StateFlow<VaultState> = _vaultState.asStateFlow()
     override val snapshot: StateFlow<VaultSnapshot?> = _snapshot.asStateFlow()
@@ -633,7 +634,7 @@ class FfiCore(
             }
             _link.value = link?.let { LinkInfo(it.email.orEmpty(), policy.orgName.ifBlank { null }, it.language, it.needsReauth, it.lastSyncAt?.times(MILLIS), it.serverUrl) }
             val snapshot = if (state == VaultState.UNLOCKED) snapshotOf(core.listData(), policy, link) else null
-            trackAccess(if (state == VaultState.UNLOCKED) core.unlockGeneration().toLong() else null, snapshot?.codesLock ?: CodesLock.NONE)
+            trackAccess(if (state == VaultState.UNLOCKED) core.unlockGeneration().toLong() else null, snapshot?.codesLock ?: CodesLock.NONE, policy.updateRequired)
             _snapshot.value = snapshot
             val was = _vaultState.value
             _vaultState.value = state
@@ -647,13 +648,15 @@ class FfiCore(
         }
     }
 
-    private fun trackAccess(generation: Long?, codesLock: CodesLock) {
+    private fun trackAccess(generation: Long?, codesLock: CodesLock, updateRequired: Boolean) {
         if (generation != lastGeneration) {
             lastGeneration = generation
             accessEpoch++
         }
         if (codesLock != CodesLock.NONE && lastCodesLock == CodesLock.NONE) accessEpoch++
         lastCodesLock = codesLock
+        if (updateRequired && !lastUpdateRequired) accessEpoch++
+        lastUpdateRequired = updateRequired
     }
 
     private fun quotaOf(link: LinkStatusDto): Quota? {
