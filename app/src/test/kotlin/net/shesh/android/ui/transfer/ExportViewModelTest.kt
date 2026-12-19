@@ -115,6 +115,16 @@ class ExportViewModelTest {
     }
 
     @Test
+    fun exportIsRefusedOnceAnUpdateIsRequired() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val export = exportOver(core)
+        core.requireUpdate()
+        export.exportJson(MASTER_PASSWORD)
+        assertEquals(UPDATE_REQUIRED, export.state.value.errorCode)
+        assertNull(export.state.value.file)
+    }
+
+    @Test
     fun failClosedPolicyForbidsExport() {
         val export = exportOver(unlockedFakeCore(FakeScenario.FAIL_CLOSED))
         assertTrue(export.state.value.forbidden)
@@ -174,6 +184,7 @@ class ExportViewModelTest {
 
     private companion object {
         const val EXPORT_FORBIDDEN = "export_forbidden_by_org"
+        const val UPDATE_REQUIRED = "app_update_required"
         const val WRONG_PASSWORD = "wrong_password"
         const val WRONG_SUFFIX = "x"
         const val JSON_EXTENSION = ".json"

@@ -5,6 +5,7 @@ import net.shesh.android.core.CodeDraft
 import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
+import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.codes
 import net.shesh.android.support.randomOtpSecret
@@ -54,6 +55,31 @@ class AccountViewModelTest {
         assertEquals(accountCodes.size, preview.deletedCount)
         assertEquals(accountCodes.map { it.label }, preview.deleted.map { it.label })
         assertEquals(listOf(LOCAL_ONLY), preview.kept.map { it.label })
+    }
+
+    @Test
+    fun lockingClosesAnOpenDisconnectPreview() {
+        val core = unlockedFakeCore(FakeScenario.UPDATE_REQUIRED)
+        val account = accountOver(core)
+        account.previewDisconnect()
+        runBlocking { core.lock() }
+        main.settle()
+        assertNull(account.state.value.disconnectPreview)
+        runBlocking { core.unlock(MASTER_PASSWORD) }
+        main.settle()
+        assertNull(account.state.value.disconnectPreview)
+    }
+
+    @Test
+    fun aDisconnectWhoseSaveFailsStillUnlinksAndShowsTheErrorWithoutASuccess() {
+        val core = unlockedFakeCore(FakeScenario.UPDATE_REQUIRED_SAVE_FAILS)
+        val account = accountOver(core)
+        account.previewDisconnect()
+        account.confirmDisconnect()
+        main.settle()
+        assertEquals(IO_ERROR, account.state.value.errorCode)
+        assertNull(account.state.value.disconnected)
+        assertNull(core.link.value)
     }
 
     @Test
@@ -192,5 +218,6 @@ class AccountViewModelTest {
         const val NETWORK_ERROR = "network_error"
         const val DEVICE_IS_CURRENT = "device_is_this_device"
         const val LOCAL_ONLY = "Router"
+        const val IO_ERROR = "io_error"
     }
 }

@@ -123,12 +123,29 @@ class FakeCore(
         }
         _crashReportWaiting.value = conditions.crashReportWaiting
         _syncStatus.value = if (conditions.linked) syncOutcome() else SyncStatus.IDLE
-        _accountUnlinked.value = if (conditions.unlinkedByServer) AccountUnlinked(codes.count { it.onAccount }, 0, codes.count { !it.onAccount }) else null
-        _wall.value = when {
-            conditions.updateRequired -> AppWall.UPDATE_REQUIRED
-            conditions.unlinkedByServer -> AppWall.UNLINKED_BY_SERVER
-            else -> AppWall.NONE
-        }
+        _accountUnlinked.value = null
+        if (conditions.unlinkedByServer) unlinkByServer() else publish()
+    }
+
+    fun requireUpdate() {
+        conditions = conditions.copy(updateRequired = true)
+        generation++
+        publish()
+    }
+
+    fun unlinkByServer() {
+        _accountUnlinked.value = AccountUnlinked(codes.count { it.onAccount }, 0, codes.count { !it.onAccount })
+        codes.removeAll { it.onAccount }
+        collections = emptyList()
+        generation++
+        unlink()
+    }
+
+    private fun unlink() {
+        conditions = conditions.copy(linked = false, organization = false, needsReauth = false, updateRequired = false)
+        linkWhileLocked = null
+        _syncStatus.value = SyncStatus.IDLE
+        seedAccount()
         publish()
     }
 
@@ -220,7 +237,7 @@ class FakeCore(
         _shortcut.value = if (enabled) ShortcutState.ON else ShortcutState.OFF
     }
 
-    override suspend fun codeValues(): Map<String, CodeValue> = codeValuesAt(clock())
+    override suspend fun codeValues(): Map<String, CodeValue> = if (conditions.updateRequired) emptyMap() else codeValuesAt(clock())
 
     fun codeValuesAt(now: Long): Map<String, CodeValue> = codes.associate { code ->
         val window = now / 1000 / code.period
@@ -294,6 +311,7 @@ class FakeCore(
         work()
         checkReauth(reauth)
         if (lockState() != CodesLock.NONE) throw CoreException("server_check_required_by_org")
+        if (conditions.updateRequired) throw CoreException(APP_UPDATE_REQUIRED)
         if (codes.none { it.id == id }) throw CoreException("not_found")
         return randomBase32(32)
     }
@@ -450,6 +468,7 @@ class FakeCore(
         checkReauth(reauth)
         if (conditions.forbidExport || conditions.failClosed) throw CoreException("export_forbidden_by_org")
         if (lockState() != CodesLock.NONE) throw CoreException("server_check_required_by_org")
+        if (conditions.updateRequired) throw CoreException(APP_UPDATE_REQUIRED)
         if (format == ExportFormat.AEGIS_ENCRYPTED && (filePassword?.length ?: 0) < MIN_PASSWORD) throw CoreException("password_too_short")
         val (extension, mime) = when (format) {
             ExportFormat.AEGIS_ENCRYPTED -> EXT_JSON to MIME_JSON
@@ -600,7 +619,12 @@ class FakeCore(
 
     override suspend fun disconnectPreview(): DisconnectPreview {
         work()
+        requireUnlocked()
         return currentPreview()
+    }
+
+    private fun requireUnlocked() {
+        if (_vaultState.value != VaultState.UNLOCKED) throw CoreException("locked")
     }
 
     private fun currentPreview(): DisconnectPreview {
@@ -619,6 +643,7 @@ class FakeCore(
 
     override suspend fun disconnect(preview: DisconnectPreview): DisconnectResult {
         work()
+        requireUnlocked()
         if (pendingChanges > 0) {
             pendingChanges = 0
             return DisconnectResult.Changed(currentPreview())
@@ -628,28 +653,18 @@ class FakeCore(
         codes.removeAll { it.onAccount && it.id != unknownKept }
         codes.replaceAll { if (it.id == unknownKept) it.copy(onAccount = false) else it }
         collections = emptyList()
-        phones.clear()
-        devices.clear()
-        val serverReached = conditions.disconnect != DisconnectOutcome.SERVER_UNREACHABLE
-        conditions = conditions.copy(linked = false, organization = false, needsReauth = false)
-        _syncStatus.value = SyncStatus.IDLE
-        seedAccount()
-        publish()
-        return DisconnectResult.Disconnected(serverReached)
+        val outcome = conditions.disconnect
+        unlink()
+        if (outcome == DisconnectOutcome.SAVE_FAILS) throw CoreException("io_error")
+        return DisconnectResult.Disconnected(serverReached = outcome != DisconnectOutcome.SERVER_UNREACHABLE)
     }
 
     private fun unknownOutcomeCodeId(): String? =
         if (conditions.disconnect == DisconnectOutcome.OFFLINE_UNKNOWN_KEPT) codes.firstOrNull { it.onAccount && !it.isShared }?.id else null
 
     override suspend fun dismissWall() {
-        if (_wall.value == AppWall.UNLINKED_BY_SERVER) {
-            codes.removeAll { it.onAccount }
-            conditions = conditions.copy(linked = false, unlinkedByServer = false, organization = false)
-            seedAccount()
-            publish()
-        }
-        _wall.value = AppWall.NONE
         _accountUnlinked.value = null
+        publish()
     }
 
     override suspend fun phones(): List<Phone> {
@@ -814,6 +829,11 @@ class FakeCore(
     }
 
     private fun publish() {
+        _wall.value = when {
+            conditions.updateRequired -> AppWall.UPDATE_REQUIRED
+            _accountUnlinked.value != null -> AppWall.UNLINKED_BY_SERVER
+            else -> AppWall.NONE
+        }
         if (_vaultState.value != VaultState.UNLOCKED) {
             _snapshot.value = null
         } else {
@@ -846,6 +866,7 @@ class FakeCore(
     private companion object {
         const val MIN_PASSWORD = 8
         const val PENDING_CHANGES = 2
+        const val APP_UPDATE_REQUIRED = "app_update_required"
         private const val UTF_8 = "UTF-8"
         const val MAX_FOLDER_NAME = 100
         const val DEFAULT_DIGITS = 6

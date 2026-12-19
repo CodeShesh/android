@@ -68,6 +68,8 @@ import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.account.AccountActions
 import net.shesh.android.ui.account.AccountScreen
 import net.shesh.android.ui.account.AccountViewModel
+import net.shesh.android.ui.account.DisconnectPreviewDialog
+import net.shesh.android.ui.account.DisconnectResultDialog
 import net.shesh.android.ui.codes.AddCodeActions
 import net.shesh.android.ui.codes.AddCodeSheet
 import net.shesh.android.ui.codes.CardAction
@@ -136,7 +138,9 @@ fun AppRoot(container: AppContainer) {
         }
     }
     val startVm = viewModel { StartViewModel(container.core) }
+    val wallAccountVm = viewModel { AccountViewModel(container.core, container.accountSync) }
     val app by appVm.state.collectAsStateWithLifecycle()
+    val wallAccount by wallAccountVm.state.collectAsStateWithLifecycle()
     val settings by settingsVm.state.collectAsStateWithLifecycle()
     val showWelcome by startVm.showWelcome.collectAsStateWithLifecycle()
     val screenCaptureAllowed by container.preferences.allowScreenCapture.collectAsStateWithLifecycle()
@@ -163,7 +167,6 @@ fun AppRoot(container: AppContainer) {
                     .windowInsetsPadding(WindowInsets.statusBars),
             ) {
                 when {
-                    app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(onClose = { activity?.finish() })
                     app.vaultState == VaultState.NO_VAULT -> {
                         ShownScreen(container, AnalyticsScreen.CREATE)
                         val state by startVm.create.collectAsStateWithLifecycle()
@@ -187,11 +190,32 @@ fun AppRoot(container: AppContainer) {
                             appearance = appearance,
                         )
                     }
+                    app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(
+                        onClose = { activity?.finish() },
+                        onDisconnect = if (app.linked) ({ wallAccountVm.requestDisconnect() }) else null,
+                        disconnecting = wallAccount.busy,
+                    )
                     else -> {
                         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
                             MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
                         }
                     }
+                }
+            }
+            if (app.vaultState == VaultState.UNLOCKED) {
+                wallAccount.disconnectPreview?.let { preview ->
+                    DisconnectPreviewDialog(
+                        preview = preview,
+                        changed = wallAccount.disconnectChanged,
+                        onConfirm = wallAccountVm::confirmDisconnect,
+                        onCancel = wallAccountVm::cancelDisconnect,
+                    )
+                }
+                wallAccount.disconnected?.let { result ->
+                    DisconnectResultDialog(result = result, onDismiss = wallAccountVm::clearDisconnectResult)
+                }
+                wallAccount.errorCode?.let { code ->
+                    InfoDialog(text = stringResource(ErrorText.of(code)), onDismiss = wallAccountVm::clearError)
                 }
             }
             if (app.wall == AppWall.UNLINKED_BY_SERVER && app.vaultState == VaultState.UNLOCKED) {
