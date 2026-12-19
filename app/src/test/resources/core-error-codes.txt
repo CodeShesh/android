@@ -4,6 +4,7 @@ aegis_invalid_file
 aegis_not_encrypted
 aegis_unsupported_version
 aegis_wrong_password
+analytics_rejected
 analytics_send_failed
 android_device_not_found
 android_transport_key_required
