@@ -132,6 +132,19 @@ class UpdateWallFlowTest {
     }
 
     @Test
+    fun aPreviewStaysOpenWhenTheWallLiftsAndCanStillBeConfirmed() {
+        showWall()
+        click(R.string.account_disconnect)
+        core.applyScenario(FakeScenario.LINKED)
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.wall_update_title)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.account_disconnect_title)).assertExists()
+        click(R.string.account_disconnect_confirm)
+        compose.onAllNodesWithText(text(R.string.account_disconnected_title)).assertCountEquals(1)
+        assertNull(core.link.value)
+    }
+
+    @Test
     fun recreatingTheActivityKeepsTheWallAndTheOpenPreview() {
         showWall()
         click(R.string.account_disconnect)

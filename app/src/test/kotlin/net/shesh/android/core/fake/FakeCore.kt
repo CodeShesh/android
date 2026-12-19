@@ -142,7 +142,8 @@ class FakeCore(
     }
 
     private fun unlink() {
-        conditions = conditions.copy(linked = false, organization = false, needsReauth = false, updateRequired = false, unlinkedByServer = false)
+        conditions = conditions.copy(linked = false, organization = false, needsReauth = false, updateRequired = false)
+        linkWhileLocked = null
         _syncStatus.value = SyncStatus.IDLE
         seedAccount()
         publish()

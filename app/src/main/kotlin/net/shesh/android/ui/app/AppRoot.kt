@@ -190,21 +190,11 @@ fun AppRoot(container: AppContainer) {
                             appearance = appearance,
                         )
                     }
-                    app.wall == AppWall.UPDATE_REQUIRED -> {
-                        UpdateRequiredWall(
-                            onClose = { activity?.finish() },
-                            onDisconnect = if (app.linked) ({ wallAccountVm.requestDisconnect() }) else null,
-                            disconnecting = wallAccount.busy,
-                        )
-                        wallAccount.disconnectPreview?.let { preview ->
-                            DisconnectPreviewDialog(
-                                preview = preview,
-                                changed = wallAccount.disconnectChanged,
-                                onConfirm = wallAccountVm::confirmDisconnect,
-                                onCancel = wallAccountVm::cancelDisconnect,
-                            )
-                        }
-                    }
+                    app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(
+                        onClose = { activity?.finish() },
+                        onDisconnect = if (app.linked) ({ wallAccountVm.requestDisconnect() }) else null,
+                        disconnecting = wallAccount.busy,
+                    )
                     else -> {
                         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
                             MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
@@ -213,6 +203,14 @@ fun AppRoot(container: AppContainer) {
                 }
             }
             if (app.vaultState == VaultState.UNLOCKED) {
+                wallAccount.disconnectPreview?.let { preview ->
+                    DisconnectPreviewDialog(
+                        preview = preview,
+                        changed = wallAccount.disconnectChanged,
+                        onConfirm = wallAccountVm::confirmDisconnect,
+                        onCancel = wallAccountVm::cancelDisconnect,
+                    )
+                }
                 wallAccount.disconnected?.let { result ->
                     DisconnectResultDialog(result = result, onDismiss = wallAccountVm::clearDisconnectResult)
                 }
