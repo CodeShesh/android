@@ -249,8 +249,8 @@
     <string name="settings_select_change">change</string>
     <string name="settings_version">Version</string>
     <string name="settings_about">About Code Shesh</string>
-    <string name="settings_analytics">Send anonymous usage data</string>
-    <string name="settings_analytics_desc">Helps us improve the app. No personal data or codes are sent.</string>
+    <string name="settings_analytics">Send usage data</string>
+    <string name="settings_analytics_desc">It includes a random ID for this installation. No codes or account details are sent.</string>
     <string name="settings_crash">Send crash reports</string>
     <string name="settings_crash_desc">Sends technical crash details with this installation\'s identifier. No codes or account details.</string>
     <string name="settings_footer">Version %1$s · %2$s</string>

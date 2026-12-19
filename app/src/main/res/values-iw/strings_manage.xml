@@ -275,8 +275,8 @@
     <string name="settings_select_change">לשנות</string>
     <string name="settings_version">גרסה</string>
     <string name="settings_about">אודות קוד שש</string>
-    <string name="settings_analytics">שליחת נתוני שימוש אנונימיים</string>
-    <string name="settings_analytics_desc">עוזר לנו לשפר את האפליקציה. לא נשלח מידע אישי או קודים.</string>
+    <string name="settings_analytics">שליחת נתוני שימוש</string>
+    <string name="settings_analytics_desc">הנתונים כוללים מזהה אקראי של ההתקנה הזו, בלי קודים ובלי פרטי חשבון.</string>
     <string name="settings_crash">שליחת דוחות קריסה</string>
     <string name="settings_crash_desc">שולח פרטים טכניים על קריסות עם המזהה של ההתקנה הזו. בלי קודים ובלי פרטי חשבון.</string>
     <string name="settings_footer">גרסה %1$s · %2$s</string>
