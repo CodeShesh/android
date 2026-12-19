@@ -137,7 +137,18 @@ class AccountViewModelTest {
         val account = accountOver(unlockedFakeCore(FakeScenario.OFFLINE))
         account.load()
         main.settle()
-        assertEquals(NETWORK_ERROR, account.state.value.errorCode)
+        assertEquals(NETWORK_ERROR, account.state.value.loadErrorCode)
+    }
+
+    @Test
+    fun aCancelledDisconnectAfterAFailedLoadStillOffersRetryAndDisconnect() {
+        val account = accountOver(unlockedFakeCore(FakeScenario.OFFLINE))
+        account.load()
+        main.settle()
+        account.previewDisconnect()
+        account.cancelDisconnect()
+        assertNull(account.state.value.info)
+        assertEquals(NETWORK_ERROR, account.state.value.loadErrorCode)
     }
 
     @Test

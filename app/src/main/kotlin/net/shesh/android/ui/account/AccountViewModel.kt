@@ -2,6 +2,7 @@ package net.shesh.android.ui.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,7 @@ data class AccountUiState(
     val disconnectChanged: Boolean = false,
     val disconnected: DisconnectResult.Disconnected? = null,
     val busy: Boolean = false,
+    val loadErrorCode: String? = null,
     val errorCode: String? = null,
 )
 
@@ -46,10 +48,13 @@ class AccountViewModel(private val core: SheshCore, private val accountSync: Acc
         ui.copy(link = link, policy = policy, syncStatus = sync)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AccountUiState())
 
-    fun load() = launchCore({}, ::setError) {
-        val info = core.accountInfo()
-        val devices = core.devices()
-        local.update { it.copy(info = info, devices = devices, errorCode = null) }
+    fun load(): Job {
+        local.update { it.copy(loadErrorCode = null) }
+        return launchCore({}, { code -> local.update { it.copy(loadErrorCode = code) } }) {
+            val info = core.accountInfo()
+            val devices = core.devices()
+            local.update { it.copy(info = info, devices = devices) }
+        }
     }
 
     fun syncNow() = launchCore(::setBusy, ::setError) {

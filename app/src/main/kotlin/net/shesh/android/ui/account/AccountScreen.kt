@@ -148,8 +148,16 @@ fun AccountScreen(
                     actionLabel = stringResource(R.string.account_connect),
                     onAction = actions.onReconnect,
                 )
-                info == null && errorCode != null -> {
+                info == null && state.loadErrorCode != null -> {
                     LoadErrorState(onRetry = retry)
+                    if (errorCode != null) {
+                        Banner(
+                            text = stringResource(ErrorText.of(errorCode)),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            tone = BannerTone.ERROR,
+                            onDismiss = actions.onDismissError,
+                        )
+                    }
                     DisconnectSection(
                         blockedByPolicy = state.policy?.requireAccountLink == true,
                         busy = state.busy,
