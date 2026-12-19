@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -111,11 +114,15 @@ class CodesViewModel(
             syncStatus = sync,
             codesLock = snapshot?.codesLock ?: CodesLock.NONE,
             quota = snapshot?.quota,
+            phones = if (linked) ui.phones else emptyList(),
             totalCodes = codes.size,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
     init {
+        viewModelScope.launch {
+            core.link.map { it?.email to it?.serverUrl }.distinctUntilChanged().drop(1).collect { local.update { it.copy(phones = emptyList()) } }
+        }
         viewModelScope.launch {
             while (isActive) {
                 values.value = core.codeValues()

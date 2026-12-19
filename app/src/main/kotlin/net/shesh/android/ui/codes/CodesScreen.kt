@@ -249,14 +249,16 @@ fun CodesScreen(
                 actions.onBulk(action, target)
             },
         )
-        BulkMenu.PHONES -> BulkPhonesSheet(
-            state = state,
-            onDismiss = { bulkMenu = null },
-            onBulk = { action, target ->
-                bulkMenu = null
-                actions.onBulk(action, target)
-            },
-        )
+        BulkMenu.PHONES -> if (state.linked) {
+            BulkPhonesSheet(
+                state = state,
+                onDismiss = { bulkMenu = null },
+                onBulk = { action, target ->
+                    bulkMenu = null
+                    actions.onBulk(action, target)
+                },
+            )
+        }
         null -> Unit
     }
     state.pendingBulk?.let { pending ->

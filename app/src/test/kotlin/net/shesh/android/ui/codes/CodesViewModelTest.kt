@@ -35,6 +35,20 @@ class CodesViewModelTest {
     }
 
     @Test
+    fun leavingTheAccountDropsItsPhones() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val viewModel = viewModelOver(core)
+        viewModel.startSelecting()
+        viewModel.loadPhones()
+        main.settle()
+        assertTrue(viewModel.state.value.phones.isNotEmpty())
+
+        blocking { core.disconnect(core.disconnectPreview()) }
+        main.settle()
+        assertTrue(viewModel.state.value.phones.isEmpty())
+    }
+
+    @Test
     fun copyingACodeCountsAsACopy() {
         val core = unlockedFakeCore()
         viewModelOver(core).onCopied(core.code(GOOGLE).id)
