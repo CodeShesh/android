@@ -20,6 +20,7 @@ cred_delete_failed
 cred_push_failed
 credential_in_trash
 credential_limit_reached
+credential_not_synced
 credential_read_only
 crypto_error
 device_is_this_device

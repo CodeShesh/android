@@ -128,6 +128,7 @@ object ErrorText {
         "invalid_value" to R.string.error_invalid_value,
         "sync_in_progress" to R.string.error_sync_in_progress,
         "analytics_send_failed" to R.string.error_analytics_send_failed,
+        "credential_not_synced" to R.string.error_credential_not_synced,
         "analytics_rejected" to R.string.error_analytics_rejected,
     )
 

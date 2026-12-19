@@ -123,5 +123,6 @@
     <string name="error_invalid_value">החשבון לא קיבל את אחד הערכים בשינוי הזה. ערכו את הקוד ונסו שוב.</string>
     <string name="error_sync_in_progress">סנכרון רץ כרגע. נסו שוב בעוד רגע.</string>
     <string name="error_analytics_send_failed">לא הצלחנו לשלוח את נתוני השימוש. האפליקציה תנסה שוב מאוחר יותר.</string>
+    <string name="error_credential_not_synced">הקוד הזה עוד לא בחשבון. סנכרנו קודם ונסו שוב.</string>
     <string name="error_analytics_rejected">שרת הסטטיסטיקה לא קיבל את נתוני השימוש, ולכן הם לא נשמרו.</string>
 </resources>

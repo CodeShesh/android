@@ -123,5 +123,6 @@
     <string name="error_invalid_value">The account didn\'t accept a value in this change. Edit the code and try again.</string>
     <string name="error_sync_in_progress">A sync is running right now. Try again in a moment.</string>
     <string name="error_analytics_send_failed">Usage data couldn\'t be sent. The app tries again later.</string>
+    <string name="error_credential_not_synced">This code isn\'t on the account yet. Sync first, then try again.</string>
     <string name="error_analytics_rejected">The stats server didn\'t accept the usage data, so it was dropped.</string>
 </resources>
