@@ -68,6 +68,9 @@ interface SheshCore {
     suspend fun revealPhonePin(phoneId: String, accountPassword: String): String
 
     suspend fun setAnalyticsEnabled(enabled: Boolean)
+    fun showScreen(screen: AnalyticsScreen)
+    fun track(event: AnalyticsEvent, data: Map<String, Long> = emptyMap())
+    suspend fun sendUsage(appOpened: Boolean)
 
     fun installId(): String
 }

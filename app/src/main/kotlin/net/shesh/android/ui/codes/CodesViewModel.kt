@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.BulkPreview
 import net.shesh.android.core.BulkResult
@@ -134,7 +135,10 @@ class CodesViewModel(
         if (hidden && state.value.filter is CodesFilter.InCollection) selectFilter(CodesFilter.All)
     }
 
-    fun onCopied(codeId: String) = local.update { it.copy(copiedCodeId = codeId) }
+    fun onCopied(codeId: String) {
+        local.update { it.copy(copiedCodeId = codeId) }
+        core.track(AnalyticsEvent.CODE_COPIED)
+    }
 
     fun clearCopied() = local.update { it.copy(copiedCodeId = null) }
 

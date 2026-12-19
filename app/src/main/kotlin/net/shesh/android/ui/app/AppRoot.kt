@@ -53,6 +53,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.shesh.android.AppContainer
 import net.shesh.android.account.LinkState
+import net.shesh.android.core.AnalyticsEvent
+import net.shesh.android.core.AnalyticsScreen
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.CoreException
@@ -159,6 +161,7 @@ fun AppRoot(container: AppContainer) {
             when {
                 app.wall == AppWall.UPDATE_REQUIRED -> UpdateRequiredWall(onClose = { activity?.finish() })
                 app.vaultState == VaultState.NO_VAULT -> {
+                    ShownScreen(container, AnalyticsScreen.CREATE)
                     val state by startVm.create.collectAsStateWithLifecycle()
                     CreateVaultScreen(
                         state = state,
@@ -167,6 +170,7 @@ fun AppRoot(container: AppContainer) {
                     )
                 }
                 app.vaultState == VaultState.LOCKED -> {
+                    ShownScreen(container, AnalyticsScreen.UNLOCK)
                     val state by startVm.unlock.collectAsStateWithLifecycle()
                     LaunchedEffect(Unit) { startVm.onUnlockScreenShown(authenticate) }
                     UnlockScreen(
@@ -233,6 +237,7 @@ private fun MainContent(
     }
 
     if (showWelcome) {
+        ShownScreen(container, AnalyticsScreen.FIRSTRUN)
         WelcomeScreen(
             onConnect = {
                 connectAfterWelcome = true
@@ -245,6 +250,7 @@ private fun MainContent(
 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
+    ShownScreen(container, analyticsScreenOf(route))
     val linkState by container.accountSync.linkState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val openInBrowser: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
@@ -299,7 +305,10 @@ private fun MainContent(
                             onCancelBulk = vm::cancelBulk,
                             onDismissBulkResult = vm::clearBulkResult,
                             onLoadPhones = vm::loadPhones,
-                            onAdd = { addSheetOpen = true },
+                            onAdd = {
+                                addSheetOpen = true
+                                container.core.track(AnalyticsEvent.ADD_CHOOSER_OPENED)
+                            },
                             onToggleSearch = vm::toggleSearch,
                             onQueryChange = vm::onQueryChange,
                             onFilter = vm::selectFilter,
@@ -711,6 +720,20 @@ private fun MainContent(
     addError?.let { code ->
         InfoDialog(text = stringResource(ErrorText.of(code)), onDismiss = { addError = null }, icon = SheshIcons.AlertTriangle)
     }
+}
+
+@Composable
+private fun ShownScreen(container: AppContainer, screen: AnalyticsScreen) {
+    LaunchedEffect(screen) { container.core.showScreen(screen) }
+}
+
+private fun analyticsScreenOf(route: String?): AnalyticsScreen = when (route) {
+    Routes.PHONES -> AnalyticsScreen.PHONES
+    Routes.ACCOUNT -> AnalyticsScreen.ACCOUNT
+    Routes.CONNECT -> AnalyticsScreen.CONNECT
+    Routes.EDIT_PATTERN, Routes.SCAN -> AnalyticsScreen.EDIT
+    Routes.IMPORT, Routes.EXPORT, Routes.SETTINGS, Routes.CHANGE_PASSWORD, Routes.POLICY, Routes.ABOUT, Routes.LICENCES -> AnalyticsScreen.SETTINGS
+    else -> AnalyticsScreen.MAIN
 }
 
 private fun openScan(

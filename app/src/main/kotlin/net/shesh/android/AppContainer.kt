@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -51,9 +52,17 @@ class AppContainer(
     val autoLock = AutoLock(core, scope, elapsedRealtime).also { it.start() }
     val handoff = CodeHandoff()
     val clipboard = SensitiveClipboard(SystemClipboard(context.applicationContext), scope, elapsedRealtime) { preferences.clipboardClearSeconds.value }
-    val accountSync = AccountSync(core, scope, foreground.stateIn(scope, SharingStarted.Eagerly, false)).also { it.start() }
+    private val inFront = foreground.stateIn(scope, SharingStarted.Eagerly, false)
+    val accountSync = AccountSync(core, scope, inFront).also { it.start() }
 
     init {
+        scope.launch {
+            var opened = false
+            inFront.filter { it }.collect {
+                core.sendUsage(appOpened = !opened)
+                opened = true
+            }
+        }
         scope.launch { core.vaultState.collect { if (it != VaultState.UNLOCKED) handoff.clear() } }
         scope.launch {
             combine(core.vaultState, core.link) { vault, link -> vault to link }.collect { (vault, link) ->

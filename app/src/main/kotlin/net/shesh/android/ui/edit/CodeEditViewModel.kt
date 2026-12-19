@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.CodeDraft
 import net.shesh.android.core.CoreException
 import net.shesh.android.core.Folder
@@ -161,7 +162,7 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
         if (errors.isNotEmpty()) return _state.update { it.copy(fieldErrors = errors) }
         launchCore(::setBusy, ::setError) {
             val draft = CodeDraft(form.label, form.account, form.secret, form.algorithm, form.digits, form.period, form.logo, form.folderIds)
-            val id = if (form.codeId == null) core.addCode(draft).id else form.codeId.also { core.updateCode(it, draft) }
+            val id = if (form.codeId == null) core.addCode(draft).id.also { core.track(AnalyticsEvent.CODE_ADDED) } else form.codeId.also { core.updateCode(it, draft) }
             if (form.linked && form.onAccount) savePhoneLinks(id, form)
             _state.update { it.copy(saved = true) }
         }

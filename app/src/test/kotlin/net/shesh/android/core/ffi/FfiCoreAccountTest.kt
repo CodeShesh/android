@@ -8,11 +8,9 @@ import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 import java.util.UUID
 import java.nio.file.Files
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import javax.crypto.Cipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -25,7 +23,6 @@ import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.LinkProgress
 import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.Reauth
-import net.shesh.android.core.shortcut.ShortcutKeys
 import net.shesh.android.support.randomPassword
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -196,27 +193,6 @@ class FfiCoreAccountTest {
     private fun ok(body: String) = HttpResponse(200u, emptyList(), body.encodeToByteArray())
 
     private fun HttpRequest.header(name: String): String? = headers.firstOrNull { it.name.equals(name, ignoreCase = true) }?.value
-
-    private class ScriptedHost : HttpHost {
-        val sent = CopyOnWriteArrayList<HttpRequest>()
-        @Volatile var answer: (HttpRequest) -> HttpResponse = { throw HttpException.Unreachable() }
-
-        override fun send(request: HttpRequest): HttpResponse {
-            sent += request
-            return answer(request)
-        }
-
-        override fun cancel() = Unit
-    }
-
-    private object NoShortcutKeys : ShortcutKeys {
-        override fun isEnabled(): Boolean = false
-        override fun enable(vaultKey: ByteArray) = Unit
-        override fun rewrap(vaultKey: ByteArray) = Unit
-        override fun cipherForUnwrap(): Cipher = throw UnsupportedOperationException()
-        override fun unwrap(cipher: Cipher): ByteArray = throw UnsupportedOperationException()
-        override fun clear() = Unit
-    }
 
     private companion object {
         const val APP_VERSION = "0.1.0"

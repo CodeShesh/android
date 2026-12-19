@@ -1,5 +1,6 @@
 package net.shesh.android.ui.edit
 
+import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
@@ -49,6 +50,15 @@ class CodeEditViewModelTest {
     private fun CodeEditViewModel.saveAndSettle() {
         save()
         main.settle()
+    }
+
+    @Test
+    fun onlyANewCodeCountsAsAdded() {
+        val core = unlockedFakeCore()
+        formOver(core).apply { fillValidCode() }.saveAndSettle()
+        assertEquals(listOf(AnalyticsEvent.CODE_ADDED), core.tracked.map { it.first })
+        formOver(core, core.code(GOOGLE).id).apply { onLabelChange(NEW_LABEL) }.saveAndSettle()
+        assertEquals(listOf(AnalyticsEvent.CODE_ADDED), core.tracked.map { it.first })
     }
 
     @Test

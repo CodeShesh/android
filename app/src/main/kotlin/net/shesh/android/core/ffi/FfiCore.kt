@@ -24,6 +24,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import net.shesh.android.core.AccountInfo
 import net.shesh.android.core.AccountUnlinked
+import net.shesh.android.core.AnalyticsEvent
+import net.shesh.android.core.AnalyticsFields
+import net.shesh.android.core.AnalyticsScreen
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.BulkPreview
@@ -94,7 +97,10 @@ class FfiCore(
     private val vaultExecutor: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, VAULT_THREAD) }
     private val vault = vaultExecutor.asCoroutineDispatcher()
     private val network: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, NETWORK_THREAD) }
+    private val analyticsExecutor: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, ANALYTICS_THREAD) }
+    private val analytics = analyticsExecutor.asCoroutineDispatcher()
     private val core = Core(config)
+    @Volatile private var screen = AnalyticsScreen.FIRSTRUN
     private val installId: String = runCatching { core.installState().installId }.getOrDefault("")
 
     private val _vaultState = MutableStateFlow(VaultState.NO_VAULT)
@@ -105,6 +111,7 @@ class FfiCore(
     private val _shortcut = MutableStateFlow(if (shortcutKeys.isEnabled()) ShortcutState.ON else ShortcutState.OFF)
     private val _syncStatus = MutableStateFlow(SyncStatus.IDLE)
     private val _accountUnlinked = MutableStateFlow<AccountUnlinked?>(null)
+    private val _analyticsEnabled = MutableStateFlow(analyticsOn())
     private val _localChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val unseenByPhone = ConcurrentHashMap<String, List<String>>()
     private val previews = ConcurrentHashMap<Long, DisconnectPreviewDto>()
@@ -120,7 +127,7 @@ class FfiCore(
     override val policy: StateFlow<PolicyStatus?> = _policy.asStateFlow()
     override val wall: StateFlow<AppWall> = _wall.asStateFlow()
     override val shortcut: StateFlow<ShortcutState> = _shortcut.asStateFlow()
-    override val analyticsEnabled: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+    override val analyticsEnabled: StateFlow<Boolean> = _analyticsEnabled.asStateFlow()
     override val accountUnlinked: StateFlow<AccountUnlinked?> = _accountUnlinked.asStateFlow()
     override val localChanges: Flow<Unit> = _localChanges.asSharedFlow()
 
@@ -128,7 +135,7 @@ class FfiCore(
         refresh()
     }
 
-    override suspend fun createVault(masterPassword: String) = write { vaultCreate(masterPassword) }
+    override suspend fun createVault(masterPassword: String) = write { vaultCreate(masterPassword) }.also { track(AnalyticsEvent.VAULT_CREATED) }
 
     override suspend fun unlock(masterPassword: String) = write { vaultUnlock(masterPassword) }
 
@@ -249,7 +256,7 @@ class FfiCore(
             items.isEmpty() -> throw CoreException(PlatformKeys.QR_DECODE_FAILED)
             items.size == 1 && parsed.skipped == 0u -> items.single().let {
                 QrScan.OneCode(OtpLink(it.label, it.account.orEmpty(), it.secretBase32, algorithmOf(it.algorithm), it.digits?.toInt() ?: DEFAULT_DIGITS, it.period?.toInt() ?: DEFAULT_PERIOD))
-            }
+            }.also { track(AnalyticsEvent.QR_SCANNED) }
             else -> QrScan.SeveralCodes(hold(parsed))
         }
     }
@@ -324,6 +331,7 @@ class FfiCore(
         try {
             val result = mapped { core.vaultImport(items, skipDuplicates) }
             _localChanges.tryEmit(Unit)
+            track(AnalyticsEvent.CODES_IMPORTED, mapOf(AnalyticsFields.COUNT to result.imported.toLong()))
             ImportResult(result.imported.toInt(), result.skipped.toInt(), result.limitSkipped.toInt(), result.foldersCreated.toInt())
         } finally {
             refresh()
@@ -368,6 +376,7 @@ class FfiCore(
     override suspend fun linkPoll(): LinkProgress {
         if (!online { linkPoll(it) }.connected) return LinkProgress.Waiting
         online { linkFinalize(it) }
+        track(AnalyticsEvent.ACCOUNT_LINKED)
         return LinkProgress.Approved
     }
 
@@ -394,6 +403,16 @@ class FfiCore(
             report.offline -> SyncStatus.OFFLINE
             report.errors.isNotEmpty() -> SyncStatus.ERROR
             else -> SyncStatus.SYNCED
+        }
+        if (_syncStatus.value == SyncStatus.SYNCED && !report.skipped) {
+            track(
+                AnalyticsEvent.SYNC_COMPLETED,
+                mapOf(
+                    AnalyticsFields.PULLED to report.pulled.toLong(),
+                    AnalyticsFields.PUSHED to report.pushed.toLong(),
+                    AnalyticsFields.DELETED to report.deleted.toLong(),
+                ),
+            )
         }
         return SyncResult(report.pulled.toInt(), report.pushed.toInt(), report.deleted.toInt(), report.errors, report.skipped, report.offline)
     }
@@ -478,7 +497,37 @@ class FfiCore(
     override suspend fun revealPhonePin(phoneId: String, accountPassword: String): String =
         AccountJsonFormat.pin(online { phoneRevealPin(it, phoneId, accountPassword) })
 
-    override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
+    override suspend fun setAnalyticsEnabled(enabled: Boolean) = withContext(analytics + NonCancellable) {
+        try {
+            mapped { core.analyticsSetEnabled(enabled) }
+        } finally {
+            _analyticsEnabled.value = analyticsOn()
+        }
+    }
+
+    override fun showScreen(screen: AnalyticsScreen) {
+        this.screen = screen
+    }
+
+    override fun track(event: AnalyticsEvent, data: Map<String, Long>) {
+        val shown = screen
+        analyticsExecutor.execute { quietly { core.analyticsTrack(event.key, data.mapValues { it.value.coerceAtLeast(0).toULong() }, shown.key) } }
+    }
+
+    override suspend fun sendUsage(appOpened: Boolean) = withContext(analytics) {
+        quietly { core.fetchConfig(newHost()) }
+        if (appOpened) quietly { core.analyticsTrack(AnalyticsEvent.APP_OPENED.key, emptyMap(), screen.key) }
+        quietly { core.analyticsFlush(newHost()) }
+    }
+
+    private fun analyticsOn(): Boolean = runCatching { core.analyticsEnabled() }.getOrDefault(false)
+
+    private inline fun quietly(block: () -> Unit) {
+        try {
+            block()
+        } catch (_: Exception) {
+        }
+    }
 
     override fun installId(): String = installId
 
@@ -593,7 +642,9 @@ class FfiCore(
             val snapshot = if (state == VaultState.UNLOCKED) snapshotOf(core.listData(), policy, link) else null
             trackAccess(if (state == VaultState.UNLOCKED) core.unlockGeneration().toLong() else null, snapshot?.codesLock ?: CodesLock.NONE)
             _snapshot.value = snapshot
+            val was = _vaultState.value
             _vaultState.value = state
+            if (was == VaultState.UNLOCKED && state == VaultState.LOCKED) track(AnalyticsEvent.APP_LOCKED)
         } catch (_: FfiCoreException) {
             return
         } catch (_: CoreInternalException) {
@@ -679,6 +730,7 @@ class FfiCore(
     companion object {
         const val VAULT_THREAD = "shesh-core-vault"
         const val NETWORK_THREAD = "shesh-core-network"
+        const val ANALYTICS_THREAD = "shesh-core-analytics"
         const val SHORTCUT_UNUSABLE = "shortcut_unusable"
         const val SHORTCUT_UNAVAILABLE = "shortcut_unavailable"
         const val INTERNAL_ERROR = "internal_error"

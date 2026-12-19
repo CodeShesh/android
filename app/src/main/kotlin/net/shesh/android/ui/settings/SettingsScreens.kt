@@ -675,6 +675,13 @@ private fun ColumnScope.AboutSection(
     }
     SettingsGroup {
         ToggleRow(
+            title = stringResource(R.string.settings_analytics),
+            checked = state.analyticsEnabled,
+            onCheckedChange = actions.onAnalyticsChange,
+            description = stringResource(R.string.settings_analytics_desc),
+            enabled = !state.busy,
+        )
+        ToggleRow(
             title = stringResource(R.string.settings_crash),
             checked = state.crashConsent == CrashConsent.SEND,
             onCheckedChange = actions.onCrashReportsChange,

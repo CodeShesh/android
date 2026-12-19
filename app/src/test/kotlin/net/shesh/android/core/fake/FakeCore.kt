@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import net.shesh.android.core.AccountInfo
 import net.shesh.android.core.AccountUnlinked
+import net.shesh.android.core.AnalyticsEvent
+import net.shesh.android.core.AnalyticsScreen
 import net.shesh.android.core.AppWall
 import net.shesh.android.core.BulkAction
 import net.shesh.android.core.BulkPreview
@@ -136,6 +138,25 @@ class FakeCore(
 
     override suspend fun setAnalyticsEnabled(enabled: Boolean) {
         _analyticsEnabled.value = enabled
+    }
+
+    val tracked: MutableList<Pair<AnalyticsEvent, AnalyticsScreen>> = mutableListOf()
+    var shownScreen: AnalyticsScreen = AnalyticsScreen.FIRSTRUN
+        private set
+    var usageSends: Int = 0
+        private set
+
+    override fun showScreen(screen: AnalyticsScreen) {
+        shownScreen = screen
+    }
+
+    override fun track(event: AnalyticsEvent, data: Map<String, Long>) {
+        tracked += event to shownScreen
+    }
+
+    override suspend fun sendUsage(appOpened: Boolean) {
+        if (appOpened) track(AnalyticsEvent.APP_OPENED)
+        usageSends++
     }
 
     override suspend fun createVault(masterPassword: String) {
