@@ -7,7 +7,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.shesh.android.core.Code
@@ -43,6 +46,9 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
 
     init {
         viewModelScope.launch { core.accountUnlinked.filterNotNull().collect { _state.value = PhonesUiState() } }
+        viewModelScope.launch {
+            core.link.map { it?.email to it?.serverUrl }.distinctUntilChanged().drop(1).collect { _state.value = PhonesUiState() }
+        }
     }
 
     fun load() = launchCore({ b -> _state.update { it.copy(loading = b) } }, ::setError) {

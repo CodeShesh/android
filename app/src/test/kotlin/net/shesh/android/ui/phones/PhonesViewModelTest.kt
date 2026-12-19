@@ -40,6 +40,17 @@ class PhonesViewModelTest {
     }
 
     @Test
+    fun aDisconnectOnThisPhoneClearsThePhonesOfThatAccount() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val phones = phonesOver(core)
+        assertTrue(phones.state.value.phones.isNotEmpty())
+
+        blocking { core.disconnect(core.disconnectPreview()) }
+        main.settle()
+        assertTrue(phones.state.value.phones.isEmpty())
+    }
+
+    @Test
     fun allNoneAndChosenReachTheCoreAsThreeDifferentChoices() {
         val core = unlockedFakeCore(FakeScenario.LINKED)
         val phones = phonesOver(core)
