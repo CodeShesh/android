@@ -3,7 +3,13 @@ package net.shesh.android.core.ffi
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -18,6 +24,7 @@ import net.shesh.android.support.randomPassword
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.shesh_core.ClientKind
@@ -88,6 +95,30 @@ class FfiCoreAnalyticsTest {
     }
 
     @Test
+    fun turningAnalyticsOffDoesNotWaitForASendInProgress() = runBlocking {
+        val sendStarted = CountDownLatch(1)
+        val releaseSend = CountDownLatch(1)
+        val scripted = host.answer
+        host.answer = { request ->
+            if (request.url.startsWith(STATS)) {
+                sendStarted.countDown()
+                releaseSend.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            scripted(request)
+        }
+        val core = newCore()
+        val sending = launch(Dispatchers.IO) { core.sendUsage(appOpened = true) }
+        assertTrue(sendStarted.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        val turningOff = async(Dispatchers.IO) { core.setAnalyticsEnabled(false) }
+        val finished = withTimeoutOrNull(TURN_OFF_MILLIS) { turningOff.await() }
+        releaseSend.countDown()
+        sending.join()
+        turningOff.await()
+        assertNotNull(finished)
+        assertFalse(core.analyticsEnabled.value)
+    }
+
+    @Test
     fun noEventCarriesALabelAnAccountOrASecret() = runBlocking {
         val core = newCore()
         core.sendUsage(appOpened = false)
@@ -131,6 +162,8 @@ class FfiCoreAnalyticsTest {
         const val ACCOUNT = "someone@example.com"
         const val LABEL_FIELD = "label"
         const val DIGITS = 6
+        const val WAIT_SECONDS = 10L
+        const val TURN_OFF_MILLIS = 2_000L
         const val PERIOD = 30
         val ALLOWED_FIELDS = setOf("install_id", AnalyticsFields.PULLED, AnalyticsFields.PUSHED, AnalyticsFields.DELETED, AnalyticsFields.COUNT)
     }

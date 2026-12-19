@@ -11,6 +11,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Cipher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.BufferOverflow
@@ -497,7 +498,7 @@ class FfiCore(
     override suspend fun revealPhonePin(phoneId: String, accountPassword: String): String =
         AccountJsonFormat.pin(online { phoneRevealPin(it, phoneId, accountPassword) })
 
-    override suspend fun setAnalyticsEnabled(enabled: Boolean) = withContext(analytics + NonCancellable) {
+    override suspend fun setAnalyticsEnabled(enabled: Boolean) = withContext(Dispatchers.IO + NonCancellable) {
         try {
             mapped { core.analyticsSetEnabled(enabled) }
         } finally {
