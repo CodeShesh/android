@@ -319,7 +319,7 @@
     <string name="wall_update_title">Update required</string>
     <string name="wall_update_text">This version is no longer supported. Update the app to keep using it.</string>
     <string name="wall_unlinked_title">Account disconnected</string>
-    <string name="wall_unlinked_text">This phone was disconnected from the account on the website.</string>
+    <string name="wall_unlinked_text">This phone was disconnected from the account on the website or from another device.</string>
     <plurals name="wall_unlinked_removed">
         <item quantity="one">%1$d account code was removed from this phone.</item>
         <item quantity="other">%1$d account codes were removed from this phone.</item>
