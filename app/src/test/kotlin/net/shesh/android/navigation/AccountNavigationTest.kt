@@ -8,6 +8,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +41,11 @@ class AccountNavigationTest {
         compose.runOnIdle { nav.openAccountToDisconnect() }
         compose.runOnIdle {
             assertEquals(Routes.ACCOUNT, nav.currentDestination?.route)
-            assertEquals(listOf(Routes.CODES, Routes.ACCOUNT), nav.currentBackStack.value.mapNotNull { it.destination.route })
+            assertTrue(nav.popBackStack())
+        }
+        compose.runOnIdle {
+            assertEquals(Routes.CODES, nav.currentDestination?.route)
+            assertNull(nav.previousBackStackEntry)
         }
     }
 }
