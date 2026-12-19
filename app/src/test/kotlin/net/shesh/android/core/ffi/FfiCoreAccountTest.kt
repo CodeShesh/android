@@ -1,6 +1,12 @@
 package net.shesh.android.core.ffi
 
 import java.io.File
+import java.math.BigInteger
+import java.security.KeyPairGenerator
+import java.security.interfaces.ECPublicKey
+import java.security.spec.ECGenParameterSpec
+import java.util.Base64
+import java.util.UUID
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -12,8 +18,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import net.shesh.android.core.CodeDraft
+import net.shesh.android.core.CodesLock
 import net.shesh.android.core.CoreException
+import net.shesh.android.core.ExportFormat
 import net.shesh.android.core.LinkProgress
+import net.shesh.android.core.OtpAlgorithm
+import net.shesh.android.core.Reauth
 import net.shesh.android.core.shortcut.ShortcutKeys
 import net.shesh.android.support.randomPassword
 import org.junit.After
@@ -28,6 +39,7 @@ import uniffi.shesh_core.HostConfig
 import uniffi.shesh_core.HttpException
 import uniffi.shesh_core.HttpRequest
 import uniffi.shesh_core.HttpResponse
+import uniffi.shesh_ffi.Core
 
 class FfiCoreAccountTest {
     private val dir: File = Files.createTempDirectory("vault").toFile()
@@ -35,8 +47,10 @@ class FfiCoreAccountTest {
     private val host = ScriptedHost()
     private val hostsMade = AtomicInteger()
 
+    private fun config() = HostConfig(ClientKind.ANDROID, dir.absolutePath, APP_VERSION, DeviceInfo(HOST, OS, ARCH))
+
     private fun newCore() = FfiCore(
-        HostConfig(ClientKind.ANDROID, dir.absolutePath, APP_VERSION, DeviceInfo(HOST, OS, ARCH)),
+        config(),
         NoShortcutKeys,
         {
             hostsMade.incrementAndGet()
@@ -130,6 +144,46 @@ class FfiCoreAccountTest {
         assertEquals(1, host.sent.size)
     }
 
+    @Test
+    fun aSuspendedAccountLocksExportRevealAndEveryCurrentCode() = runBlocking {
+        val core = newCore().apply { createVault(password) }
+        val code = core.addCode(CodeDraft(LABEL, "", SECRET, OtpAlgorithm.SHA1, DIGITS, PERIOD, null, emptyList()))
+        assertTrue(core.codeValues().containsKey(code.id))
+        val linkAnswer = """{"connected":true,"access_token":"${randomPassword()}","user_id":"${UUID.randomUUID()}",""" +
+            """"transport_server_public_key":"${serverPublicKey()}"}"""
+        host.answer = { request ->
+            when {
+                request.url.endsWith(INIT_ROUTE) -> ok(initAnswer())
+                request.url.endsWith(CHECK_ROUTE) -> ok(linkAnswer)
+                else -> HttpResponse(FORBIDDEN, emptyList(), SUSPENDED_ANSWER.encodeToByteArray())
+            }
+        }
+        core.linkStart(SERVER)
+        assertEquals(LinkProgress.Approved, core.linkPoll())
+
+        assertEquals(ACCOUNT_SUSPENDED, failureOf { core.sync(forced = true) })
+        assertEquals(CodesLock.ACCOUNT_NOT_ACTIVE, core.snapshot.value?.codesLock)
+        assertEquals(CODES_LOCKED, failureOf { core.export(ExportFormat.JSON, null, Reauth.Password(password)) })
+        assertEquals(CODES_LOCKED, failureOf { core.revealSecret(code.id, Reauth.Password(password)) })
+        assertTrue(core.codeValues().isEmpty())
+
+        core.lock()
+        val direct = Core(config())
+        mapped { direct.vaultUnlock(password) }
+        assertEquals(CODES_LOCKED, failureOf { mapped { direct.codeFor(code.id, System.currentTimeMillis().toULong() / 1000u) } })
+    }
+
+    private fun serverPublicKey(): String {
+        val pair = KeyPairGenerator.getInstance(EC).apply { initialize(ECGenParameterSpec(P256)) }.generateKeyPair()
+        val point = (pair.public as ECPublicKey).w
+        val uncompressed = byteArrayOf(UNCOMPRESSED_POINT) + point.affineX.fixed() + point.affineY.fixed()
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(uncompressed)
+    }
+
+    private fun BigInteger.fixed(): ByteArray = toByteArray().takeLast(COORDINATE_BYTES).toByteArray().let {
+        ByteArray(COORDINATE_BYTES - it.size) + it
+    }
+
     private suspend fun failureOf(block: suspend () -> Unit): String? = try {
         block()
         null
@@ -176,5 +230,19 @@ class FfiCoreAccountTest {
         const val NO_PENDING_LINK = "no_pending_link"
         const val NETWORK_ERROR = "network_error"
         const val WAIT_SECONDS = 10L
+        const val INIT_ROUTE = "/api/auth/android/init"
+        const val CHECK_ROUTE = "/api/auth/android/check"
+        const val FORBIDDEN: UShort = 403u
+        const val SUSPENDED_ANSWER = """{"detail":"account_suspended"}"""
+        const val ACCOUNT_SUSPENDED = "account_suspended"
+        const val CODES_LOCKED = "codes_locked"
+        const val LABEL = "Locked"
+        const val SECRET = "JBSWY3DPEHPK3PXP"
+        const val DIGITS = 6
+        const val PERIOD = 30
+        const val EC = "EC"
+        const val P256 = "secp256r1"
+        const val UNCOMPRESSED_POINT: Byte = 4
+        const val COORDINATE_BYTES = 32
     }
 }

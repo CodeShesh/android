@@ -58,7 +58,6 @@ object ErrorText {
         "invalid_otpauth_link" to R.string.error_invalid_otpauth_link,
         "invalid_digits" to R.string.error_invalid_digits,
         "shortcut_unavailable" to R.string.error_shortcut_unavailable,
-        "device_is_current" to R.string.error_device_is_current,
         "link_account_mismatch" to R.string.error_link_account_mismatch,
         "credential_in_trash" to R.string.error_credential_in_trash,
         "file_read_failed" to R.string.error_file_read_failed,
@@ -125,7 +124,9 @@ object ErrorText {
         "no_active_android_connection" to R.string.error_no_active_android_connection,
         "server_unreachable" to R.string.error_server_unreachable,
         "bad_server_answer" to R.string.error_bad_server_answer,
-        "not_available" to R.string.error_not_available,
+        "codes_locked" to R.string.error_codes_locked,
+        "invalid_value" to R.string.error_invalid_value,
+        "sync_in_progress" to R.string.error_sync_in_progress,
     )
 
     val knownCodes: Set<String> get() = messages.keys

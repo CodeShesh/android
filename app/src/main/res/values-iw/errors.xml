@@ -53,7 +53,6 @@
     <string name="error_invalid_otpauth_link">הקישור הזה אינו קישור להגדרת קוד. הוא צריך להתחיל ב-otpauth://</string>
     <string name="error_invalid_digits">קוד יכול להיות באורך 6, 7 או 8 ספרות</string>
     <string name="error_shortcut_unavailable">פתיחה בטביעת אצבע או בנעילת המסך אינה זמינה. השתמשו בסיסמת הכספת.</string>
-    <string name="error_device_is_current">זה הטלפון שבו אתם משתמשים. כדי להסיר אותו, נתקו אותו בלשונית החשבון.</string>
     <string name="error_link_account_mismatch">בדפדפן אושר חשבון אחר מזה שהטלפון מחובר אליו. לא שונה דבר. התחברו לחשבון הנכון ונסו שוב.</string>
     <string name="error_credential_in_trash">הקוד הזה נמצא בסל המיחזור של החשבון באתר. שחזרו אותו שם, או מחקו אותו מהטלפון הזה.</string>
     <string name="error_file_read_failed">לא הצלחנו לפתוח את הקובץ. נסו קובץ אחר.</string>
@@ -120,5 +119,7 @@
     <string name="error_no_active_android_connection">הטלפון הזה לא מחובר לחשבון. חברו אותו בלשונית החשבון.</string>
     <string name="error_server_unreachable">לא הצלחנו להגיע לשרת. בדקו את החיבור לאינטרנט.</string>
     <string name="error_bad_server_answer">השרת שלח תשובה שהאפליקציה לא הצליחה לקרוא. נסו שוב מאוחר יותר.</string>
-    <string name="error_not_available">האפשרות הזו עדיין לא זמינה בגרסה הזו של האפליקציה.</string>
+    <string name="error_codes_locked">הקודים נעולים כרגע, ולכן אי אפשר לעשות את זה. מסך הקודים מסביר למה.</string>
+    <string name="error_invalid_value">החשבון לא קיבל את אחד הערכים בשינוי הזה. ערכו את הקוד ונסו שוב.</string>
+    <string name="error_sync_in_progress">סנכרון רץ כרגע. נסו שוב בעוד רגע.</string>
 </resources>

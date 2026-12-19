@@ -18,5 +18,5 @@ cli = ["uniffi/cli"]
 panic-probe = ["shesh-ffi/panic-probe"]
 
 [dependencies]
-shesh-ffi = { git = "https://github.com/CodeShesh/core", rev = "ec93b879076dc7df08e310208605a35e74116303" }
+shesh-ffi = { git = "https://github.com/CodeShesh/core", rev = "c4b73f73a85aeb2f98d7b14c6e66f145a01fa480" }
 uniffi = "=0.33.0"

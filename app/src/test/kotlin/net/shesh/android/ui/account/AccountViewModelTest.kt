@@ -6,7 +6,6 @@ import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.codes
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -26,40 +25,49 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun cleanDisconnectPreviewCountsAccountAndLocalCodes() {
+    fun cleanDisconnectPreviewCountsAndNamesAccountAndLocalCodes() {
         val core = unlockedFakeCore(FakeScenario.LINKED)
         val preview = accountOver(core).previewDisconnect()
-        assertFalse(preview.blockedByPolicy)
-        assertFalse(preview.syncFailed)
-        assertEquals(core.codes().count { it.onAccount }, preview.accountCodesDeleted)
-        assertEquals(1, preview.localCodesKept)
-        assertEquals(0, preview.unknownOutcomeKept)
-        assertEquals(emptyList<String>(), preview.lostChanges)
+        val accountCodes = core.codes().filter { it.onAccount }
+        assertEquals(0, preview.pendingChanges)
+        assertEquals(accountCodes.size, preview.deletedCount)
+        assertEquals(accountCodes.map { it.label }, preview.deleted.map { it.label })
+        assertEquals(listOf(LOCAL_ONLY), preview.kept.map { it.label })
     }
 
     @Test
-    fun failedSyncPreviewListsTheChangesThatWouldBeLost() {
-        val preview = accountOver(unlockedFakeCore(FakeScenario.DISCONNECT_SYNC_FAILED)).previewDisconnect()
-        assertTrue(preview.syncFailed)
-        assertTrue(preview.lostChanges.isNotEmpty())
+    fun pendingChangesAreSentFirstAndTheNewPreviewIsAskedAgain() {
+        val core = unlockedFakeCore(FakeScenario.DISCONNECT_PENDING_CHANGES)
+        val account = accountOver(core)
+        assertTrue(account.previewDisconnect().pendingChanges > 0)
+        account.confirmDisconnect()
+        main.settle()
+        val again = requireNotNull(account.state.value.disconnectPreview)
+        assertTrue(account.state.value.disconnectChanged)
+        assertEquals(0, again.pendingChanges)
+        assertNull(account.state.value.disconnected)
+        assertNotNull(core.link.value)
+        account.confirmDisconnect()
+        main.settle()
+        assertEquals(true, account.state.value.disconnected?.serverReached)
+        assertNull(core.link.value)
     }
 
     @Test
     fun offlinePreviewKeepsCodesWithAnUnknownOutcome() {
         val preview = accountOver(unlockedFakeCore(FakeScenario.DISCONNECT_OFFLINE)).previewDisconnect()
-        assertTrue(preview.syncFailed)
-        assertEquals(1, preview.unknownOutcomeKept)
+        assertEquals(2, preview.keptCount)
     }
 
     @Test
-    fun organizationThatRequiresTheAccountBlocksDisconnect() {
+    fun organizationThatRequiresTheAccountRefusesDisconnect() {
         val core = unlockedFakeCore(FakeScenario.ORGANIZATION)
         val account = accountOver(core)
-        assertTrue(account.previewDisconnect().blockedByPolicy)
+        account.previewDisconnect()
         account.confirmDisconnect()
         main.settle()
         assertEquals(LINK_REQUIRED, account.state.value.errorCode)
-        assertNull(account.state.value.disconnectResult)
+        assertNull(account.state.value.disconnected)
         assertNotNull(core.link.value)
     }
 
@@ -70,7 +78,7 @@ class AccountViewModelTest {
         account.previewDisconnect()
         account.confirmDisconnect()
         main.settle()
-        assertEquals(true, account.state.value.disconnectResult?.serverUnlinked)
+        assertEquals(true, account.state.value.disconnected?.serverReached)
         assertNull(account.state.value.disconnectPreview)
         assertNull(core.link.value)
         assertNull(account.state.value.link)
@@ -80,9 +88,10 @@ class AccountViewModelTest {
     @Test
     fun unreachableServerIsReportedAfterDisconnect() {
         val account = accountOver(unlockedFakeCore(FakeScenario.DISCONNECT_SERVER_UNREACHABLE))
+        account.previewDisconnect()
         account.confirmDisconnect()
         main.settle()
-        assertEquals(false, account.state.value.disconnectResult?.serverUnlinked)
+        assertEquals(false, account.state.value.disconnected?.serverReached)
     }
 
     @Test
@@ -138,7 +147,7 @@ class AccountViewModelTest {
     private companion object {
         const val LINK_REQUIRED = "account_link_required_by_org"
         const val NETWORK_ERROR = "network_error"
-        const val DEVICE_IS_CURRENT = "device_is_current"
+        const val DEVICE_IS_CURRENT = "device_is_this_device"
         const val LOCAL_ONLY = "Router"
     }
 }

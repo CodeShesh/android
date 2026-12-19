@@ -44,7 +44,6 @@ class AppContainer(
     foreground: Flow<Boolean>,
     elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
-    val accountFeatures: Boolean = false
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val preferences = AppPreferences(context)
     val language = LanguageController(preferences, AppCompatLocales())

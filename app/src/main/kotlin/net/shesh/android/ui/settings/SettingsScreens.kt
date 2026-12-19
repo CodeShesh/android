@@ -91,7 +91,6 @@ import net.shesh.android.ui.components.bidiIsolated
 import net.shesh.android.ui.components.ltrIsolated
 import net.shesh.android.ui.components.topDivider
 import net.shesh.android.ui.icons.SheshIcons
-import net.shesh.android.ui.start.shownLanguage
 import net.shesh.android.ui.theme.SheshTheme
 
 data class SettingsActions(
@@ -159,12 +158,10 @@ fun SettingsScreen(
                 .padding(start = ScreenEdge, end = ScreenEdge, top = 18.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.accountFeatures) {
-                if (link != null) {
-                    UserCard(link = link, onClick = actions.onAccount)
-                } else {
-                    LocalCard(onConnect = actions.onConnect)
-                }
+            if (link != null) {
+                UserCard(link = link, onClick = actions.onAccount)
+            } else {
+                LocalCard(onConnect = actions.onConnect)
             }
             state.errorCode?.let { code ->
                 Banner(
@@ -212,7 +209,7 @@ fun SettingsScreen(
                     SettingsGroup {
                         SettingsLabel(text = stringResource(R.string.settings_language))
                         SelectField(
-                            value = stringResource(state.shownLanguage().labelRes()),
+                            value = stringResource(state.language.labelRes()),
                             onClick = { picker = SettingsPicker.LANGUAGE },
                         )
                     }
@@ -257,12 +254,8 @@ fun SettingsScreen(
         )
         SettingsPicker.LANGUAGE -> PickerSheet(
             title = stringResource(R.string.settings_language),
-            options = listOfNotNull(
-                LanguageChoice.FOLLOW_ACCOUNT.takeIf { state.accountFeatures },
-                LanguageChoice.HEBREW,
-                LanguageChoice.ENGLISH,
-            ),
-            selected = state.shownLanguage(),
+            options = listOf(LanguageChoice.FOLLOW_ACCOUNT, LanguageChoice.HEBREW, LanguageChoice.ENGLISH),
+            selected = state.language,
             label = { stringResource(it.labelRes()) },
             onSelect = {
                 picker = null
@@ -299,9 +292,6 @@ private fun ThemeChoice.labelRes(): Int = when (this) {
     ThemeChoice.DARK -> R.string.settings_theme_dark
     ThemeChoice.LIGHT -> R.string.settings_theme_light
 }
-
-@Composable
-private fun SettingsUiState.shownLanguage(): LanguageChoice = if (accountFeatures) language else shownLanguage(language)
 
 private fun LanguageChoice.labelRes(): Int = when (this) {
     LanguageChoice.FOLLOW_ACCOUNT -> R.string.settings_language_follow_account
@@ -683,14 +673,7 @@ private fun ColumnScope.AboutSection(
             icon = SheshIcons.Info,
         )
     }
-    if (state.accountFeatures) SettingsGroup {
-        ToggleRow(
-            title = stringResource(R.string.settings_analytics),
-            checked = state.analyticsEnabled,
-            onCheckedChange = actions.onAnalyticsChange,
-            description = stringResource(R.string.settings_analytics_desc),
-            enabled = !state.busy,
-        )
+    SettingsGroup {
         ToggleRow(
             title = stringResource(R.string.settings_crash),
             checked = state.crashConsent == CrashConsent.SEND,

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.shesh.android.account.AccountSync
 import net.shesh.android.core.AccountInfo
-import net.shesh.android.core.CoreException
 import net.shesh.android.core.Device
 import net.shesh.android.core.DisconnectPreview
 import net.shesh.android.core.DisconnectResult
@@ -30,7 +29,8 @@ data class AccountUiState(
     val syncStatus: SyncStatus = SyncStatus.IDLE,
     val confirmRevoke: Device? = null,
     val disconnectPreview: DisconnectPreview? = null,
-    val disconnectResult: DisconnectResult? = null,
+    val disconnectChanged: Boolean = false,
+    val disconnected: DisconnectResult.Disconnected? = null,
     val busy: Boolean = false,
     val errorCode: String? = null,
 )
@@ -48,12 +48,7 @@ class AccountViewModel(private val core: SheshCore, private val accountSync: Acc
 
     fun load() = launchCore({}, ::setError) {
         val info = core.accountInfo()
-        val devices = try {
-            core.devices()
-        } catch (e: CoreException) {
-            if (e.code != NOT_AVAILABLE) throw e
-            emptyList()
-        }
+        val devices = core.devices()
         local.update { it.copy(info = info, devices = devices, errorCode = null) }
     }
 
@@ -72,26 +67,25 @@ class AccountViewModel(private val core: SheshCore, private val accountSync: Acc
 
     fun requestDisconnect() = launchCore(::setBusy, ::setError) {
         val preview = core.disconnectPreview()
-        local.update { it.copy(disconnectPreview = preview) }
+        local.update { it.copy(disconnectPreview = preview, disconnectChanged = false, errorCode = null) }
     }
 
-    fun cancelDisconnect() = local.update { it.copy(disconnectPreview = null) }
+    fun cancelDisconnect() = local.update { it.copy(disconnectPreview = null, disconnectChanged = false) }
 
     fun confirmDisconnect() {
-        local.update { it.copy(disconnectPreview = null) }
+        val accepted = local.value.disconnectPreview ?: return
+        local.update { it.copy(disconnectPreview = null, disconnectChanged = false) }
         launchCore(::setBusy, ::setError) {
-            val result = core.disconnect()
-            local.update { it.copy(disconnectResult = result) }
+            when (val result = core.disconnect(accepted)) {
+                is DisconnectResult.Changed -> local.update { it.copy(disconnectPreview = result.preview, disconnectChanged = true) }
+                is DisconnectResult.Disconnected -> local.update { it.copy(disconnected = result, info = null, devices = emptyList()) }
+            }
         }
     }
 
-    fun clearDisconnectResult() = local.update { it.copy(disconnectResult = null) }
+    fun clearDisconnectResult() = local.update { it.copy(disconnected = null) }
     fun clearError() = local.update { it.copy(errorCode = null) }
 
     private fun setBusy(busy: Boolean) = local.update { it.copy(busy = busy) }
     private fun setError(code: String) = local.update { it.copy(errorCode = code) }
-
-    private companion object {
-        const val NOT_AVAILABLE = "not_available"
-    }
 }

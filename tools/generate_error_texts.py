@@ -14,7 +14,6 @@ new = {
  'invalid_otpauth_link': ("That link isn't a code setup link. It should start with otpauth://", "הקישור הזה אינו קישור להגדרת קוד. הוא צריך להתחיל ב-otpauth://"),
  'invalid_digits': ("A code can have 6, 7 or 8 digits", "קוד יכול להיות באורך 6, 7 או 8 ספרות"),
  'shortcut_unavailable': ("Unlocking with your fingerprint or screen lock isn't available. Use your vault password.", "פתיחה בטביעת אצבע או בנעילת המסך אינה זמינה. השתמשו בסיסמת הכספת."),
- 'device_is_current': ("This is the phone you're using. To remove it, disconnect it from the Account tab.", "זה הטלפון שבו אתם משתמשים. כדי להסיר אותו, נתקו אותו בלשונית החשבון."),
  'link_account_mismatch': ("The browser approved a different account than the one this phone is connected to. Nothing was changed. Sign in to the right account and try again.", "בדפדפן אושר חשבון אחר מזה שהטלפון מחובר אליו. לא שונה דבר. התחברו לחשבון הנכון ונסו שוב."),
  'credential_in_trash': ("This code is in the account's trash on the website. Restore it there, or delete it from this phone.", "הקוד הזה נמצא בסל המיחזור של החשבון באתר. שחזרו אותו שם, או מחקו אותו מהטלפון הזה."),
  'file_read_failed': ("Couldn't open that file. Try another one.", "לא הצלחנו לפתוח את הקובץ. נסו קובץ אחר."),
@@ -81,7 +80,9 @@ new = {
  'no_active_android_connection': ("This phone isn't connected to the account. Connect it from the Account tab.", 'הטלפון הזה לא מחובר לחשבון. חברו אותו בלשונית החשבון.'),
  'server_unreachable': ("Couldn't reach the server. Check your internet connection.", 'לא הצלחנו להגיע לשרת. בדקו את החיבור לאינטרנט.'),
  'bad_server_answer': ("The server sent an answer the app couldn't read. Try again later.", 'השרת שלח תשובה שהאפליקציה לא הצליחה לקרוא. נסו שוב מאוחר יותר.'),
- 'not_available': ("This isn't available yet in this version of the app.", 'האפשרות הזו עדיין לא זמינה בגרסה הזו של האפליקציה.'),
+ 'codes_locked': ("Your codes are locked right now, so this can't be done. The codes screen says why.", 'הקודים נעולים כרגע, ולכן אי אפשר לעשות את זה. מסך הקודים מסביר למה.'),
+ 'invalid_value': ("The account didn't accept a value in this change. Edit the code and try again.", 'החשבון לא קיבל את אחד הערכים בשינוי הזה. ערכו את הקוד ונסו שוב.'),
+ 'sync_in_progress': ('A sync is running right now. Try again in a moment.', 'סנכרון רץ כרגע. נסו שוב בעוד רגע.'),
 }
 app_side = ['account_suspended','desktop_transport_token_stale','internal_error','import_file_too_large','image_too_large','image_decode_failed','shortcut_unusable','export_partial_file_left']
 phone_wording = {

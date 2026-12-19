@@ -30,8 +30,8 @@ class AppViewModelTest {
 
     private var current: FakeCore? = null
 
-    private fun appOver(core: FakeCore, accountFeatures: Boolean = true): AppViewModel = main.track(
-        AppViewModel(core, FakeCrashReports(core), preferences, LanguageController(preferences, locales), accountFeatures),
+    private fun appOver(core: FakeCore): AppViewModel = main.track(
+        AppViewModel(core, FakeCrashReports(core), preferences, LanguageController(preferences, locales)),
     ).also {
         current = core
         main.settle()
@@ -112,13 +112,6 @@ class AppViewModelTest {
         app.answerCrashConsent(send = false)
         main.settle()
         assertFalse(app.state.value.askCrashConsent)
-        switchTo(FakeScenario.CRASH_REPORT_WAITING)
-        assertFalse(app.state.value.askCrashConsent)
-    }
-
-    @Test
-    fun crashConsentIsNotAskedWithoutAccountFeatures() {
-        val app = appOver(unlockedFakeCore(), accountFeatures = false)
         switchTo(FakeScenario.CRASH_REPORT_WAITING)
         assertFalse(app.state.value.askCrashConsent)
     }

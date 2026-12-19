@@ -25,6 +25,7 @@ import net.shesh.android.core.CodeValue
 import net.shesh.android.core.CodesLock
 import net.shesh.android.core.CoreException
 import net.shesh.android.core.Device
+import net.shesh.android.core.DisconnectCode
 import net.shesh.android.core.DisconnectPreview
 import net.shesh.android.core.DisconnectResult
 import net.shesh.android.core.ExportFile
@@ -71,6 +72,9 @@ class FakeCore(
     private var autoLockMinutes: Int? = 5
     private var generation = 0L
     private var linkWhileLocked: LinkInfo? = null
+    private var pendingChanges = 0
+    private var previewIds = 0L
+    private var issuedPreview: Long? = null
     private var linkAttempt: Int = 0
     private var pending: PendingLink? = null
     private var expiredWhileAway = false
@@ -108,6 +112,7 @@ class FakeCore(
 
     fun applyScenario(scenario: FakeScenario) {
         conditions = scenario.conditions
+        pendingChanges = if (conditions.disconnect == DisconnectOutcome.PENDING_CHANGES) PENDING_CHANGES else 0
         seedDemo()
         _shortcut.value = when {
             conditions.shortcutInvalidated -> ShortcutState.INVALIDATED
@@ -568,41 +573,50 @@ class FakeCore(
     override suspend fun revokeDevice(id: String) {
         work()
         if (conditions.revokeFails) throw CoreException("network_error")
-        val device = devices.firstOrNull { it.id == id } ?: throw CoreException("not_found")
-        if (device.isThisDevice) throw CoreException("device_is_current")
+        val device = devices.firstOrNull { it.id == id } ?: throw CoreException("device_not_found")
+        if (device.isThisDevice) throw CoreException("device_is_this_device")
         devices.remove(device)
     }
 
     override suspend fun disconnectPreview(): DisconnectPreview {
         work()
-        val own = codes.filterNot { it.isShared }
-        val syncFailed = conditions.disconnect == DisconnectOutcome.SYNC_FAILED
-        val unknownKept = unknownOutcomeCodeId()
-        return DisconnectPreview(
-            blockedByPolicy = conditions.requireAccountLink,
-            syncFailed = syncFailed || unknownKept != null,
-            accountCodesDeleted = codes.count { it.onAccount && it.id != unknownKept },
-            localCodesKept = own.count { !it.onAccount },
-            unknownOutcomeKept = if (unknownKept != null) 1 else 0,
-            lostChanges = if (syncFailed) listOf(codes.firstOrNull()?.label.orEmpty()).filter { it.isNotEmpty() } else emptyList(),
-        )
+        return currentPreview()
     }
 
-    override suspend fun disconnect(): DisconnectResult {
+    private fun currentPreview(): DisconnectPreview {
+        val unknownKept = unknownOutcomeCodeId()
+        val deleted = codes.filter { it.onAccount && it.id != unknownKept }
+        val kept = codes.filter { !it.isShared && (!it.onAccount || it.id == unknownKept) }
+        return DisconnectPreview(
+            id = ++previewIds,
+            pendingChanges = pendingChanges,
+            deletedCount = deleted.size,
+            keptCount = kept.size,
+            deleted = deleted.map { DisconnectCode(it.label, it.account.ifBlank { null }) },
+            kept = kept.map { DisconnectCode(it.label, it.account.ifBlank { null }) },
+        ).also { issuedPreview = it.id }
+    }
+
+    override suspend fun disconnect(preview: DisconnectPreview): DisconnectResult {
         work()
         if (conditions.requireAccountLink) throw CoreException("account_link_required_by_org")
-        val serverUnlinked = conditions.disconnect != DisconnectOutcome.SERVER_UNREACHABLE
+        if (pendingChanges > 0) {
+            pendingChanges = 0
+            return DisconnectResult.Changed(currentPreview())
+        }
+        if (preview.id != issuedPreview) return DisconnectResult.Changed(currentPreview())
         val unknownKept = unknownOutcomeCodeId()
         codes.removeAll { it.onAccount && it.id != unknownKept }
         codes.replaceAll { if (it.id == unknownKept) it.copy(onAccount = false) else it }
         collections = emptyList()
         phones.clear()
         devices.clear()
+        val serverReached = conditions.disconnect != DisconnectOutcome.SERVER_UNREACHABLE
         conditions = conditions.copy(linked = false, organization = false, needsReauth = false)
         _syncStatus.value = SyncStatus.IDLE
         seedAccount()
         publish()
-        return DisconnectResult(serverUnlinked)
+        return DisconnectResult.Disconnected(serverReached)
     }
 
     private fun unknownOutcomeCodeId(): String? =
@@ -796,6 +810,7 @@ class FakeCore(
 
     private companion object {
         const val MIN_PASSWORD = 8
+        const val PENDING_CHANGES = 2
         private const val UTF_8 = "UTF-8"
         const val MAX_FOLDER_NAME = 100
         const val DEFAULT_DIGITS = 6

@@ -84,6 +84,20 @@
     <string name="account_device_version">גרסה %1$s</string>
     <string name="account_device_last_seen">נראה לאחרונה %1$s</string>
     <string name="account_device_never_seen">עדיין לא נראה</string>
+    <string name="account_device_unnamed">מכשיר ללא שם</string>
+    <string name="account_disconnect_changed">משהו השתנה מאז שפתחתם את החלון. בדקו שוב את הפרטים.</string>
+    <plurals name="account_disconnect_pending">
+        <item quantity="one">שינוי אחד עדיין לא הגיע לחשבון. האפליקציה תשלח אותו קודם. אם זה לא יצליח, שינוי בקוד של החשבון יאבד.</item>
+        <item quantity="two">%1$d שינויים עדיין לא הגיעו לחשבון. האפליקציה תשלח אותם קודם. אם זה לא יצליח, שינויים בקודים של החשבון יאבדו.</item>
+        <item quantity="many">%1$d שינויים עדיין לא הגיעו לחשבון. האפליקציה תשלח אותם קודם. אם זה לא יצליח, שינויים בקודים של החשבון יאבדו.</item>
+        <item quantity="other">%1$d שינויים עדיין לא הגיעו לחשבון. האפליקציה תשלח אותם קודם. אם זה לא יצליח, שינויים בקודים של החשבון יאבדו.</item>
+    </plurals>
+    <plurals name="account_disconnect_more">
+        <item quantity="one">ועוד אחד</item>
+        <item quantity="two">ועוד %1$d</item>
+        <item quantity="many">ועוד %1$d</item>
+        <item quantity="other">ועוד %1$d</item>
+    </plurals>
     <string name="account_revoke">הסרה</string>
     <string name="account_revoke_title">הסרת מכשיר</string>
     <string name="account_revoke_confirm">לנתק את %1$s מהחשבון? המכשיר יפסיק להסתנכרן עם החשבון הזה.</string>
@@ -91,8 +105,6 @@
     <string name="account_disconnect">ניתוק החשבון</string>
     <string name="account_disconnect_title">לנתק את החשבון מהטלפון הזה?</string>
     <string name="account_disconnect_intro">קודים שסונכרנו נשארים בחשבון שלכם. זה מה שיקרה בטלפון הזה:</string>
-    <string name="account_disconnect_sync_failed">לא ניתן היה לסנכרן את השינויים האחרונים לחשבון לפני הניתוק.</string>
-    <string name="account_disconnect_lost_changes">שינויים בקודים האלה לא נשמרו בחשבון ויאבדו:</string>
     <string name="account_disconnect_others_stay">מכשירים אחרים יישארו מחוברים.</string>
     <string name="account_disconnect_confirm">ניתוק</string>
     <string name="account_disconnected_title">החשבון נותק</string>
@@ -105,16 +117,10 @@
         <item quantity="other">%1$d קודים של החשבון יוסרו מהטלפון הזה.</item>
     </plurals>
     <plurals name="account_disconnect_kept">
-        <item quantity="one">קוד אחד שקיים רק בטלפון הזה יישאר כאן.</item>
-        <item quantity="two">%1$d קודים שקיימים רק בטלפון הזה יישארו כאן.</item>
-        <item quantity="many">%1$d קודים שקיימים רק בטלפון הזה יישארו כאן.</item>
-        <item quantity="other">%1$d קודים שקיימים רק בטלפון הזה יישארו כאן.</item>
-    </plurals>
-    <plurals name="account_disconnect_unknown_kept">
-        <item quantity="one">לא ניתן היה לאמת קוד אחד מול השרת, ולכן הוא יישאר בטלפון הזה.</item>
-        <item quantity="two">לא ניתן היה לאמת %1$d קודים מול השרת, ולכן הם יישארו בטלפון הזה.</item>
-        <item quantity="many">לא ניתן היה לאמת %1$d קודים מול השרת, ולכן הם יישארו בטלפון הזה.</item>
-        <item quantity="other">לא ניתן היה לאמת %1$d קודים מול השרת, ולכן הם יישארו בטלפון הזה.</item>
+        <item quantity="one">קוד אחד שאינו בחשבון יישאר בטלפון הזה.</item>
+        <item quantity="two">%1$d קודים שאינם בחשבון יישארו בטלפון הזה.</item>
+        <item quantity="many">%1$d קודים שאינם בחשבון יישארו בטלפון הזה.</item>
+        <item quantity="other">%1$d קודים שאינם בחשבון יישארו בטלפון הזה.</item>
     </plurals>
 
     <string name="import_title">ייבוא קודי אימות</string>

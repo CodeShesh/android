@@ -53,7 +53,6 @@
     <string name="error_invalid_otpauth_link">That link isn\'t a code setup link. It should start with otpauth://</string>
     <string name="error_invalid_digits">A code can have 6, 7 or 8 digits</string>
     <string name="error_shortcut_unavailable">Unlocking with your fingerprint or screen lock isn\'t available. Use your vault password.</string>
-    <string name="error_device_is_current">This is the phone you\'re using. To remove it, disconnect it from the Account tab.</string>
     <string name="error_link_account_mismatch">The browser approved a different account than the one this phone is connected to. Nothing was changed. Sign in to the right account and try again.</string>
     <string name="error_credential_in_trash">This code is in the account\'s trash on the website. Restore it there, or delete it from this phone.</string>
     <string name="error_file_read_failed">Couldn\'t open that file. Try another one.</string>
@@ -120,5 +119,7 @@
     <string name="error_no_active_android_connection">This phone isn\'t connected to the account. Connect it from the Account tab.</string>
     <string name="error_server_unreachable">Couldn\'t reach the server. Check your internet connection.</string>
     <string name="error_bad_server_answer">The server sent an answer the app couldn\'t read. Try again later.</string>
-    <string name="error_not_available">This isn\'t available yet in this version of the app.</string>
+    <string name="error_codes_locked">Your codes are locked right now, so this can\'t be done. The codes screen says why.</string>
+    <string name="error_invalid_value">The account didn\'t accept a value in this change. Edit the code and try again.</string>
+    <string name="error_sync_in_progress">A sync is running right now. Try again in a moment.</string>
 </resources>

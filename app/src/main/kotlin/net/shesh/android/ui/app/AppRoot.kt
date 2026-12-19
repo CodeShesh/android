@@ -124,10 +124,10 @@ import net.shesh.android.ui.transfer.SaveDocument
 @Composable
 fun AppRoot(container: AppContainer) {
     val appVm = viewModel {
-        AppViewModel(container.core, container.crashReports, container.preferences, container.language, container.accountFeatures)
+        AppViewModel(container.core, container.crashReports, container.preferences, container.language)
     }
     val settingsVm = viewModel {
-        SettingsViewModel(container.core, container.preferences, container.language, container.appVersion, container.accountFeatures) {
+        SettingsViewModel(container.core, container.preferences, container.language, container.appVersion) {
             container.autoLock.reload()
         }
     }
@@ -180,9 +180,8 @@ fun AppRoot(container: AppContainer) {
                     )
                 }
                 else -> {
-                    if (showWelcome && !container.accountFeatures) LaunchedEffect(Unit) { startVm.finishWelcome() }
                     CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                        MainContent(container, appVm, settingsVm, startVm, showWelcome && container.accountFeatures, app.linked, authenticate)
+                        MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
                     }
                 }
             }
@@ -270,7 +269,7 @@ private fun MainContent(
             }
             NavHost(navController = nav, startDestination = Routes.CODES) {
                 composable(Routes.CODES) {
-                    val vm = viewModel { CodesViewModel(container.core, container.accountSync, container.preferences, container.accountFeatures) }
+                    val vm = viewModel { CodesViewModel(container.core, container.accountSync, container.preferences) }
                     val state by vm.state.collectAsStateWithLifecycle()
                     CodesScreen(
                         state = state,

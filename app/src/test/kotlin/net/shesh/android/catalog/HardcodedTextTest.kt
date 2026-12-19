@@ -90,7 +90,6 @@ class HardcodedTextTest {
 
         val IDENTIFIER_LITERALS_IN_SCREEN_FILES = mapOf(
             "ui/account/AccountScreen.kt" to setOf("not_linked"),
-            "ui/account/AccountViewModel.kt" to setOf("not_available"),
             "ui/phones/PhonesScreen.kt" to setOf("not_linked"),
             "ui/codes/CodesScreen.kt" to setOf("folder:", "collection:"),
             "ui/start/StartScreens.kt" to setOf("he", "iw"),

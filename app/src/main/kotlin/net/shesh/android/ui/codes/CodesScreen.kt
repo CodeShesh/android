@@ -297,7 +297,6 @@ private fun SyncControls(
     state: CodesUiState,
     actions: CodesActions,
 ) {
-    if (!state.accountFeatures && !state.linked) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SyncChip(state = state, actions = actions)
         if (!state.linked) {

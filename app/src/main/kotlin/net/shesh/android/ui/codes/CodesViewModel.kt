@@ -55,7 +55,6 @@ data class CodesUiState(
     val selecting: Boolean = false,
     val selected: Set<String> = emptySet(),
     val linked: Boolean = false,
-    val accountFeatures: Boolean = false,
     val needsReauth: Boolean = false,
     val syncStatus: SyncStatus = SyncStatus.IDLE,
     val codesLock: CodesLock = CodesLock.NONE,
@@ -75,10 +74,9 @@ class CodesViewModel(
     private val core: SheshCore,
     private val accountSync: AccountSync,
     private val preferences: AppPreferences,
-    accountFeatures: Boolean = false,
 ) : ViewModel() {
 
-    private val local = MutableStateFlow(CodesUiState(accountFeatures = accountFeatures))
+    private val local = MutableStateFlow(CodesUiState())
     private val values = MutableStateFlow<Map<String, CodeValue>>(emptyMap())
 
     val state: StateFlow<CodesUiState> = combine(

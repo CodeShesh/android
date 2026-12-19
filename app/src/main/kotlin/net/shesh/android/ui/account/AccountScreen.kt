@@ -44,12 +44,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import net.shesh.android.R
 import net.shesh.android.core.AccountInfo
 import net.shesh.android.core.Device
+import net.shesh.android.core.DisconnectCode
 import net.shesh.android.core.DisconnectPreview
 import net.shesh.android.core.DisconnectResult
 import net.shesh.android.core.SyncStatus
@@ -61,7 +63,6 @@ import net.shesh.android.ui.components.DangerButton
 import net.shesh.android.ui.components.DialogIconTone
 import net.shesh.android.ui.components.EmptyState
 import net.shesh.android.ui.components.GhostButton
-import net.shesh.android.ui.components.InfoDialog
 import net.shesh.android.ui.components.InlineMessage
 import net.shesh.android.ui.components.ListRow
 import net.shesh.android.ui.components.MiniBadge
@@ -94,6 +95,7 @@ data class AccountActions(
 )
 
 private const val NOT_LINKED_ERROR = "not_linked"
+private const val PREVIEW_LABELS = 5
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val MINUTES_PER_HOUR = 60L
 private const val MINUTES_PER_DAY = 1_440L
@@ -190,7 +192,7 @@ fun AccountScreen(
     state.confirmRevoke?.let { device ->
         ConfirmDialog(
             title = stringResource(R.string.account_revoke_title),
-            text = stringResource(R.string.account_revoke_confirm, device.name.bidiIsolated()),
+            text = stringResource(R.string.account_revoke_confirm, deviceName(device).bidiIsolated()),
             confirmLabel = stringResource(R.string.account_revoke),
             onConfirm = actions.onConfirmRevoke,
             onDismiss = actions.onCancelRevoke,
@@ -200,11 +202,12 @@ fun AccountScreen(
     state.disconnectPreview?.let { preview ->
         DisconnectPreviewDialog(
             preview = preview,
+            changed = state.disconnectChanged,
             onConfirm = actions.onConfirmDisconnect,
             onCancel = actions.onCancelDisconnect,
         )
     }
-    state.disconnectResult?.let { result ->
+    state.disconnected?.let { result ->
         DisconnectResultDialog(result = result, onDismiss = actions.onDismissDisconnectResult)
     }
 }
@@ -531,7 +534,7 @@ private fun DeviceCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = device.name,
+                        text = deviceName(device),
                         modifier = Modifier.align(Alignment.CenterVertically),
                         style = SheshTheme.type.rowTitle,
                         color = colors.textPrimary,
@@ -543,11 +546,13 @@ private fun DeviceCard(
                         )
                     }
                 }
-                Text(
-                    text = stringResource(R.string.account_device_version, device.appVersion.ltrIsolated()),
-                    style = SheshTheme.type.rowText,
-                    color = colors.textMuted,
-                )
+                device.appVersion?.let { version ->
+                    Text(
+                        text = stringResource(R.string.account_device_version, version.ltrIsolated()),
+                        style = SheshTheme.type.rowText,
+                        color = colors.textMuted,
+                    )
+                }
                 Text(
                     text = device.lastSeenAt?.let { stringResource(R.string.account_device_last_seen, relativeTime(it)) }
                         ?: stringResource(R.string.account_device_never_seen),
@@ -608,66 +613,36 @@ private fun PolicyNote(text: String) {
 @Composable
 private fun DisconnectPreviewDialog(
     preview: DisconnectPreview,
+    changed: Boolean,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
     val colors = SheshTheme.colors
-    if (preview.blockedByPolicy) {
-        InfoDialog(
-            title = stringResource(R.string.account_disconnect),
-            text = stringResource(R.string.account_link_required),
-            onDismiss = onCancel,
-            icon = SheshIcons.Building,
-            dismissLabel = stringResource(R.string.common_close),
-        )
-        return
-    }
     SheshDialog(
         onDismissRequest = onCancel,
         title = stringResource(R.string.account_disconnect_title),
         text = stringResource(R.string.account_disconnect_intro),
         content = {
-            if (preview.syncFailed) {
-                Banner(text = stringResource(R.string.account_disconnect_sync_failed), tone = BannerTone.WARNING)
+            if (changed) {
+                Banner(text = stringResource(R.string.account_disconnect_changed), tone = BannerTone.WARNING)
             }
-            if (preview.accountCodesDeleted > 0) {
-                PreviewLine(
-                    text = pluralStringResource(
-                        R.plurals.account_disconnect_removed,
-                        preview.accountCodesDeleted,
-                        preview.accountCodesDeleted,
-                    ),
+            if (preview.pendingChanges > 0) {
+                Banner(
+                    text = pluralStringResource(R.plurals.account_disconnect_pending, preview.pendingChanges, preview.pendingChanges),
+                    tone = BannerTone.WARNING,
                 )
             }
-            if (preview.localCodesKept > 0) {
-                PreviewLine(
-                    text = pluralStringResource(
-                        R.plurals.account_disconnect_kept,
-                        preview.localCodesKept,
-                        preview.localCodesKept,
-                    ),
+            if (preview.deletedCount > 0) {
+                PreviewGroup(
+                    summary = pluralStringResource(R.plurals.account_disconnect_removed, preview.deletedCount, preview.deletedCount),
+                    codes = preview.deleted,
                 )
             }
-            if (preview.unknownOutcomeKept > 0) {
-                PreviewLine(
-                    text = pluralStringResource(
-                        R.plurals.account_disconnect_unknown_kept,
-                        preview.unknownOutcomeKept,
-                        preview.unknownOutcomeKept,
-                    ),
+            if (preview.keptCount > 0) {
+                PreviewGroup(
+                    summary = pluralStringResource(R.plurals.account_disconnect_kept, preview.keptCount, preview.keptCount),
+                    codes = preview.kept,
                 )
-            }
-            if (preview.lostChanges.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.account_disconnect_lost_changes),
-                        style = SheshTheme.type.dialogText.copy(fontWeight = FontWeight.Bold),
-                        color = colors.danger,
-                    )
-                    preview.lostChanges.forEach { label ->
-                        PreviewLine(text = label.bidiIsolated(), color = colors.danger)
-                    }
-                }
             }
             Text(
                 text = stringResource(R.string.account_disconnect_others_stay),
@@ -684,6 +659,36 @@ private fun DisconnectPreviewDialog(
         )
     }
 }
+
+@Composable
+private fun PreviewGroup(summary: String, codes: List<DisconnectCode>) {
+    val colors = SheshTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PreviewLine(text = summary)
+        codes.take(PREVIEW_LABELS).forEach { code ->
+            Text(
+                text = listOfNotNull(code.label, code.account).joinToString(" · ") { it.bidiIsolated() },
+                modifier = Modifier.padding(start = 13.dp),
+                style = SheshTheme.type.hint,
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (codes.size > PREVIEW_LABELS) {
+            val more = codes.size - PREVIEW_LABELS
+            Text(
+                text = pluralStringResource(R.plurals.account_disconnect_more, more, more),
+                modifier = Modifier.padding(start = 13.dp),
+                style = SheshTheme.type.hint,
+                color = colors.textMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun deviceName(device: Device): String = device.name ?: stringResource(R.string.account_device_unnamed)
 
 @Composable
 private fun PreviewLine(
@@ -704,14 +709,14 @@ private fun PreviewLine(
 
 @Composable
 private fun DisconnectResultDialog(
-    result: DisconnectResult,
+    result: DisconnectResult.Disconnected,
     onDismiss: () -> Unit,
 ) {
     SheshDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.account_disconnected_title),
         text = stringResource(
-            if (result.serverUnlinked) R.string.account_disconnected_text else R.string.account_disconnected_offline,
+            if (result.serverReached) R.string.account_disconnected_text else R.string.account_disconnected_offline,
         ),
         icon = SheshIcons.Power,
         iconTone = DialogIconTone.ACCENT,

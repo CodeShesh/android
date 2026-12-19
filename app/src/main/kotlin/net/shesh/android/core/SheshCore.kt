@@ -59,7 +59,7 @@ interface SheshCore {
     suspend fun devices(): List<Device>
     suspend fun revokeDevice(id: String)
     suspend fun disconnectPreview(): DisconnectPreview
-    suspend fun disconnect(): DisconnectResult
+    suspend fun disconnect(preview: DisconnectPreview): DisconnectResult
     suspend fun dismissWall()
 
     suspend fun phones(): List<Phone>

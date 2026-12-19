@@ -49,9 +49,7 @@ data class OtpLink(
 
 enum class CodesLock { NONE, NEEDS_CONNECTION, ACCOUNT_NOT_ACTIVE }
 
-data class Quota(val used: Int, val max: Int) {
-    val left: Int get() = (max - used).coerceAtLeast(0)
-}
+data class Quota(val used: Int, val max: Int, val left: Int = (max - used).coerceAtLeast(0))
 
 data class VaultSnapshot(
     val codes: List<Code>,
@@ -126,22 +124,27 @@ data class AccountInfo(
 
 data class Device(
     val id: String,
-    val name: String,
-    val appVersion: String,
+    val name: String?,
+    val appVersion: String?,
     val lastSeenAt: Long?,
     val isThisDevice: Boolean,
 )
 
+data class DisconnectCode(val label: String, val account: String?)
+
 data class DisconnectPreview(
-    val blockedByPolicy: Boolean,
-    val syncFailed: Boolean,
-    val accountCodesDeleted: Int,
-    val localCodesKept: Int,
-    val unknownOutcomeKept: Int,
-    val lostChanges: List<String>,
+    val id: Long,
+    val pendingChanges: Int,
+    val deletedCount: Int,
+    val keptCount: Int,
+    val deleted: List<DisconnectCode>,
+    val kept: List<DisconnectCode>,
 )
 
-data class DisconnectResult(val serverUnlinked: Boolean)
+sealed interface DisconnectResult {
+    data class Disconnected(val serverReached: Boolean) : DisconnectResult
+    data class Changed(val preview: DisconnectPreview) : DisconnectResult
+}
 
 enum class BulkAction { DELETE, ADD_TO_FOLDER, CLEAR_FOLDERS, ASSIGN_PHONE, UNASSIGN_PHONE }
 

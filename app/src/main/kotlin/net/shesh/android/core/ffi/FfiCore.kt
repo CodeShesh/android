@@ -1,11 +1,15 @@
 package net.shesh.android.core.ffi
 
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Cipher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -30,6 +34,7 @@ import net.shesh.android.core.CodeValue
 import net.shesh.android.core.CodesLock
 import net.shesh.android.core.CoreException
 import net.shesh.android.core.Device
+import net.shesh.android.core.DisconnectCode
 import net.shesh.android.core.DisconnectPreview
 import net.shesh.android.core.DisconnectResult
 import net.shesh.android.core.ExportFile
@@ -64,6 +69,9 @@ import net.shesh.android.core.shortcut.ShortcutUnusableException
 import uniffi.shesh_core.CredentialInput
 import uniffi.shesh_core.CredentialPatch
 import uniffi.shesh_core.DataDto
+import uniffi.shesh_core.DisconnectCodeDto
+import uniffi.shesh_core.DisconnectOutcome
+import uniffi.shesh_core.DisconnectPreviewDto
 import uniffi.shesh_core.HostConfig
 import uniffi.shesh_core.Http
 import uniffi.shesh_core.ImportItemDto
@@ -99,6 +107,8 @@ class FfiCore(
     private val _accountUnlinked = MutableStateFlow<AccountUnlinked?>(null)
     private val _localChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val unseenByPhone = ConcurrentHashMap<String, List<String>>()
+    private val previews = ConcurrentHashMap<Long, DisconnectPreviewDto>()
+    private val previewIds = AtomicLong()
     @Volatile private var accessEpoch = 0L
     private var lastGeneration: Long? = null
     private var lastCodesLock = CodesLock.NONE
@@ -393,21 +403,52 @@ class FfiCore(
     override suspend fun accountInfo(): AccountInfo {
         val account = AccountJsonFormat.account(online { accountInfo(it) })
         val phonesUsed = phones().size
-        val used = withContext(vault) { mapped { core.linkStatus() }.credentialsUsed.toInt() }
+        val status = withContext(vault) { mapped { core.linkStatus() } }
         return AccountInfo(
             email = account.email.ifBlank { _link.value?.email.orEmpty() },
             organization = account.organization ?: _policy.value?.organization,
-            codesUsed = used,
-            codesMax = account.maxCodes,
+            codesUsed = status.credentialsUsed.toInt(),
+            codesMax = account.maxCodes ?: quotaOf(status)?.max,
             phonesUsed = phonesUsed,
             phonesMax = account.maxPhones,
         )
     }
 
-    override suspend fun devices(): List<Device> = throw CoreException(NOT_AVAILABLE)
-    override suspend fun revokeDevice(id: String) = throw CoreException(NOT_AVAILABLE)
-    override suspend fun disconnectPreview(): DisconnectPreview = throw CoreException(NOT_AVAILABLE)
-    override suspend fun disconnect(): DisconnectResult = throw CoreException(NOT_AVAILABLE)
+    override suspend fun devices(): List<Device> = online { devicesList(it) }.map {
+        Device(it.id, it.name?.ifBlank { null }, it.appVersion?.ifBlank { null }, it.lastSeenAt?.let(::epochMillisOf), it.isThisDevice)
+    }
+
+    override suspend fun revokeDevice(id: String) = online { deviceRevoke(it, id) }
+
+    override suspend fun disconnectPreview(): DisconnectPreview = previewOf(withContext(vault) { mapped { core.disconnectPreview() } })
+
+    override suspend fun disconnect(preview: DisconnectPreview): DisconnectResult {
+        val accepted = previews.remove(preview.id) ?: return DisconnectResult.Changed(disconnectPreview())
+        return when (val outcome = online { disconnect(it, accepted) }) {
+            is DisconnectOutcome.Disconnected -> {
+                unseenByPhone.clear()
+                DisconnectResult.Disconnected(serverReached = !outcome.serverUnreachable)
+            }
+            is DisconnectOutcome.DisconnectChanged -> DisconnectResult.Changed(previewOf(outcome.preview))
+        }
+    }
+
+    private fun previewOf(dto: DisconnectPreviewDto): DisconnectPreview {
+        previews.clear()
+        val id = previewIds.incrementAndGet()
+        previews[id] = dto
+        return DisconnectPreview(
+            id = id,
+            pendingChanges = dto.pendingChanges.toInt(),
+            deletedCount = dto.deletedCount.toInt(),
+            keptCount = dto.keptCount.toInt(),
+            deleted = dto.deleted.mapNotNull(::disconnectCodeOf),
+            kept = dto.kept.mapNotNull(::disconnectCodeOf),
+        )
+    }
+
+    private fun disconnectCodeOf(code: DisconnectCodeDto): DisconnectCode? =
+        code.label.takeIf { it.isNotBlank() }?.let { DisconnectCode(it, code.account?.ifBlank { null }) }
 
     override suspend fun dismissWall() = withContext(vault) {
         _accountUnlinked.value = null
@@ -571,6 +612,18 @@ class FfiCore(
         lastCodesLock = codesLock
     }
 
+    private fun quotaOf(link: LinkStatusDto): Quota? {
+        val used = link.credentialsUsed.toInt()
+        val room = link.credentialRoom?.toInt()
+        val max = link.planMaxCredentials?.toInt() ?: room?.let { used + it } ?: return null
+        return Quota(used, max, room ?: (max - used).coerceAtLeast(0))
+    }
+
+    private fun epochMillisOf(text: String): Long? =
+        runCatching { OffsetDateTime.parse(text).toInstant() }
+            .recoverCatching { LocalDateTime.parse(text).toInstant(ZoneOffset.UTC) }
+            .getOrNull()?.toEpochMilli()
+
     private fun snapshotOf(data: DataDto, policy: PolicyStatusDto, link: LinkStatusDto?) = VaultSnapshot(
         codes = data.credentials.map {
             Code(
@@ -586,7 +639,7 @@ class FfiCore(
                 isShared = it.isShared,
                 sharedBy = it.sharedBy,
                 onAccount = it.serverId != null,
-                syncErrorCode = null,
+                syncErrorCode = it.rejected.firstOrNull()?.code,
                 serverId = it.serverId,
             )
         },
@@ -597,7 +650,7 @@ class FfiCore(
             policy.serverDenied -> CodesLock.ACCOUNT_NOT_ACTIVE
             else -> CodesLock.NEEDS_CONNECTION
         },
-        quota = link?.planMaxCredentials?.let { Quota(link.credentialsUsed.toInt(), it.toInt()) },
+        quota = link?.let(::quotaOf),
     )
 
     private fun policyOf(policy: PolicyStatusDto): PolicyStatus? {
@@ -631,7 +684,6 @@ class FfiCore(
         const val INTERNAL_ERROR = "internal_error"
         private const val WRONG_PASSWORD = "wrong_password"
         private const val NOT_FOUND = "not_found"
-        private const val NOT_AVAILABLE = "not_available"
         private const val NETWORK_ERROR = "network_error"
         private const val LOCKED = "locked"
         private const val INVALID_LINK = "invalid_otpauth_link"

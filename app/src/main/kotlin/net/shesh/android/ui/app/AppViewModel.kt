@@ -32,7 +32,6 @@ class AppViewModel(
     private val crashReports: CrashReports,
     private val preferences: AppPreferences,
     private val language: LanguageController,
-    private val accountFeatures: Boolean,
 ) : ViewModel() {
 
     val state: StateFlow<AppUiState> = combine(
@@ -47,7 +46,7 @@ class AppViewModel(
             linked = link != null,
             wall = wall,
             theme = theme,
-            askCrashConsent = accountFeatures && waiting && consent == CrashConsent.UNASKED,
+            askCrashConsent = waiting && consent == CrashConsent.UNASKED,
             unlinked = unlinked,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
