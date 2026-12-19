@@ -119,6 +119,7 @@ RETURN_FORMS = [
     rf"\.map_err\(\s*\|_\|\s*CoreError::new\(\s*{CODE}",
     rf"\berrors\.push\(\s*{CODE}",
     rf"ApiErr::Detail\(\s*{CODE}",
+    rf"\brun_failure\([^)]*?Some\(\s*{CODE}",
     rf"\b\w*Err\w*::\w+(?:\([^)]*\))?(?:\s*\|\s*\w*Err\w*::\w+(?:\([^)]*\))?)*\s*=>\s*{CODE}",
     rf"\bconst\s+\w+_ERR\s*:\s*&(?:'static\s+)?str\s*=\s*{CODE}",
     rf"\bconst\s+DENIED_\w+\s*:\s*&(?:'static\s+)?str\s*=\s*{CODE}",

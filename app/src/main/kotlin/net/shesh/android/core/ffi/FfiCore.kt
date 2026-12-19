@@ -48,6 +48,7 @@ import net.shesh.android.core.ShortcutState
 import net.shesh.android.core.SyncStatus
 import net.shesh.android.core.VaultSnapshot
 import net.shesh.android.core.VaultState
+import net.shesh.android.navigation.PlatformKeys
 import net.shesh.android.core.shortcut.ShortcutKeys
 import net.shesh.android.core.shortcut.ShortcutUnusableException
 import okhttp3.OkHttpClient
@@ -216,7 +217,7 @@ class FfiCore(
         val items = parsed.items
         when {
             items.isEmpty() && parsed.skipped > 0u -> throw CoreException(UNSUPPORTED_OTP_TYPE)
-            items.isEmpty() -> throw CoreException(QR_DECODE_FAILED)
+            items.isEmpty() -> throw CoreException(PlatformKeys.QR_DECODE_FAILED)
             items.size == 1 && parsed.skipped == 0u -> items.single().let {
                 QrScan.OneCode(OtpLink(it.label, it.account.orEmpty(), it.secretBase32, algorithmOf(it.algorithm), it.digits?.toInt() ?: DEFAULT_DIGITS, it.period?.toInt() ?: DEFAULT_PERIOD))
             }
@@ -504,7 +505,6 @@ class FfiCore(
         private const val NOT_LINKED = "not_linked"
         private const val LOCKED = "locked"
         private const val INVALID_LINK = "invalid_otpauth_link"
-        private const val QR_DECODE_FAILED = "qr_decode_failed"
         private const val UNSUPPORTED_OTP_TYPE = "unsupported_otp_type"
         private const val IMPORT_PASSWORD_REQUIRED = "import_password_required"
         private const val FORMAT_AEGIS_ENCRYPTED = "aegis-encrypted"

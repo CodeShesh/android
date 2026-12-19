@@ -458,17 +458,24 @@ private fun MainContent(
                         camera = { modifier ->
                             QrCameraPreview(
                                 onFrame = { image, name ->
-                                    val scan = try {
-                                        container.core.scanQr(image, name)
-                                    } catch (_: CoreException) {
-                                        null
-                                    }
-                                    if (scan != null) {
+                                    try {
+                                        val scan = container.core.scanQr(image, name)
                                         scanScope.launch {
                                             if (nav.currentBackStackEntry == entry) openScan(nav, handoff, scan) { popUpTo(Routes.SCAN) { inclusive = true } }
                                         }
+                                        true
+                                    } catch (e: CoreException) {
+                                        val decoded = e.code != PlatformKeys.QR_DECODE_FAILED
+                                        if (decoded) {
+                                            scanScope.launch {
+                                                if (nav.currentBackStackEntry == entry) {
+                                                    nav.popBackStack()
+                                                    addError = e.code
+                                                }
+                                            }
+                                        }
+                                        decoded
                                     }
-                                    scan != null
                                 },
                                 onUnavailable = { scanState = ScanState.UNAVAILABLE },
                                 modifier = modifier,

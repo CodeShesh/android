@@ -178,10 +178,10 @@
         <item quantity="other">בתוכנית שלכם יש מקום לעוד %1$d קודים (מגבלה %2$d). שאר הקודים שנבחרו לא ייובאו.</item>
     </plurals>
     <plurals name="import_skipped_unsupported">
-        <item quantity="one">רשומה אחת דולגה כי קודי HOTP ו-Steam אינם נתמכים.</item>
-        <item quantity="two">%1$d רשומות דולגו כי קודי HOTP ו-Steam אינם נתמכים.</item>
-        <item quantity="many">%1$d רשומות דולגו כי קודי HOTP ו-Steam אינם נתמכים.</item>
-        <item quantity="other">%1$d רשומות דולגו כי קודי HOTP ו-Steam אינם נתמכים.</item>
+        <item quantity="one">רשומה אחת דולגה כי היא אינה קוד מבוסס זמן (TOTP), למשל HOTP או Steam.</item>
+        <item quantity="two">%1$d רשומות דולגו כי הן אינן קודים מבוססי זמן (TOTP), למשל HOTP או Steam.</item>
+        <item quantity="many">%1$d רשומות דולגו כי הן אינן קודים מבוססי זמן (TOTP), למשל HOTP או Steam.</item>
+        <item quantity="other">%1$d רשומות דולגו כי הן אינן קודים מבוססי זמן (TOTP), למשל HOTP או Steam.</item>
     </plurals>
     <plurals name="import_confirm">
         <item quantity="one">ייבוא קוד אחד</item>

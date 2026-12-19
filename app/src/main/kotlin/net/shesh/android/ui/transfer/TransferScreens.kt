@@ -176,7 +176,7 @@ fun ImportScreen(
                 ImportStep.DONE -> if (result != null) DoneStep(result = result, onDone = actions.onDone)
             }
         }
-        if (state.step == ImportStep.PREVIEW && preview != null) {
+        if (state.step == ImportStep.PREVIEW && preview != null && preview.items.isNotEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -618,7 +618,7 @@ private fun ColumnScope.PreviewStep(
             )
         }
     }
-    Box(
+    if (items.isNotEmpty()) Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(SheshTheme.shapes.control)

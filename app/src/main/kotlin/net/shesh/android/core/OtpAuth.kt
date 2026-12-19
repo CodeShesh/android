@@ -1,7 +1,7 @@
 package net.shesh.android.core
 
 object OtpAuth {
-    private const val SCHEME = "otpauth://"
+    private val SCHEMES = listOf("otpauth://", "steam://")
 
-    fun looksLikeLink(text: String): Boolean = text.trim().lowercase().startsWith(SCHEME)
+    fun looksLikeLink(text: String): Boolean = text.trim().lowercase().let { lower -> SCHEMES.any(lower::startsWith) }
 }

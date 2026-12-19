@@ -164,8 +164,8 @@
         <item quantity="other">Your plan has room for %1$d more codes (limit %2$d). The rest of the selection will not be imported.</item>
     </plurals>
     <plurals name="import_skipped_unsupported">
-        <item quantity="one">%1$d entry was skipped because HOTP and Steam codes are not supported.</item>
-        <item quantity="other">%1$d entries were skipped because HOTP and Steam codes are not supported.</item>
+        <item quantity="one">%1$d entry was skipped because it is not a time-based (TOTP) code, for example HOTP or Steam.</item>
+        <item quantity="other">%1$d entries were skipped because they are not time-based (TOTP) codes, for example HOTP or Steam.</item>
     </plurals>
     <plurals name="import_confirm">
         <item quantity="one">Import %1$d code</item>

@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import net.shesh.android.R
+import net.shesh.android.core.ImportPreview
 import net.shesh.android.support.codes
 import net.shesh.android.support.unlockedFakeCore
 import net.shesh.android.ui.theme.SheshTheme
@@ -69,6 +70,16 @@ class ImportScreenTest {
     }
 
     @Test
+    fun aPreviewOfOnlySkippedEntriesExplainsAndOffersNoImport() {
+        val vm = ImportViewModel(core).apply { useScan(ImportPreview(emptyList(), SKIPPED, needsPassword = false)) }
+        show(vm)
+
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.import_skipped_unsupported, SKIPPED, SKIPPED)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.import_skip_duplicates)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.import_select_none)).assertDoesNotExist()
+    }
+
+    @Test
     fun backFromAScannedPreviewReturnsToTheSourceChoice() {
         val preview = runBlocking { core.importPreview(ByteArray(1), SCANNED_NAME, null) }
         val vm = ImportViewModel(core).apply { useScan(preview) }
@@ -82,5 +93,6 @@ class ImportScreenTest {
 
     private companion object {
         const val SCANNED_NAME = "frame.jpg"
+        const val SKIPPED = 2
     }
 }

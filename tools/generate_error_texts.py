@@ -43,10 +43,10 @@ new = {
  'shortcut_unusable': ("Couldn't unlock with your fingerprint or screen lock. Use your vault password. You can turn this on again in Settings.", "לא ניתן היה לפתוח בטביעת אצבע או בנעילת המסך. השתמשו בסיסמת הכספת. אפשר להפעיל את האפשרות שוב בהגדרות."),
  'link_expired': ("The connection link expired. Start connecting again.", "תוקף קישור החיבור פג. התחילו להתחבר מחדש."),
  'link_in_progress': ("This phone is in the middle of connecting to an account. Finish connecting or cancel it, then try again.", "הטלפון הזה נמצא באמצע חיבור לחשבון. סיימו את החיבור או בטלו אותו, ואז נסו שוב."),
- 'link_account_unknown': ("Couldn't confirm which account approved the connection. Nothing was changed. Start connecting again.", "לא הצלחנו לוודא איזה חשבון אישר את החיבור. לא שונה דבר. התחילו להתחבר מחדש."),
+ 'link_account_unknown': ("Couldn't identify the account for this connection. Start connecting again.", "לא הצלחנו לזהות את החשבון לחיבור הזה. התחילו להתחבר מחדש."),
  'operation_skipped': ("This action stopped because something else changed in the meantime. Try again.", "הפעולה הופסקה כי משהו אחר השתנה בינתיים. נסו שוב."),
  'shared_code_unavailable': ("This shared code isn't available on this phone right now. Sync and try again.", "הקוד המשותף הזה אינו זמין כרגע בטלפון הזה. סנכרנו ונסו שוב."),
- 'unsupported_otp_type': ("This is an HOTP or Steam code. Code Shesh supports only time-based codes (TOTP).", "זהו קוד מסוג HOTP או Steam. Code Shesh תומך רק בקודים מבוססי זמן (TOTP)."),
+ 'unsupported_otp_type': ("This isn't a time-based (TOTP) code, for example HOTP or Steam. Code Shesh supports only TOTP codes.", "זה אינו קוד מבוסס זמן (TOTP), למשל HOTP או Steam. Code Shesh תומך רק בקודי TOTP."),
  'export_partial_file_left': ("Couldn't finish saving the file. A partial file may be left where you chose to save it, and a file you chose to replace may now be incomplete. Export again under a new name.", "לא הצלחנו לסיים לשמור את הקובץ. ייתכן שנשאר קובץ חלקי במקום שבחרתם, וקובץ שבחרתם להחליף עלול להיות עכשיו לא שלם. ייצאו שוב בשם חדש."),
 }
 app_side = ['account_suspended','desktop_transport_token_stale','internal_error','import_file_too_large','image_too_large','image_decode_failed','shortcut_unusable','export_partial_file_left']
