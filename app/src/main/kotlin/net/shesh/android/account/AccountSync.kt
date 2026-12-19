@@ -104,6 +104,7 @@ class AccountSync(
             while (true) {
                 val request = pending ?: break
                 pending = null
+                if (request.waiters.isEmpty() && !canSync()) continue
                 val result = try {
                     Result.success(core.sync(request.forced))
                 } catch (e: CoreException) {

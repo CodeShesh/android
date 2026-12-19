@@ -44,6 +44,18 @@ class AccountSyncTest {
     }
 
     @Test
+    fun aRequestQueuedBehindARunDoesNotStartAfterTheAppLeavesTheFront() = runTest {
+        val core = coreIn(FakeScenario.LINKED)
+        val sync = syncFor(core)
+        sync.requestSync()
+        runCurrent()
+        sync.requestSync()
+        foreground.value = false
+        advanceTimeBy(SETTLE_MILLIS)
+        assertEquals(1, core.syncCalls)
+    }
+
+    @Test
     fun requestsDuringARunBecomeOneFollowUpRun() = runTest {
         val core = coreIn(FakeScenario.LINKED)
         val sync = syncFor(core)
