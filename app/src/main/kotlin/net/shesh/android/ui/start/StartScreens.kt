@@ -426,7 +426,9 @@ fun ConnectScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = SheshTheme.spacing
-    BackHandler(enabled = state.step == ConnectStep.WAITING, onBack = actions.onCancel)
+    BackHandler(enabled = state.step != ConnectStep.FORM) {
+        if (state.step == ConnectStep.WAITING) actions.onCancel() else actions.onDone()
+    }
     AuthBackground(modifier = modifier) {
         AuthColumn(
             modifier = Modifier
