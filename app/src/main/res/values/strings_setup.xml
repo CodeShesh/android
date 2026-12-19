@@ -34,8 +34,8 @@
     <string name="connect_open_browser">Open the browser</string>
     <string name="connect_approved_title">Account connected</string>
     <string name="connect_approved_text">This phone is now connected to your Code Shesh account, and your codes are syncing.</string>
-    <string name="connect_expired_title">Approval timed out</string>
-    <string name="connect_expired_text">The connection was not approved in time. Please try again.</string>
+    <string name="connect_expired_title">Connection not approved</string>
+    <string name="connect_expired_text">The connection was declined or its link expired. Start connecting again.</string>
     <string name="connect_mismatch_title">A different account was approved</string>
     <string name="connect_offline_title">No server connection</string>
     <string name="connect_retry">Try again</string>
