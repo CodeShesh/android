@@ -64,6 +64,7 @@ interface SheshCore {
 
     suspend fun phones(): List<Phone>
     suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection)
+    suspend fun changePhoneCodes(phoneId: String, add: List<String>, remove: List<String>)
     suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String)
     suspend fun revealPhonePin(phoneId: String, accountPassword: String): String
 

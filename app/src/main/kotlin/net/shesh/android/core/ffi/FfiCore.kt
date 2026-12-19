@@ -290,16 +290,13 @@ class FfiCore(
     }
 
     private suspend fun bulkPhone(action: BulkAction, ids: List<String>, phoneId: String?): BulkResult {
-        val phone = phones().firstOrNull { it.id == phoneId } ?: throw CoreException(NOT_FOUND)
-        val accountCodes = _snapshot.value?.codes.orEmpty().filter { it.serverId != null }.map { it.id }
+        val accountCodes = _snapshot.value?.codes.orEmpty().filter { it.serverId != null }.map { it.id }.toSet()
         val assignable = ids.filter { it in accountCodes }
-        val current = phone.codeIds
-        val selection = when {
-            action == BulkAction.UNASSIGN_PHONE -> PhoneSelection.Chosen((current ?: accountCodes) - assignable.toSet())
-            current == null -> null
-            else -> PhoneSelection.Chosen((current + assignable).distinct())
+        if (action == BulkAction.ASSIGN_PHONE) {
+            changePhoneCodes(phoneId ?: throw CoreException(NOT_FOUND), add = assignable, remove = emptyList())
+        } else {
+            changePhoneCodes(phoneId ?: throw CoreException(NOT_FOUND), add = emptyList(), remove = assignable)
         }
-        if (selection != null) setPhoneCodes(phone, selection)
         return BulkResult(action, assignable.size, ids.size - assignable.size)
     }
 
@@ -481,6 +478,10 @@ class FfiCore(
         val serverIdByLocal = _snapshot.value?.codes.orEmpty().mapNotNull { code -> code.serverId?.let { code.id to it } }.toMap()
         val csv = PhoneCodeIds.csv(selection, serverIdByLocal, phone.codesNotOnThisPhone)
         online { phoneSetCredentials(it, phone.id, csv) }
+    }
+
+    override suspend fun changePhoneCodes(phoneId: String, add: List<String>, remove: List<String>) {
+        online { phoneAssign(it, phoneId, add, remove) }
     }
 
     override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {

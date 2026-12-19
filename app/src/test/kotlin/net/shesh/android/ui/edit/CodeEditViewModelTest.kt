@@ -7,6 +7,7 @@ import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MASTER_PASSWORD
 import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.MainDispatcherRule
+import net.shesh.android.support.blocking
 import net.shesh.android.support.code
 import net.shesh.android.support.codes
 import net.shesh.android.support.unlockedFakeCore
@@ -50,6 +51,20 @@ class CodeEditViewModelTest {
     private fun CodeEditViewModel.saveAndSettle() {
         save()
         main.settle()
+    }
+
+    @Test
+    fun takingOneCodeOffAPhoneThatGetsEveryCodeKeepsTheOthers() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val google = core.code(GOOGLE)
+        val form = formOver(core, google.id)
+        val phone = form.state.value.phones.first { !it.isDisabled && it.codeIds == null }
+        assertTrue(phone.id in form.state.value.phoneIds)
+
+        form.togglePhone(phone.id)
+        form.saveAndSettle()
+        val accountCodes = requireNotNull(core.snapshot.value).codes.filter { it.onAccount }.map { it.id }
+        assertEquals(accountCodes - google.id, blocking { core.phones() }.first { it.id == phone.id }.codeIds)
     }
 
     @Test

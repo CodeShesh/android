@@ -16,7 +16,6 @@ import net.shesh.android.core.OtpLink
 import net.shesh.android.core.Reauth
 import net.shesh.android.core.OtpAuth
 import net.shesh.android.core.Phone
-import net.shesh.android.core.PhoneSelection
 import net.shesh.android.core.accessRevocations
 import net.shesh.android.account.AccountSync
 import net.shesh.android.core.SheshCore
@@ -236,7 +235,12 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
             val current = phone.codeIds ?: accountCodes
             val wanted = phone.id in form.phoneIds
             if (wanted == (codeId in current)) return@forEach
-            core.setPhoneCodes(phone, PhoneSelection.Chosen(if (wanted) current + codeId else current - codeId))
+            val code = listOf(codeId)
+            if (wanted) {
+                core.changePhoneCodes(phone.id, add = code, remove = emptyList())
+            } else {
+                core.changePhoneCodes(phone.id, add = emptyList(), remove = code)
+            }
         }
     }
 

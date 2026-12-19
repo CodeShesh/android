@@ -374,13 +374,7 @@ class FakeCore(
             BulkAction.ASSIGN_PHONE, BulkAction.UNASSIGN_PHONE -> {
                 val phoneId = targetId ?: throw CoreException("not_found")
                 val eligible = codes.filter { it.id in ids && it.onAccount }.map { it.id }
-                phones.replaceAll { phone ->
-                    if (phone.id != phoneId) return@replaceAll phone
-                    if (action == BulkAction.ASSIGN_PHONE && phone.codeIds == null) return@replaceAll phone
-                    val current = phone.codeIds ?: codes.filter { it.onAccount }.map { it.id }
-                    val updated = if (action == BulkAction.ASSIGN_PHONE) (current + eligible).distinct() else current - eligible.toSet()
-                    phone.copy(codeIds = updated)
-                }
+                if (action == BulkAction.ASSIGN_PHONE) assign(phoneId, eligible, emptyList()) else assign(phoneId, emptyList(), eligible)
             }
         }
         publish()
@@ -673,6 +667,23 @@ class FakeCore(
             is PhoneSelection.Chosen -> selection.codeIds
         }
         phones.replaceAll { if (it.id == phone.id) it.copy(codeIds = codeIds) else it }
+    }
+
+    override suspend fun changePhoneCodes(phoneId: String, add: List<String>, remove: List<String>) {
+        work()
+        requireLinked()
+        if ((add + remove).any { id -> codes.none { it.id == id && it.onAccount } }) throw CoreException("credential_not_synced")
+        assign(phoneId, add, remove)
+    }
+
+    private fun assign(phoneId: String, add: List<String>, remove: List<String>) {
+        phones.replaceAll { phone ->
+            when {
+                phone.id != phoneId -> phone
+                phone.codeIds == null && remove.isEmpty() -> phone
+                else -> phone.copy(codeIds = ((phone.codeIds ?: codes.filter { it.onAccount }.map { it.id }) + add - remove.toSet()).distinct())
+            }
+        }
     }
 
     override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {
