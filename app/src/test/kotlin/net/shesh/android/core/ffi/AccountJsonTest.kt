@@ -42,7 +42,7 @@ class AccountJsonTest {
               {"id":"p2","phone_e164":"+15555550101","totp_credential_ids":""},
               {"id":"p3","phone_e164":"+15555550102","is_disabled":true,"totp_credential_ids":"$SERVER_A"}
             ]""",
-        ).map { PhoneCodeIds.view(it, localByServerId).phone }
+        ).map { PhoneCodeIds.view(it, localByServerId) }
         assertNull(phones[0].codeIds)
         assertTrue(phones[0].isPrimary)
         assertEquals(emptyList<String>(), phones[1].codeIds)
@@ -57,21 +57,20 @@ class AccountJsonTest {
 
     @Test
     fun codesOfOtherDevicesSurviveAnEditOfThisPhonesChoice() {
-        val view = PhoneCodeIds.view(phoneListing("$SERVER_A,$SERVER_OTHER"), localByServerId)
-        assertEquals(listOf(LOCAL_A), view.phone.codeIds)
-        assertEquals(listOf(SERVER_OTHER), view.unseenServerIds)
+        val phone = PhoneCodeIds.view(phoneListing("$SERVER_A,$SERVER_OTHER"), localByServerId)
+        assertEquals(listOf(LOCAL_A), phone.codeIds)
+        assertEquals(listOf(SERVER_OTHER), phone.codesNotOnThisPhone)
 
-        val csv = PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(LOCAL_B)), serverIdByLocal, view.unseenServerIds)
+        val csv = PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(LOCAL_B)), serverIdByLocal, phone.codesNotOnThisPhone)
         assertEquals("$SERVER_B,$SERVER_OTHER", csv)
     }
 
     @Test
     fun aListOfOnlyUnseenCodesStaysUntilNoneIsChosen() {
-        val view = PhoneCodeIds.view(phoneListing(SERVER_OTHER), localByServerId)
-        assertEquals(emptyList<String>(), view.phone.codeIds)
-        assertTrue(view.phone.hasCodesNotOnThisPhone)
-        assertEquals(SERVER_OTHER, PhoneCodeIds.csv(PhoneSelection.Chosen(emptyList()), serverIdByLocal, view.unseenServerIds))
-        assertEquals("", PhoneCodeIds.csv(PhoneSelection.None, serverIdByLocal, view.unseenServerIds))
+        val phone = PhoneCodeIds.view(phoneListing(SERVER_OTHER), localByServerId)
+        assertEquals(emptyList<String>(), phone.codeIds)
+        assertEquals(SERVER_OTHER, PhoneCodeIds.csv(PhoneSelection.Chosen(emptyList()), serverIdByLocal, phone.codesNotOnThisPhone))
+        assertEquals("", PhoneCodeIds.csv(PhoneSelection.None, serverIdByLocal, phone.codesNotOnThisPhone))
     }
 
     @Test

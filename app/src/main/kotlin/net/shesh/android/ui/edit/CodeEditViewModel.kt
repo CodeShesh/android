@@ -99,7 +99,7 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
                 linked = linked,
             )
         }
-        if (linked) loadPhones()
+        if (linked && code?.onAccount == true) loadPhones()
         otpLink?.let(::fillFromLink)
     }
 
@@ -236,7 +236,7 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
             val current = phone.codeIds ?: accountCodes
             val wanted = phone.id in form.phoneIds
             if (wanted == (codeId in current)) return@forEach
-            core.setPhoneCodes(phone.id, PhoneSelection.Chosen(if (wanted) current + codeId else current - codeId))
+            core.setPhoneCodes(phone, PhoneSelection.Chosen(if (wanted) current + codeId else current - codeId))
         }
     }
 

@@ -665,14 +665,14 @@ class FakeCore(
         return phones.toList()
     }
 
-    override suspend fun setPhoneCodes(phoneId: String, selection: PhoneSelection) {
+    override suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection) {
         work()
         val codeIds = when (selection) {
             PhoneSelection.All -> null
             PhoneSelection.None -> emptyList()
             is PhoneSelection.Chosen -> selection.codeIds
         }
-        phones.replaceAll { if (it.id == phoneId) it.copy(codeIds = codeIds) else it }
+        phones.replaceAll { if (it.id == phone.id) it.copy(codeIds = codeIds) else it }
     }
 
     override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {

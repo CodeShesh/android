@@ -43,6 +43,10 @@
         <item quantity="one">Closing in %1$d second...</item>
         <item quantity="other">Closing in %1$d seconds...</item>
     </plurals>
+    <plurals name="phones_codes_not_here">
+        <item quantity="one">%1$d more code is linked on the account but isn\'t on this phone. It stays linked.</item>
+        <item quantity="other">%1$d more codes are linked on the account but aren\'t on this phone. They stay linked.</item>
+    </plurals>
     <plurals name="phones_codes_chosen_count">
         <item quantity="one">%1$d code chosen</item>
         <item quantity="other">%1$d codes chosen</item>

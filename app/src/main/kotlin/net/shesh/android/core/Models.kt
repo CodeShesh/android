@@ -111,7 +111,7 @@ data class Phone(
     val isVerified: Boolean,
     val isDisabled: Boolean,
     val codeIds: List<String>?,
-    val hasCodesNotOnThisPhone: Boolean = false,
+    val codesNotOnThisPhone: List<String> = emptyList(),
 )
 
 data class AccountInfo(

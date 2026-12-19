@@ -63,7 +63,7 @@ interface SheshCore {
     suspend fun dismissWall()
 
     suspend fun phones(): List<Phone>
-    suspend fun setPhoneCodes(phoneId: String, selection: PhoneSelection)
+    suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection)
     suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String)
     suspend fun revealPhonePin(phoneId: String, accountPassword: String): String
 

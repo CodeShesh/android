@@ -1,6 +1,8 @@
 package net.shesh.android.ui.phones
 
-import net.shesh.android.core.fake.FakeCore
+import net.shesh.android.core.CoreException
+import net.shesh.android.core.Phone
+import net.shesh.android.core.SheshCore
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.blocking
@@ -17,7 +19,7 @@ class PhonesViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
 
-    private fun phonesOver(core: FakeCore): PhonesViewModel = main.track(PhonesViewModel(core)).also {
+    private fun phonesOver(core: SheshCore): PhonesViewModel = main.track(PhonesViewModel(core)).also {
         it.load()
         main.settle()
     }
@@ -72,14 +74,37 @@ class PhonesViewModelTest {
     }
 
     @Test
+    fun aSavedChoiceClosesTheDialogEvenWhenTheRefreshAfterItFails() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        var refreshFails = false
+        val flaky = object : SheshCore by core {
+            override suspend fun phones(): List<Phone> = if (refreshFails) throw CoreException(NETWORK_ERROR) else core.phones()
+        }
+        val phones = phonesOver(flaky)
+        val phone = phones.state.value.phones.first { !it.isDisabled }
+        phones.editCodes(phone)
+        phones.onCodesModeChange(PhoneCodesMode.NONE)
+        refreshFails = true
+        phones.confirm()
+        main.settle()
+        assertEquals(PhoneDialog.None, phones.state.value.dialog)
+        assertEquals(emptyList<String>(), blocking { core.phones() }.first { it.id == phone.id }.codeIds)
+    }
+
+    @Test
     fun aPhoneWithOnlyCodesThisPhoneLacksOpensAsChosenNotNone() {
         val core = unlockedFakeCore(FakeScenario.LINKED)
         val phones = phonesOver(core)
-        val phone = phones.state.value.phones.first { !it.isDisabled }.copy(codeIds = emptyList(), hasCodesNotOnThisPhone = true)
+        val phone = phones.state.value.phones.first { !it.isDisabled }.copy(codeIds = emptyList(), codesNotOnThisPhone = listOf(SERVER_ONLY_ID))
         phones.editCodes(phone)
         assertEquals(PhoneCodesMode.CHOSEN, (phones.state.value.dialog as PhoneDialog.Codes).mode)
 
-        phones.editCodes(phone.copy(hasCodesNotOnThisPhone = false))
+        phones.editCodes(phone.copy(codesNotOnThisPhone = emptyList()))
         assertEquals(PhoneCodesMode.NONE, (phones.state.value.dialog as PhoneDialog.Codes).mode)
+    }
+
+    private companion object {
+        const val SERVER_ONLY_ID = "server-only-code"
+        const val NETWORK_ERROR = "network_error"
     }
 }

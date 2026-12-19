@@ -114,7 +114,6 @@ class FfiCore(
     private val _accountUnlinked = MutableStateFlow<AccountUnlinked?>(null)
     private val _analyticsEnabled = MutableStateFlow(analyticsOn())
     private val _localChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private val unseenByPhone = ConcurrentHashMap<String, List<String>>()
     private val previews = ConcurrentHashMap<Long, DisconnectPreviewDto>()
     private val previewIds = AtomicLong()
     @Volatile private var accessEpoch = 0L
@@ -300,7 +299,7 @@ class FfiCore(
             current == null -> null
             else -> PhoneSelection.Chosen((current + assignable).distinct())
         }
-        if (selection != null) setPhoneCodes(phone.id, selection)
+        if (selection != null) setPhoneCodes(phone, selection)
         return BulkResult(action, assignable.size, ids.size - assignable.size)
     }
 
@@ -445,10 +444,7 @@ class FfiCore(
     override suspend fun disconnect(preview: DisconnectPreview): DisconnectResult {
         val accepted = previews.remove(preview.id) ?: return DisconnectResult.Changed(disconnectPreview())
         return when (val outcome = online { disconnect(it, accepted) }) {
-            is DisconnectOutcome.Disconnected -> {
-                unseenByPhone.clear()
-                DisconnectResult.Disconnected(serverReached = !outcome.serverUnreachable)
-            }
+            is DisconnectOutcome.Disconnected -> DisconnectResult.Disconnected(serverReached = !outcome.serverUnreachable)
             is DisconnectOutcome.DisconnectChanged -> DisconnectResult.Changed(previewOf(outcome.preview))
         }
     }
@@ -478,17 +474,13 @@ class FfiCore(
     override suspend fun phones(): List<Phone> {
         val listed = AccountJsonFormat.phones(online { phonesList(it) })
         val localByServerId = _snapshot.value?.codes.orEmpty().mapNotNull { code -> code.serverId?.let { it to code.id } }.toMap()
-        val views = listed.map { PhoneCodeIds.view(it, localByServerId) }
-        unseenByPhone.clear()
-        views.forEach { unseenByPhone[it.phone.id] = it.unseenServerIds }
-        return views.map { it.phone }
+        return listed.map { PhoneCodeIds.view(it, localByServerId) }
     }
 
-    override suspend fun setPhoneCodes(phoneId: String, selection: PhoneSelection) {
-        if (selection is PhoneSelection.Chosen && !unseenByPhone.containsKey(phoneId)) phones()
+    override suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection) {
         val serverIdByLocal = _snapshot.value?.codes.orEmpty().mapNotNull { code -> code.serverId?.let { code.id to it } }.toMap()
-        val csv = PhoneCodeIds.csv(selection, serverIdByLocal, unseenByPhone[phoneId].orEmpty())
-        online { phoneSetCredentials(it, phoneId, csv) }
+        val csv = PhoneCodeIds.csv(selection, serverIdByLocal, phone.codesNotOnThisPhone)
+        online { phoneSetCredentials(it, phone.id, csv) }
     }
 
     override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {
@@ -565,7 +557,6 @@ class FfiCore(
     private fun takeAccountUnlinked() {
         val taken = runCatching { core.takeAccountUnlinked() }.getOrNull() ?: return
         _accountUnlinked.value = AccountUnlinked(taken.credentialsRemoved.toInt(), taken.foldersRemoved.toInt(), taken.credentialsKept.toInt())
-        unseenByPhone.clear()
         accessEpoch++
     }
 

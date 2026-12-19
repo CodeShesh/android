@@ -48,14 +48,13 @@ internal object AccountJsonFormat {
     const val BAD_ANSWER = "bad_server_answer"
 }
 
-internal class PhoneView(val phone: Phone, val unseenServerIds: List<String>)
 
 internal object PhoneCodeIds {
-    fun view(source: PhoneJson, localByServerId: Map<String, String>): PhoneView {
+    fun view(source: PhoneJson, localByServerId: Map<String, String>): Phone {
         val serverIds = source.credentialIds?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
         val local = serverIds?.mapNotNull { localByServerId[it] }
         val unseen = serverIds.orEmpty().filterNot { it in localByServerId }
-        val phone = Phone(
+        return Phone(
             id = source.id,
             number = source.number,
             isPrimary = source.isPrimary,
@@ -63,9 +62,8 @@ internal object PhoneCodeIds {
             isVerified = source.isVerified == true,
             isDisabled = source.isDisabled,
             codeIds = local,
-            hasCodesNotOnThisPhone = unseen.isNotEmpty(),
+            codesNotOnThisPhone = unseen,
         )
-        return PhoneView(phone, unseen)
     }
 
     fun csv(selection: PhoneSelection, serverIdByLocal: Map<String, String>, unseenServerIds: List<String>): String? = when (selection) {

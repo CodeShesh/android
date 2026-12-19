@@ -396,6 +396,8 @@ private fun PhoneCodesSummary(
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.small
     val codeIds = phone.codeIds
+    val notHere = phone.codesNotOnThisPhone.size
+    val none = codeIds != null && codeIds.isEmpty() && notHere == 0
     Column(
         modifier = Modifier
             .padding(top = 10.dp)
@@ -410,13 +412,13 @@ private fun PhoneCodesSummary(
                 text = stringResource(
                     when {
                         codeIds == null -> R.string.phones_all_codes_default
-                        codeIds.isEmpty() -> R.string.phones_no_codes_associated
+                        none -> R.string.phones_no_codes_associated
                         else -> R.string.phones_chosen_codes
                     },
                 ),
                 modifier = Modifier.weight(1f),
                 style = SheshTheme.type.caption.copy(fontWeight = FontWeight.Bold),
-                color = if (codeIds != null && codeIds.isEmpty()) colors.textMuted else colors.textPrimary,
+                color = if (none) colors.textMuted else colors.textPrimary,
             )
             MiniButton(
                 text = stringResource(R.string.phones_edit_codes),
@@ -446,7 +448,19 @@ private fun PhoneCodesSummary(
                 }
             }
         }
+        if (codeIds != null && notHere > 0) {
+            CodesNotHereNote(count = notHere)
+        }
     }
+}
+
+@Composable
+private fun CodesNotHereNote(count: Int) {
+    Text(
+        text = pluralStringResource(R.plurals.phones_codes_not_here, count, count),
+        style = SheshTheme.type.caption,
+        color = SheshTheme.colors.textMuted,
+    )
 }
 
 @Composable
@@ -561,6 +575,7 @@ private fun PhoneCodesSheet(
                     style = SheshTheme.type.caption,
                     color = colors.textMuted,
                 )
+                if (dialog.phone.codesNotOnThisPhone.isNotEmpty()) CodesNotHereNote(count = dialog.phone.codesNotOnThisPhone.size)
                 state.accountCodes.forEach { code ->
                     CodeChoiceRow(
                         code = code,

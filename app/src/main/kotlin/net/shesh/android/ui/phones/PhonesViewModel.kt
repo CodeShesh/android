@@ -67,7 +67,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
     fun editCodes(phone: Phone) = _state.update {
         val mode = when {
             phone.codeIds == null -> PhoneCodesMode.ALL
-            phone.codeIds.isEmpty() && !phone.hasCodesNotOnThisPhone -> PhoneCodesMode.NONE
+            phone.codeIds.isEmpty() && phone.codesNotOnThisPhone.isEmpty() -> PhoneCodesMode.NONE
             else -> PhoneCodesMode.CHOSEN
         }
         it.copy(dialog = PhoneDialog.Codes(phone, mode, phone.codeIds.orEmpty().toSet()), errorCode = null)
@@ -95,9 +95,10 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
     fun dismiss() = _state.update { it.copy(dialog = PhoneDialog.None, errorCode = null) }
 
     fun confirm() = launchCore(::setBusy, ::setError) {
-        when (val d = _state.value.dialog) {
+        val d = _state.value.dialog
+        when (d) {
             is PhoneDialog.Codes -> core.setPhoneCodes(
-                d.phone.id,
+                d.phone,
                 when (d.mode) {
                     PhoneCodesMode.ALL -> PhoneSelection.All
                     PhoneCodesMode.NONE -> PhoneSelection.None
@@ -116,7 +117,8 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
             }
             PhoneDialog.None -> Unit
         }
-        _state.update { it.copy(dialog = PhoneDialog.None, phones = core.phones()) }
+        _state.update { it.copy(dialog = PhoneDialog.None) }
+        if (d is PhoneDialog.Codes || d is PhoneDialog.SetPin) _state.update { it.copy(phones = core.phones()) }
     }
 
     fun hidePin() = _state.update { it.copy(revealedPin = null) }
