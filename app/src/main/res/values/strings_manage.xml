@@ -240,6 +240,9 @@
     <string name="settings_screen_capture">Allow screen capture</string>
     <string name="settings_screen_capture_not_saved">Couldn\'t confirm that this setting was saved. Screen capture may be allowed the next time you open the app.</string>
     <string name="settings_screen_capture_desc">When on, your codes and secret keys can appear in screenshots, screen recordings, screen sharing and the recent apps view</string>
+    <string name="settings_screen_capture_confirm_title">Allow screen capture?</string>
+    <string name="settings_screen_capture_confirm_text">Your codes and secret keys can then appear in screenshots, screen recordings, screen sharing and the recent apps view.</string>
+    <string name="settings_screen_capture_allow">Allow</string>
     <string name="settings_shortcut">Unlock with fingerprint or face</string>
     <string name="settings_shortcut_desc">Open the vault with this phone\'s fingerprint, face or screen lock instead of typing the vault password</string>
     <string name="settings_shortcut_invalidated">Quick unlock couldn\'t be used, so it was turned off. You can turn it on again here.</string>

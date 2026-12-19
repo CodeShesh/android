@@ -47,7 +47,7 @@ class SettingsScreenTest {
     fun anUnsavedScreenCaptureSettingWarnsUnderTheSwitch() {
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(screenCaptureNotSaved = true), actions = actions {})
+                SettingsScreen(state = SettingsUiState(screenCaptureNotSaved = true), actions = actions(onScreenCaptureChange = {}))
             }
         }
         compose.onNodeWithText(context.getString(R.string.settings_section_security)).performScrollTo().performClick()
@@ -57,7 +57,41 @@ class SettingsScreenTest {
             .assert(hasText(warning) or hasAnyDescendant(hasText(warning)))
     }
 
-    private fun actions(onScreenCaptureChange: (Boolean) -> Unit) = SettingsActions(
+    @Test
+    fun theScreenCaptureConfirmationOffersAllowAndCancel() {
+        val calls = mutableListOf<String>()
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsScreen(
+                    state = SettingsUiState(screenCaptureConfirmOpen = true),
+                    actions = actions(
+                        onScreenCaptureChange = {},
+                        onConfirmScreenCapture = { calls += ALLOW },
+                        onCancelScreenCapture = { calls += CANCEL },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.settings_screen_capture_confirm_title)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_screen_capture_confirm_text)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.common_cancel)).performClick()
+        compose.onNodeWithText(context.getString(R.string.settings_screen_capture_allow)).performClick()
+        assertEquals(listOf(CANCEL, ALLOW), calls)
+    }
+
+    @Test
+    fun noConfirmationShowsUntilAsked() {
+        compose.setContent {
+            SheshTheme(dark = false) { SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {})) }
+        }
+        compose.onNodeWithText(context.getString(R.string.settings_screen_capture_confirm_title)).assertDoesNotExist()
+    }
+
+    private fun actions(
+        onScreenCaptureChange: (Boolean) -> Unit,
+        onConfirmScreenCapture: () -> Unit = {},
+        onCancelScreenCapture: () -> Unit = {},
+    ) = SettingsActions(
         onConnect = {},
         onAccount = {},
         onImport = {},
@@ -70,6 +104,8 @@ class SettingsScreenTest {
         onAutoLockChange = {},
         onClipboardClearChange = {},
         onScreenCaptureChange = onScreenCaptureChange,
+        onConfirmScreenCapture = onConfirmScreenCapture,
+        onCancelScreenCapture = onCancelScreenCapture,
         onThemeChange = {},
         onLanguageChange = {},
         onAnalyticsChange = {},
@@ -78,4 +114,9 @@ class SettingsScreenTest {
         onAbout = {},
         onBack = {},
     )
+
+    private companion object {
+        const val ALLOW = "allow"
+        const val CANCEL = "cancel"
+    }
 }
