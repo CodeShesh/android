@@ -105,6 +105,7 @@ data class SettingsActions(
     val onCancelShortcut: () -> Unit,
     val onAutoLockChange: (Int?) -> Unit,
     val onClipboardClearChange: (Int?) -> Unit,
+    val onScreenCaptureChange: (Boolean) -> Unit,
     val onThemeChange: (ThemeChoice) -> Unit,
     val onLanguageChange: (LanguageChoice) -> Unit,
     val onAnalyticsChange: (Boolean) -> Unit,
@@ -633,6 +634,14 @@ private fun ColumnScope.SecuritySection(
             checked = state.clipboardClearSeconds != null,
             onCheckedChange = { on -> actions.onClipboardClearChange(if (on) DEFAULT_CLIPBOARD_CLEAR_SECONDS else null) },
             description = pluralStringResource(R.plurals.settings_clipboard_clear_desc, clearSeconds, clearSeconds),
+        )
+    }
+    SettingsGroup {
+        ToggleRow(
+            title = stringResource(R.string.settings_screen_capture),
+            checked = state.allowScreenCapture,
+            onCheckedChange = actions.onScreenCaptureChange,
+            description = stringResource(R.string.settings_screen_capture_desc),
         )
     }
     SettingsGroup {

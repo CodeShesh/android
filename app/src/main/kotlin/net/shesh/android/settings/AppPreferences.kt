@@ -29,6 +29,9 @@ class AppPreferences(private val prefs: SharedPreferences) {
     private val _clipboardClearSeconds = MutableStateFlow(readClipboardClear())
     val clipboardClearSeconds: StateFlow<Int?> = _clipboardClearSeconds.asStateFlow()
 
+    private val _allowScreenCapture = MutableStateFlow(prefs.getBoolean(KEY_ALLOW_SCREEN_CAPTURE, false))
+    val allowScreenCapture: StateFlow<Boolean> = _allowScreenCapture.asStateFlow()
+
     var followAccountLanguage: Boolean
         get() = prefs.getBoolean(KEY_FOLLOW_ACCOUNT_LANGUAGE, true)
         set(value) = prefs.edit { putBoolean(KEY_FOLLOW_ACCOUNT_LANGUAGE, value) }
@@ -56,6 +59,13 @@ class AppPreferences(private val prefs: SharedPreferences) {
         _clipboardClearSeconds.value = seconds
     }
 
+    fun setAllowScreenCapture(allow: Boolean): Boolean {
+        val saved = prefs.edit().putBoolean(KEY_ALLOW_SCREEN_CAPTURE, allow).commit()
+        if (!saved) prefs.edit { putBoolean(KEY_ALLOW_SCREEN_CAPTURE, false) }
+        _allowScreenCapture.value = allow && saved
+        return saved
+    }
+
     fun setCollectionsHidden(account: String, hidden: Boolean) {
         val updated = if (hidden) _hiddenCollectionAccounts.value + account else _hiddenCollectionAccounts.value - account
         prefs.edit { putStringSet(KEY_HIDE_COLLECTIONS, updated) }
@@ -80,6 +90,7 @@ class AppPreferences(private val prefs: SharedPreferences) {
         const val KEY_LINKED_SERVER_URL = "linked_server_url"
         const val KEY_HIDE_COLLECTIONS = "hide_collections"
         const val KEY_CLIPBOARD_CLEAR = "clipboard_clear_seconds"
+        const val KEY_ALLOW_SCREEN_CAPTURE = "allow_screen_capture"
         const val CLIPBOARD_CLEAR_NEVER = 0
     }
 }

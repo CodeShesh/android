@@ -59,7 +59,11 @@ fun SheshDialog(
     val centered = icon != null
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible),
+        properties = DialogProperties(
+            dismissOnBackPress = dismissible,
+            dismissOnClickOutside = dismissible,
+            securePolicy = screenCapturePolicy(),
+        ),
     ) {
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
         val dim = colors.bgOverlay.alpha

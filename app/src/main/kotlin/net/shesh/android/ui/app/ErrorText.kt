@@ -91,6 +91,7 @@ object ErrorText {
         "shared_code_unavailable" to R.string.error_shared_code_unavailable,
         "unsupported_otp_type" to R.string.error_unsupported_otp_type,
         "export_partial_file_left" to R.string.error_export_partial_file_left,
+        "setting_not_saved" to R.string.error_setting_not_saved,
         "session_expired" to R.string.error_session_expired,
         "android_transport_nonce_required" to R.string.error_android_transport_nonce_required,
         "android_transport_required" to R.string.error_android_transport_required,

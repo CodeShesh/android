@@ -86,6 +86,7 @@
     <string name="error_shared_code_unavailable">This shared code isn\'t available on this phone right now. Sync and try again.</string>
     <string name="error_unsupported_otp_type">This kind of code isn\'t supported. You can add only standard time-based (TOTP) codes, not HOTP or Steam codes.</string>
     <string name="error_export_partial_file_left">Couldn\'t finish saving the file. A partial file may be left where you chose to save it, and a file you chose to replace may now be incomplete. Export again under a new name.</string>
+    <string name="error_setting_not_saved">Couldn\'t confirm that this setting was saved. Screen capture may be allowed the next time you open the app.</string>
     <string name="error_session_expired">The connection to the account expired. Sign in on the website, then connect this phone again.</string>
     <string name="error_android_transport_nonce_required">The server couldn\'t read this phone\'s secure request. Update the app and try again.</string>
     <string name="error_android_transport_required">The server couldn\'t read this phone\'s secure request. Update the app and try again.</string>

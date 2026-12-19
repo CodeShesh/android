@@ -98,6 +98,7 @@ class HardcodedTextTest {
             "ui/app/AppRoot.kt" to setOf("THIRD_PARTY_NOTICES.md"),
             "ui/edit/QrCamera.kt" to setOf("frame.jpg"),
             "ui/transfer/ExportViewModel.kt" to setOf("export_partial_file_left"),
+            "ui/settings/SettingsViewModel.kt" to setOf("setting_not_saved"),
             "ui/transfer/ImportViewModel.kt" to setOf("pasted.txt"),
             "security/SensitiveClipboard.kt" to setOf("android.content.extra.IS_SENSITIVE"),
         )

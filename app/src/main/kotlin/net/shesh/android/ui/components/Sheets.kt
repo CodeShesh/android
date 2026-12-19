@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Text
@@ -72,6 +73,7 @@ fun SheshBottomSheet(
         tonalElevation = 0.dp,
         scrimColor = colors.bgOverlay,
         dragHandle = { SheetHandle() },
+        properties = ModalBottomSheetProperties(securePolicy = screenCapturePolicy()),
     ) {
         SheetContent(content = content)
     }
