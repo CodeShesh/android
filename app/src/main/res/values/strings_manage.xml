@@ -107,8 +107,8 @@
         <item quantity="other">%1$d account codes will be removed from this phone.</item>
     </plurals>
     <plurals name="account_disconnect_kept">
-        <item quantity="one">%1$d code that isn\'t on the account will stay on this phone.</item>
-        <item quantity="other">%1$d codes that aren\'t on the account will stay on this phone.</item>
+        <item quantity="one">%1$d code will stay on this phone.</item>
+        <item quantity="other">%1$d codes will stay on this phone.</item>
     </plurals>
 
     <string name="import_title">Import Authentication Codes</string>
@@ -325,8 +325,8 @@
         <item quantity="other">%1$d account codes were removed from this phone.</item>
     </plurals>
     <plurals name="wall_unlinked_kept">
-        <item quantity="one">%1$d code that exists only on this phone stays here.</item>
-        <item quantity="other">%1$d codes that exist only on this phone stay here.</item>
+        <item quantity="one">%1$d code stays on this phone.</item>
+        <item quantity="other">%1$d codes stay on this phone.</item>
     </plurals>
     <string name="wall_crash_title">Send a crash report?</string>
     <string name="wall_crash_text">Code Shesh closed unexpectedly. Sending the crash report helps us fix the problem. It holds the technical details of the crash, this installation\'s identifier (which the server can associate with this phone\'s link to an account), the app and Android versions and the phone model. No codes, names or account details are sent.</string>

@@ -117,10 +117,10 @@
         <item quantity="other">%1$d קודים של החשבון יוסרו מהטלפון הזה.</item>
     </plurals>
     <plurals name="account_disconnect_kept">
-        <item quantity="one">קוד אחד שאינו בחשבון יישאר בטלפון הזה.</item>
-        <item quantity="two">%1$d קודים שאינם בחשבון יישארו בטלפון הזה.</item>
-        <item quantity="many">%1$d קודים שאינם בחשבון יישארו בטלפון הזה.</item>
-        <item quantity="other">%1$d קודים שאינם בחשבון יישארו בטלפון הזה.</item>
+        <item quantity="one">קוד אחד יישאר בטלפון הזה.</item>
+        <item quantity="two">%1$d קודים יישארו בטלפון הזה.</item>
+        <item quantity="many">%1$d קודים יישארו בטלפון הזה.</item>
+        <item quantity="other">%1$d קודים יישארו בטלפון הזה.</item>
     </plurals>
 
     <string name="import_title">ייבוא קודי אימות</string>
@@ -365,10 +365,10 @@
         <item quantity="other">%1$d קודים של החשבון הוסרו מהטלפון הזה.</item>
     </plurals>
     <plurals name="wall_unlinked_kept">
-        <item quantity="one">קוד אחד שקיים רק בטלפון הזה נשאר כאן.</item>
-        <item quantity="two">%1$d קודים שקיימים רק בטלפון הזה נשארים כאן.</item>
-        <item quantity="many">%1$d קודים שקיימים רק בטלפון הזה נשארים כאן.</item>
-        <item quantity="other">%1$d קודים שקיימים רק בטלפון הזה נשארים כאן.</item>
+        <item quantity="one">קוד אחד נשאר בטלפון הזה.</item>
+        <item quantity="two">%1$d קודים נשארים בטלפון הזה.</item>
+        <item quantity="many">%1$d קודים נשארים בטלפון הזה.</item>
+        <item quantity="other">%1$d קודים נשארים בטלפון הזה.</item>
     </plurals>
     <string name="wall_crash_title">לשלוח דוח קריסה?</string>
     <string name="wall_crash_text">קוד שש נסגרה באופן לא צפוי. שליחת דוח הקריסה עוזרת לנו לתקן את התקלה. הדוח כולל את הפרטים הטכניים של הקריסה, את המזהה של ההתקנה הזו (שהשרת יכול לשייך לקישור של הטלפון הזה לחשבון), את הגרסה של האפליקציה ושל Android ואת דגם הטלפון. לא נשלחים קודים, שמות או פרטי חשבון.</string>
