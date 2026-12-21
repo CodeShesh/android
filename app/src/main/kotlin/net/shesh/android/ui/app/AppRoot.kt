@@ -407,6 +407,7 @@ private fun MainContent(
                             onReconnect = { nav.navigate(Routes.CONNECT) },
                             onRetry = vm::load,
                             onDismissError = vm::clearError,
+                            onDeleteAccount = { openInBrowser(PlatformKeys.DELETE_ACCOUNT_URL) },
                         ),
                     )
                 }
@@ -656,6 +657,7 @@ private fun MainContent(
                             onCrashReportsChange = settingsVm::setCrashReports,
                             onPolicy = { nav.navigate(Routes.POLICY) },
                             onAbout = { nav.navigate(Routes.ABOUT) },
+                            onDeleteAccount = { openInBrowser(PlatformKeys.DELETE_ACCOUNT_URL) },
                             onBack = { nav.popBackStack() },
                         ),
                     )

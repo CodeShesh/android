@@ -40,6 +40,7 @@ Contact us through the form at <https://shesh.net/contact>. To report a security
 
 - [SECURITY.md](SECURITY.md): how to report a vulnerability.
 - [CHANGELOG.md](CHANGELOG.md): changes in each version.
+- [RELEASING.md](RELEASING.md): how a release is built, signed and published, and how to check an APK's signature.
 
 <details>
 <summary>Stack</summary>

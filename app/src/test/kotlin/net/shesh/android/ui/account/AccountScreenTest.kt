@@ -1,6 +1,9 @@
 package net.shesh.android.ui.account
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -69,7 +72,25 @@ class AccountScreenTest {
         assertEquals(1, disconnects)
     }
 
-    private fun actions(onReconnect: () -> Unit, onDisconnect: () -> Unit = {}) = AccountActions(
+    @Test
+    fun deletingTheAccountIsOfferedWhetherOrNotThePhoneIsConnected() {
+        var deletes = 0
+        var link: LinkInfo? by mutableStateOf(null)
+        compose.setContent {
+            SheshTheme(dark = false) {
+                AccountScreen(
+                    state = AccountUiState(link = link, info = link?.let { AccountInfo(EMAIL, null, 0, null, 0, null) }),
+                    actions = actions(onReconnect = {}, onDeleteAccount = { deletes++ }),
+                )
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.account_delete)).performScrollTo().performClick()
+        link = LinkInfo(EMAIL, null, null, needsReauth = false, lastSyncAt = null)
+        compose.onNodeWithText(context.getString(R.string.account_delete)).performScrollTo().performClick()
+        assertEquals(2, deletes)
+    }
+
+    private fun actions(onReconnect: () -> Unit, onDisconnect: () -> Unit = {}, onDeleteAccount: () -> Unit = {}) = AccountActions(
         onSyncNow = {},
         onRevoke = {},
         onConfirmRevoke = {},
@@ -82,6 +103,7 @@ class AccountScreenTest {
         onReconnect = onReconnect,
         onRetry = {},
         onDismissError = {},
+        onDeleteAccount = onDeleteAccount,
     )
 
     private companion object {

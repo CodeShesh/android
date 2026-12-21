@@ -6,7 +6,7 @@ Orientation for an AI agent working in this repository. Read it before your firs
 
 The Code Shesh app for Android: Kotlin, Jetpack Compose with Material 3, one activity, minimum Android 11 (API 30). Its look follows the Code Shesh desktop app (CodeShesh/desktop, `ui/`): colours, type, shapes, icons and wording come from there, adapted only where a phone needs it.
 
-The app is not released yet. It runs on the shared Rust core (CodeShesh/core), built into `libshesh_android.so` and reached through UniFFI bindings behind the `SheshCore` interface. The account features (connecting, sync, phones, analytics and crash reports) stay hidden behind `AppContainer.accountFeatures` until they are finished.
+The app is not released yet. It runs on the shared Rust core (CodeShesh/core), built into `libshesh_android.so` and reached through UniFFI bindings behind the `SheshCore` interface. The account features (connecting, sync, phones, analytics and crash reports) are part of every build.
 
 The server, the website, the desktop app and the browser extension live in other repositories. This repository is public. Its source is readable by anyone, but it is not open source: see `LICENSE`.
 
@@ -25,6 +25,7 @@ Product boundary: Code Shesh is a two-factor authentication hub. It is not a pas
 - `rust/`: the Cargo workspace that builds the core for Android. `rust/shesh-android/Cargo.toml` pins CodeShesh/core to one commit, and `rust/Cargo.lock` pins every crate.
 - `app/src/test/`: JVM and Robolectric tests, including the catalog and hardcoded-text guards. `core/fake/` holds the in-memory fake of the core that the view model and screen tests use. Tests of `FfiCore` and `OkHttpHost` run against the core built for the host. `app/src/testDebug/` holds the test that needs the debug-only panic probe.
 - `tools/build.Dockerfile`: the build image with the pinned JDK, Android SDK packages, Rust toolchain, NDK and cargo-ndk.
+- `fastlane/metadata/android/<locale>/`: the Google Play listing in fastlane's layout (`en-US`, `iw-IL`): texts, the icon, the feature graphic and phone screenshots. `ListingMetadataTest` checks Play's limits. The feature graphic's source is in `tools/store-art/`.
 
 ## Running things
 
@@ -38,6 +39,14 @@ if ($LASTEXITCODE -eq 0) {
 ```
 
 The `codeshesh-android-home` volume keeps AGP's debug key, so a new build installs over the previous one. The `codeshesh-android-cargo` volume keeps the downloaded crates. The APK is `app/build/outputs/apk/debug/app-debug.apk`.
+
+The release tools have their own tests, which need only Python:
+
+```powershell
+python -I -m unittest discover -s tools -p "test_*.py"
+```
+
+Releases are built and signed by the Release workflow, never on a development machine: see [RELEASING.md](RELEASING.md). `tools/sign-release.sh` is the only code that touches a signing key.
 
 Gradle builds the core itself: `cargoNdk<Variant>` builds `libshesh_android.so` for arm64-v8a and x86_64, and `uniffiBindings<Variant>` builds the library for the build machine, generates the Kotlin bindings from it, and gives the unit tests that library. The debug build adds the `panic-probe` feature; the release build never does.
 
@@ -70,12 +79,14 @@ Breaking one is a defect.
 - Never name internal hosts, private servers or customers. A server address in a test, an example or a document is `https://shesh.net` or an `example.test` name.
 - A dependency, a GitHub Action, an SDK package or a toolchain version is adopted only after it has been public for at least seven days. Dependabot's `cooldown` enforces this for version updates, but not for security updates, so a security-update pull request merges only when the new version has been public for seven days.
 - Every action in a workflow is pinned to a full commit SHA. A downloaded tool is pinned to a version and checked against its SHA-256.
-- Workflows get `permissions: contents: read` and no secrets. The CodeQL job alone adds `security-events: write`, which uploading its results needs.
-- Add no document here beyond `README.md`, `CHANGELOG.md`, `SECURITY.md`, the licence and the third-party notices.
+- Workflows get `permissions: contents: read` and no secrets. Two jobs are the exceptions: the CodeQL job adds `security-events: write`, which uploading its results needs, and the Release workflow's `release` job gets `contents: write` and the signing keys from the `android-release` environment, after the owner's approval. That job runs no Gradle and no code from the build.
+- Add no document here beyond `README.md`, `CHANGELOG.md`, `RELEASING.md`, `SECURITY.md`, the licence and the third-party notices.
 - Adding a collaborator to this repository is a security decision for the owner.
 - The owner merges.
 
 ## Things that pair with each other
+
+- `VERSION` sets `versionName` and, through the rule in `app/build.gradle.kts` (`major * 1000000 + minor * 1000 + patch`), `versionCode`. A version pull request changes it together with a `CHANGELOG.md` section of the same version and a Play "what's new" file `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` in both languages.
 
 - `tools/build.Dockerfile` and `.github/actions/android-build-setup/action.yml` (used by the CI workflow) pin the same SDK packages and revisions, and both must match `compileSdk` in `app/build.gradle.kts` and the build tools version AGP uses by default. `gradle.properties` turns off AGP's SDK downloads, so a mismatch fails the build.
 - `res/values*/errors.xml` and `ui/app/ErrorText.kt` come from the desktop's `ui/i18n/` catalogs through `tools/generate_error_texts.py`, plus the phone wording kept in that script. Edit the script, not the generated files.

@@ -9,6 +9,23 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val MAX_PART = 999L
+val MINOR_STEP = 1_000L
+val MAJOR_STEP = 1_000_000L
+val MAX_VERSION_CODE = 2_100_000_000L
+
+val appVersion: String = providers.fileContents(rootProject.layout.projectDirectory.file("VERSION")).asText.get().trim()
+
+fun versionCodeOf(version: String): Int {
+    val parts = Regex("""(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)""").matchEntire(version)?.groupValues?.drop(1)?.map(String::toLong)
+    require(parts != null) { "VERSION must be MAJOR.MINOR.PATCH with no suffix, and it is \"$version\"." }
+    val (major, minor, patch) = parts
+    require(minor <= MAX_PART && patch <= MAX_PART) { "VERSION $version: minor and patch must be at most $MAX_PART." }
+    val code = major * MAJOR_STEP + minor * MINOR_STEP + patch
+    require(code in 1..MAX_VERSION_CODE) { "VERSION $version gives versionCode $code, outside 1..$MAX_VERSION_CODE." }
+    return code.toInt()
+}
+
 android {
     namespace = "net.shesh.android"
     compileSdk {
@@ -19,8 +36,8 @@ android {
         applicationId = "net.shesh.android"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionCodeOf(appVersion)
+        versionName = appVersion
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -39,6 +56,12 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     androidResources {
