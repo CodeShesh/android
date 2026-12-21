@@ -1,0 +1,5 @@
+The first version of Code Shesh for Android.
+- An encrypted vault for your two-factor codes. It works offline and opens with your password or screen lock.
+- Add codes by scanning a QR code, from an image or a link, or by typing. Import and export with other authenticator apps.
+- Folders and search, Hebrew and English, light and dark themes.
+- An optional Code Shesh account syncs your codes with the website, the desktop app and the browser extension.
