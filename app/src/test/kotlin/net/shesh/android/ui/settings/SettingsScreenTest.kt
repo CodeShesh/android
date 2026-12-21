@@ -12,8 +12,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -152,7 +152,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun aRefusedDeletionSaysSoAndCanBeTriedAgain() {
+    fun aRefusedDeletionSaysSoInTheDialogAndCanBeTriedAgain() {
         var wipes = 0
         var dismissedErrors = 0
         compose.setContent {
@@ -164,21 +164,40 @@ class SettingsScreenTest {
             }
         }
         val failed = context.getString(R.string.settings_delete_app_data_failed)
+        val title = context.getString(R.string.settings_delete_app_data_title)
         openDeleteAppData()
+        compose.onNodeWithText(failed).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_confirm)).performClick()
-        compose.onNodeWithText(failed).performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithContentDescription(context.getString(R.string.common_close))[0].performClick()
+        compose.onNodeWithText(title).assertIsDisplayed()
+        compose.onNodeWithText(failed).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_confirm)).performClick()
+        assertEquals(2, wipes)
+        compose.onNodeWithText(context.getString(R.string.common_cancel)).performClick()
+        compose.onNodeWithText(title).assertDoesNotExist()
         compose.onNodeWithText(failed).assertDoesNotExist()
         compose.onNodeWithText(context.getString(ErrorText.of(LOAD_ERROR))).assertExists()
         assertEquals(0, dismissedErrors)
         openDeleteAppData()
-        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_confirm)).performClick()
-        assertEquals(2, wipes)
-        compose.onNodeWithText(failed).assertExists()
+        compose.onNodeWithText(failed).assertDoesNotExist()
     }
 
     @Test
-    fun linkingThePhoneDropsTheDialogAndTheFailureForGood() {
+    fun aConfigurationChangeKeepsTheDialogAndTheRefusal() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            SheshTheme(dark = false) {
+                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }))
+            }
+        }
+        openDeleteAppData()
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_confirm)).performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_title)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_failed)).assertIsDisplayed()
+    }
+
+    @Test
+    fun linkingThePhoneDropsTheDialogForGood() {
         var state by mutableStateOf(SettingsUiState())
         compose.setContent {
             SheshTheme(dark = false) {
@@ -191,17 +210,13 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_confirm)).performClick()
         compose.onNodeWithText(failed).assertExists()
         state = SettingsUiState(link = LINKED)
-        compose.onNodeWithText(failed).assertDoesNotExist()
+        compose.onNodeWithText(title).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.account_delete)).assertDoesNotExist()
         state = SettingsUiState()
-        compose.onNodeWithText(failed).assertDoesNotExist()
-        openDeleteAppData()
-        state = SettingsUiState(link = LINKED)
-        compose.onNodeWithText(title).assertDoesNotExist()
-        state = SettingsUiState()
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(title).assertDoesNotExist()
+        compose.onNodeWithText(failed).assertDoesNotExist()
     }
 
     private fun openDeleteAppData() {

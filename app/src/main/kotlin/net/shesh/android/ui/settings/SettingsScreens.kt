@@ -390,62 +390,55 @@ private fun UserCard(
     }
 }
 
+private enum class DeleteAppDataDialog { ASKING, REFUSED }
+
 @Composable
 private fun DeleteAppDataSection(
     exportForbidden: Boolean,
     onExport: () -> Unit,
     onDeleteAppData: () -> Boolean,
 ) {
-    var confirming by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var dialog by rememberSaveable { mutableStateOf<DeleteAppDataDialog?>(null) }
     ListRow(
         title = stringResource(R.string.settings_delete_app_data),
         description = stringResource(R.string.settings_delete_app_data_desc),
         icon = SheshIcons.Trash,
-        onClick = {
-            failed = false
-            confirming = true
-        },
+        onClick = { dialog = DeleteAppDataDialog.ASKING },
         danger = true,
     )
-    if (failed) {
-        Banner(
-            text = stringResource(R.string.settings_delete_app_data_failed),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            tone = BannerTone.ERROR,
-            onDismiss = { failed = false },
-        )
-    }
-    if (confirming) {
-        SheshDialog(
-            onDismissRequest = { confirming = false },
-            title = stringResource(R.string.settings_delete_app_data_title),
-            text = stringResource(R.string.settings_delete_app_data_text),
-            icon = SheshIcons.Trash,
-            iconTone = DialogIconTone.DANGER,
-            content = {
-                SecondaryButton(
-                    text = stringResource(R.string.settings_delete_app_data_export),
-                    onClick = {
-                        confirming = false
-                        onExport()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !exportForbidden,
-                    icon = SheshIcons.Download,
+    val shown = dialog ?: return
+    SheshDialog(
+        onDismissRequest = { dialog = null },
+        title = stringResource(R.string.settings_delete_app_data_title),
+        text = stringResource(R.string.settings_delete_app_data_text),
+        icon = SheshIcons.Trash,
+        iconTone = DialogIconTone.DANGER,
+        content = {
+            if (shown == DeleteAppDataDialog.REFUSED) {
+                Banner(
+                    text = stringResource(R.string.settings_delete_app_data_failed),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    tone = BannerTone.ERROR,
                 )
-            },
-        ) {
-            GhostButton(text = stringResource(R.string.common_cancel), onClick = { confirming = false }, modifier = Modifier.weight(1f))
-            DangerButton(
-                text = stringResource(R.string.settings_delete_app_data_confirm),
+            }
+            SecondaryButton(
+                text = stringResource(R.string.settings_delete_app_data_export),
                 onClick = {
-                    confirming = false
-                    failed = !onDeleteAppData()
+                    dialog = null
+                    onExport()
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !exportForbidden,
+                icon = SheshIcons.Download,
             )
-        }
+        },
+    ) {
+        GhostButton(text = stringResource(R.string.common_cancel), onClick = { dialog = null }, modifier = Modifier.weight(1f))
+        DangerButton(
+            text = stringResource(R.string.settings_delete_app_data_confirm),
+            onClick = { dialog = if (onDeleteAppData()) null else DeleteAppDataDialog.REFUSED },
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

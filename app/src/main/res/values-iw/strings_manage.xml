@@ -275,7 +275,7 @@
     <string name="settings_delete_app_data_text">הקודים בטלפון הזה יימחקו לתמיד ואי אפשר יהיה לשחזר אותם. קבצים שייצאתם נשארים במקום ששמרתם אותם. האפליקציה תיסגר, ואפשר לפתוח אותה שוב כדי להתחיל מחדש.</string>
     <string name="settings_delete_app_data_export">קודם לייצא את הקודים</string>
     <string name="settings_delete_app_data_confirm">מחיקה</string>
-    <string name="settings_delete_app_data_failed">לא ניתן היה למחוק את נתוני האפליקציה. אפשר לנסות שוב, או לנקות את האחסון של האפליקציה בהגדרות של Android.</string>
+    <string name="settings_delete_app_data_failed">לא ניתן היה למחוק את נתוני האפליקציה. אפשר לנסות שוב, או לנקות את האחסון של האפליקציה בהגדרות של Android. אם ארגון מנהל את הטלפון הזה, יש לפנות למנהל שלו.</string>
     <string name="settings_screen_capture_desc">כשהאפשרות פעילה, הקודים והמפתחות הסודיים שלכם יכולים להופיע בצילומי מסך, בהקלטות מסך, בשיתוף מסך ובתצוגת האפליקציות האחרונות</string>
     <string name="settings_screen_capture_confirm_title">לאפשר צילום מסך?</string>
     <string name="settings_screen_capture_confirm_text">הקודים והמפתחות הסודיים שלכם יוכלו להופיע בצילומי מסך, בהקלטות מסך, בשיתוף מסך ובתצוגת האפליקציות האחרונות.</string>
