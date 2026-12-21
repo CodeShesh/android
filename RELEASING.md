@@ -12,7 +12,7 @@ Google Play signs the APKs it delivers with its copy of the same app signing key
 Each release starts with a small pull request into `main`:
 
 1. Set the new version in `VERSION`: three numbers, `MAJOR.MINOR.PATCH`, with no suffix. Pre-release versions do not exist here.
-2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<version>] - <date>` and add a new, empty `## [Unreleased]` above it. The section needs at least one bullet under `### he` and one under `### en`. Its bullets become the release notes.
+2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<version>] - <date>` and add a new `## [Unreleased]` above it, with empty `### he` and `### en` headings. The section needs at least one bullet under `### he` and one under `### en`. Its bullets become the release notes.
 3. Add the Play "what's new" text, at most 500 characters, as `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and `fastlane/metadata/android/iw-IL/changelogs/<versionCode>.txt`.
 
 The version code is derived from the version: `major * 1000000 + minor * 1000 + patch`. For example, 1.4.2 is 1004002. Minor and patch go up to 999. Google Play accepts each version code once, so every upload to Play, including a fix during a test track, needs a new version and its own version pull request.
@@ -55,7 +55,7 @@ There are two keys, as Google recommends. Each is an RSA 4096 key in its own PKC
 
 | Key | Signs | Where it lives | If it is lost | If it leaks |
 | --- | --- | --- | --- | --- |
-| App signing key (alias `app-signing`) | The APK outside the store. Google Play holds a copy, uploaded once through PEPK, and signs its own APKs with it. | The `android-release` environment, the owner's offline backup, and Google Play | Play keeps working with its copy, but no new APK outside the store can update existing APK installs. Those users would have to uninstall, and lose the codes on the phone that are not synced, to move to a new key. | Anyone with it can sign an update that every APK install accepts. Treat it like the most sensitive secret of the project. |
+| App signing key (alias `app-signing`) | The APK outside the store. Google Play holds a copy, uploaded once through PEPK, and signs its own APKs with it. | The `android-release` environment, the owner's offline backup, and Google Play | Play keeps working with its copy, and Play updates still install over existing APK installs, because they carry the same certificate. What is lost is our own signing: no new APK outside the store can be built. | Anyone with it can sign an update that every APK install accepts. Treat it like the most sensitive secret of the project. |
 | Upload key (alias `upload`) | The app bundle uploaded to Play | The `android-release` environment and the owner's offline backup | Ask Google for an upload key reset in Play Console (Play App Signing, "Request upload key reset") with a new upload certificate. The app signing key is not affected. | The same reset. An attacker still needs access to the Play Console account to upload anything. |
 
 - The keystores and their passwords are never committed. `.gitignore` excludes `*.p12`, `*.jks` and `*.keystore`.

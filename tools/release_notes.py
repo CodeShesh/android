@@ -53,10 +53,10 @@ def release_notes(changelog, version):
 
 
 def main(arguments):
-    if len(arguments) not in (1, 2):
-        print("Usage: release_notes.py VERSION [CHANGELOG]", file=sys.stderr)
+    if len(arguments) != 1:
+        print("Usage: release_notes.py VERSION", file=sys.stderr)
         return 2
-    path = pathlib.Path(arguments[1]) if len(arguments) == 2 else pathlib.Path(__file__).resolve().parent.parent / "CHANGELOG.md"
+    path = pathlib.Path(__file__).resolve().parent.parent / "CHANGELOG.md"
     try:
         notes = release_notes(path.read_text(encoding="utf-8"), arguments[0])
     except ReleaseNotesError as error:
