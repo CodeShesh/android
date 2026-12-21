@@ -23,7 +23,7 @@ def section_lines(changelog, version):
         raise ReleaseNotesError(f"CHANGELOG.md needs exactly one section headed ## [{version}], and has {len(starts)}.")
     body = []
     for line in lines[starts[0] + 1:]:
-        if line.startswith("## "):
+        if line.strip().startswith("## "):
             break
         body.append(line)
     return body

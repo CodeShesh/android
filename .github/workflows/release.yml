@@ -39,7 +39,9 @@ jobs:
         run: ./gradlew --no-daemon bundleRelease assembleRelease
 
       # Unsigned, so kept for one day only: long enough for the approval. A
-      # later approval needs a new run.
+      # later approval needs a new run. The artifact keeps the paths below
+      # app/build/outputs, the common folder of the two files, and the release
+      # job reads them there.
       - name: Keep the unsigned files for the release job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -52,8 +54,7 @@ jobs:
 
   # Waits for the owner's approval in the environment, which holds the keys.
   # It runs no Gradle and nothing from the build: the files are only signed,
-  # verified and uploaded. The keys reach only the signing step, and the token
-  # only the two steps that call GitHub.
+  # verified and uploaded. The keys reach only the signing step.
   release:
     needs: build
     if: github.ref == 'refs/heads/main'
@@ -141,7 +142,11 @@ jobs:
           ANDROID_APP_SIGNING_KEYSTORE: ${{ secrets.ANDROID_APP_SIGNING_KEYSTORE }}
           ANDROID_APP_SIGNING_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_APP_SIGNING_KEYSTORE_PASSWORD }}
           ANDROID_APP_SIGNING_CERT_SHA256: ${{ vars.ANDROID_APP_SIGNING_CERT_SHA256 }}
-        run: bash tools/sign-release.sh "$RELEASE_DIR/unsigned" "$RELEASE_DIR/out" "$VERSION" "$ANDROID_HOME/build-tools/36.0.0"
+        run: >-
+          bash tools/sign-release.sh
+          "$RELEASE_DIR/unsigned/bundle/release/app-release.aab"
+          "$RELEASE_DIR/unsigned/apk/release/app-release-unsigned.apk"
+          "$RELEASE_DIR/out" "$VERSION" "$ANDROID_HOME/build-tools/36.0.0"
 
       - name: Create the draft release
         env:

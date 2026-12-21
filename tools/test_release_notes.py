@@ -1,7 +1,7 @@
 import pathlib
 import unittest
 
-from release_notes import ReleaseNotesError, release_notes
+from release_notes import ReleaseNotesError, bullets_by_language, release_notes, section_lines
 
 CHANGELOG = """# Changelog
 
@@ -76,9 +76,13 @@ class ReleaseNotesTest(unittest.TestCase):
 
     def test_the_repository_changelog_has_an_unreleased_section_in_both_languages(self):
         changelog = (pathlib.Path(__file__).resolve().parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
-        section = changelog.split("## [Unreleased]", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("### he", section)
-        self.assertIn("### en", section)
+        bullets = bullets_by_language(section_lines(changelog, "Unreleased"))
+        self.assertTrue(bullets["he"] and bullets["en"])
+
+    def test_an_indented_heading_still_ends_the_section_above_it(self):
+        changelog = CHANGELOG.replace("## [1.1.0]", "  ## [1.1.0]")
+        notes = release_notes(changelog, "1.2.0")
+        self.assertNotIn("- Old", notes)
 
 
 if __name__ == "__main__":

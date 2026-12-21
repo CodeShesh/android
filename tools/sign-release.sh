@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 4 ]]; then
-  echo "Usage: sign-release.sh UNSIGNED_DIR OUT_DIR VERSION BUILD_TOOLS_DIR" >&2
+if [[ $# -ne 5 ]]; then
+  echo "Usage: sign-release.sh UNSIGNED_AAB UNSIGNED_APK OUT_DIR VERSION BUILD_TOOLS_DIR" >&2
   exit 2
 fi
 
-unsigned_dir=$1
-out_dir=$2
-version=$3
-build_tools=$4
+unsigned_aab=$1
+unsigned_apk=$2
+out_dir=$3
+version=$4
+build_tools=$5
 upload_alias=upload
 app_signing_alias=app-signing
 
@@ -42,7 +43,7 @@ printf '%s' "$ANDROID_APP_SIGNING_KEYSTORE" | base64 --decode > "$work/app-signi
 mkdir -p "$out_dir"
 aab="$out_dir/code-shesh-$version.aab"
 apk="$out_dir/code-shesh-$version.apk"
-cp "$unsigned_dir/app-release.aab" "$aab"
+cp "$unsigned_aab" "$aab"
 
 jarsigner -keystore "$work/upload.p12" -storetype PKCS12 -storepass:env ANDROID_UPLOAD_KEYSTORE_PASSWORD \
   -sigalg SHA256withRSA -digestalg SHA-256 "$aab" "$upload_alias" > "$work/jarsigner-sign.log" 2>&1 ||
@@ -56,13 +57,13 @@ bundle_signer=$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA2
 [[ $bundle_signer == $(printf '%s' "$ANDROID_UPLOAD_CERT_SHA256" | normalized) ]] ||
   fail "The bundle's signer is $bundle_signer, not the upload certificate in ANDROID_UPLOAD_CERT_SHA256. Check that the keystore secrets are not swapped."
 
-"$build_tools/zipalign" -c -P 16 -v 4 "$unsigned_dir/app-release-unsigned.apk" > "$work/zipalign.log" 2>&1 || {
+"$build_tools/zipalign" -c -P 16 -v 4 "$unsigned_apk" > "$work/zipalign.log" 2>&1 || {
   tail -n 20 "$work/zipalign.log" >&2
   fail "The unsigned APK is not aligned."
 }
 "$build_tools/apksigner" sign --ks "$work/app-signing.p12" --ks-type PKCS12 --ks-key-alias "$app_signing_alias" \
   --ks-pass env:ANDROID_APP_SIGNING_KEYSTORE_PASSWORD --key-pass env:ANDROID_APP_SIGNING_KEYSTORE_PASSWORD \
-  --v4-signing-enabled false --in "$unsigned_dir/app-release-unsigned.apk" --out "$apk" > "$work/apksigner-sign.log" 2>&1 ||
+  --v4-signing-enabled false --in "$unsigned_apk" --out "$apk" > "$work/apksigner-sign.log" 2>&1 ||
   fail "apksigner could not sign the APK with the app signing key. Check ANDROID_APP_SIGNING_KEYSTORE and its password."
 "$build_tools/apksigner" verify --verbose --print-certs "$apk" > "$work/apksigner-verify.log" 2>&1 || {
   cat "$work/apksigner-verify.log" >&2

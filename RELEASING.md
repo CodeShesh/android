@@ -106,6 +106,6 @@ foreach ($locale in "en-US", "iw-IL") {
 Copy-Item "$listing\en-US\images\icon.png" "$listing\iw-IL\images\icon.png"
 ```
 
-Then convert both `featureGraphic.png` files to RGB, for example with Pillow: `Image.open(path).convert("RGB").save(path)`.
+Then convert both `featureGraphic.png` files to RGB and both `icon.png` files to RGBA, because Play wants the graphic without an alpha channel and the icon with one. For example, with Pillow: `Image.open(path).convert("RGB").save(path)`, and `"RGBA"` for the icons.
 
 Phone screenshots come from the release build on an emulator at 1080x1920, with sample codes under made-up names and `example.com` accounts, in both languages and both themes.

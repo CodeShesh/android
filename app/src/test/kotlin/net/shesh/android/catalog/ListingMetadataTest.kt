@@ -51,8 +51,8 @@ class ListingMetadataTest {
     fun everyLocaleHasTheImagesPlayRequires() {
         locales.values.forEach { dir ->
             val images = File(dir, IMAGES)
-            assertSize(File(images, ICON), ICON_SIZE, ICON_SIZE, alphaAllowed = true)
-            assertSize(File(images, FEATURE_GRAPHIC), FEATURE_WIDTH, FEATURE_HEIGHT, alphaAllowed = false)
+            assertSize(File(images, ICON), ICON_SIZE, ICON_SIZE, alpha = true)
+            assertSize(File(images, FEATURE_GRAPHIC), FEATURE_WIDTH, FEATURE_HEIGHT, alpha = false)
             val screenshots = File(images, PHONE_SCREENSHOTS).listFiles { file -> file.extension == PNG }.orEmpty()
             assertTrue("${dir.name}: ${screenshots.size} phone screenshots", screenshots.size in MIN_SCREENSHOTS..MAX_SCREENSHOTS)
             screenshots.forEach { screenshot ->
@@ -64,10 +64,10 @@ class ListingMetadataTest {
         }
     }
 
-    private fun assertSize(file: File, width: Int, height: Int, alphaAllowed: Boolean) {
+    private fun assertSize(file: File, width: Int, height: Int, alpha: Boolean) {
         val image = ImageIO.read(file)
         assertEquals(file.path, width to height, image.width to image.height)
-        assertTrue("${file.path} has an alpha channel", alphaAllowed || !image.colorModel.hasAlpha())
+        assertEquals("${file.path} has an alpha channel", alpha, image.colorModel.hasAlpha())
     }
 
     private fun textFiles(dir: File): Map<String, File> = dir.walkTopDown()
