@@ -98,6 +98,9 @@
     <string name="account_revoke_title">Remove device</string>
     <string name="account_revoke_confirm">Disconnect %1$s from the account? It will stop syncing with this account.</string>
     <string name="account_disconnect">Disconnect account</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_desc">Opens the Code Shesh website.</string>
+    <string name="account_delete_org_desc">This account is managed by %1$s. To delete it, contact the organization\'s admin.</string>
     <string name="account_disconnect_title">Disconnect the account from this phone?</string>
     <string name="account_disconnect_intro">Codes that are synced stay in your account. This is what happens on this phone:</string>
     <string name="account_disconnect_others_stay">Other devices stay connected.</string>

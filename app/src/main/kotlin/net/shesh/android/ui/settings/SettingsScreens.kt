@@ -67,6 +67,7 @@ import net.shesh.android.settings.CrashConsent
 import net.shesh.android.settings.DEFAULT_CLIPBOARD_CLEAR_SECONDS
 import net.shesh.android.settings.LanguageChoice
 import net.shesh.android.settings.ThemeChoice
+import net.shesh.android.ui.account.DeleteAccountRow
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
@@ -114,6 +115,7 @@ data class SettingsActions(
     val onPolicy: () -> Unit,
     val onAbout: () -> Unit,
     val onBack: () -> Unit,
+    val onDeleteAccount: () -> Unit,
     val onDismissError: () -> Unit = {},
 )
 
@@ -164,6 +166,7 @@ fun SettingsScreen(
                 UserCard(link = link, onClick = actions.onAccount)
             } else {
                 LocalCard(onConnect = actions.onConnect)
+                DeleteAccountRow(organization = null, onClick = actions.onDeleteAccount)
             }
             state.errorCode?.let { code ->
                 Banner(

@@ -87,10 +87,23 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_screen_capture_confirm_title)).assertDoesNotExist()
     }
 
+    @Test
+    fun aLocalOnlyPhoneStillOffersDeletingAnAccount() {
+        var deletes = 0
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAccount = { deletes++ }))
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.account_delete)).performScrollTo().performClick()
+        assertEquals(1, deletes)
+    }
+
     private fun actions(
         onScreenCaptureChange: (Boolean) -> Unit,
         onConfirmScreenCapture: () -> Unit = {},
         onCancelScreenCapture: () -> Unit = {},
+        onDeleteAccount: () -> Unit = {},
     ) = SettingsActions(
         onConnect = {},
         onAccount = {},
@@ -113,6 +126,7 @@ class SettingsScreenTest {
         onPolicy = {},
         onAbout = {},
         onBack = {},
+        onDeleteAccount = onDeleteAccount,
     )
 
     private companion object {

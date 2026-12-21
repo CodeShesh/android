@@ -90,6 +90,7 @@ data class AccountActions(
     val onReconnect: () -> Unit,
     val onRetry: () -> Unit,
     val onDismissError: () -> Unit,
+    val onDeleteAccount: () -> Unit,
 )
 
 private const val NOT_LINKED_ERROR = "not_linked"
@@ -191,6 +192,7 @@ fun AccountScreen(
                     DisconnectSection(busy = state.busy, onDisconnect = actions.onDisconnect)
                 }
             }
+            DeleteAccountRow(organization = info?.organization ?: link?.organization, onClick = actions.onDeleteAccount)
         }
     }
 
@@ -574,6 +576,22 @@ private fun DeviceCard(
             }
         }
     }
+}
+
+@Composable
+internal fun DeleteAccountRow(organization: String?, onClick: () -> Unit) {
+    ListRow(
+        title = stringResource(R.string.account_delete),
+        description = if (organization == null) {
+            stringResource(R.string.account_delete_desc)
+        } else {
+            stringResource(R.string.account_delete_org_desc, organization.bidiIsolated())
+        },
+        icon = SheshIcons.Trash,
+        onClick = onClick,
+        enabled = organization == null,
+        danger = true,
+    )
 }
 
 @Composable

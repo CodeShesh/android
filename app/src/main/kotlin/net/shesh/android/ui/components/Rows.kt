@@ -117,13 +117,14 @@ fun ListRow(
     description: String? = null,
     icon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
-    showChevron: Boolean = onClick != null,
+    enabled: Boolean = true,
+    showChevron: Boolean = onClick != null && enabled,
     danger: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.control
-    val clickModifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
+    val clickModifier = if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier
     val titleColor: Color = if (danger) colors.danger else colors.textPrimary
     Row(
         modifier = modifier
@@ -132,6 +133,7 @@ fun ListRow(
             .background(colors.bgCard)
             .border(1.dp, colors.border, shape)
             .then(clickModifier)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .heightIn(min = SheshTheme.spacing.touchTarget)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

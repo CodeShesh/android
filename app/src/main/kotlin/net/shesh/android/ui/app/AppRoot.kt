@@ -63,6 +63,7 @@ import net.shesh.android.core.QrScan
 import net.shesh.android.core.VaultState
 import net.shesh.android.navigation.PlatformKeys
 import net.shesh.android.navigation.Routes
+import net.shesh.android.navigation.deleteAccountUrl
 import net.shesh.android.navigation.openAccountToDisconnect
 import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.account.AccountActions
@@ -407,6 +408,7 @@ private fun MainContent(
                             onReconnect = { nav.navigate(Routes.CONNECT) },
                             onRetry = vm::load,
                             onDismissError = vm::clearError,
+                            onDeleteAccount = { openInBrowser(deleteAccountUrl(container.core.link.value?.serverUrl)) },
                         ),
                     )
                 }
@@ -656,6 +658,7 @@ private fun MainContent(
                             onCrashReportsChange = settingsVm::setCrashReports,
                             onPolicy = { nav.navigate(Routes.POLICY) },
                             onAbout = { nav.navigate(Routes.ABOUT) },
+                            onDeleteAccount = { openInBrowser(deleteAccountUrl(container.core.link.value?.serverUrl)) },
                             onBack = { nav.popBackStack() },
                         ),
                     )

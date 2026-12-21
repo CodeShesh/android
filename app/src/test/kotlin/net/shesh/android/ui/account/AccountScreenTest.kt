@@ -1,8 +1,12 @@
 package net.shesh.android.ui.account
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +17,7 @@ import net.shesh.android.R
 import net.shesh.android.core.AccountInfo
 import net.shesh.android.core.LinkInfo
 import net.shesh.android.core.PolicyStatus
+import net.shesh.android.ui.components.bidiIsolated
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -69,7 +74,43 @@ class AccountScreenTest {
         assertEquals(1, disconnects)
     }
 
-    private fun actions(onReconnect: () -> Unit, onDisconnect: () -> Unit = {}) = AccountActions(
+    @Test
+    fun deletingAPersonalAccountIsOfferedWhetherOrNotThePhoneIsConnected() {
+        var deletes = 0
+        var link: LinkInfo? by mutableStateOf(null)
+        compose.setContent {
+            SheshTheme(dark = false) {
+                AccountScreen(
+                    state = AccountUiState(link = link, info = link?.let { AccountInfo(EMAIL, null, 0, null, 0, null) }),
+                    actions = actions(onReconnect = {}, onDeleteAccount = { deletes++ }),
+                )
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.account_delete)).performScrollTo().performClick()
+        link = LinkInfo(EMAIL, null, null, needsReauth = false, lastSyncAt = null)
+        compose.onNodeWithText(context.getString(R.string.account_delete)).performScrollTo().performClick()
+        assertEquals(2, deletes)
+    }
+
+    @Test
+    fun anOrganizationAccountCannotBeDeletedFromThePhone() {
+        var deletes = 0
+        val member = LinkInfo(EMAIL, null, null, needsReauth = false, lastSyncAt = null)
+        var state by mutableStateOf(AccountUiState(link = member, info = AccountInfo(EMAIL, ORGANIZATION, 0, null, 0, null)))
+        compose.setContent {
+            SheshTheme(dark = false) {
+                AccountScreen(state = state, actions = actions(onReconnect = {}, onDeleteAccount = { deletes++ }))
+            }
+        }
+        val row = compose.onNodeWithText(context.getString(R.string.account_delete))
+        row.performScrollTo().assertIsNotEnabled().performClick()
+        compose.onNodeWithText(context.getString(R.string.account_delete_org_desc, ORGANIZATION.bidiIsolated()), useUnmergedTree = true).assertIsDisplayed()
+        state = AccountUiState(link = member.copy(organization = ORGANIZATION))
+        row.performScrollTo().assertIsNotEnabled().performClick()
+        assertEquals(0, deletes)
+    }
+
+    private fun actions(onReconnect: () -> Unit, onDisconnect: () -> Unit = {}, onDeleteAccount: () -> Unit = {}) = AccountActions(
         onSyncNow = {},
         onRevoke = {},
         onConfirmRevoke = {},
@@ -82,6 +123,7 @@ class AccountScreenTest {
         onReconnect = onReconnect,
         onRetry = {},
         onDismissError = {},
+        onDeleteAccount = onDeleteAccount,
     )
 
     private companion object {
