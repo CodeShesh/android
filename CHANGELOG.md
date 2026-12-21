@@ -24,6 +24,7 @@
 - הוספת קודים בסריקת קוד QR, מתמונה, מקישור otpauth או בהקלדה, ייבוא וייצוא מאפליקציות אימות אחרות, תיקיות וחיפוש.
 - חיבור לחשבון קוד שש לסנכרון הקודים והתיקיות עם האתר, התוכנה לשולחן העבודה והתוסף לדפדפן, וקישור למחיקת החשבון באתר.
 - עברית ואנגלית, ערכת נושא בהירה, כהה או לפי המערכת.
+- בטלפון שלא מחובר לחשבון, "מחיקת נתוני האפליקציה" בהגדרות מוחקת את הכספת ואת ההגדרות ומתחילה מחדש.
 
 ### en
 
@@ -31,3 +32,4 @@
 - Add codes by scanning a QR code, from an image, from an otpauth link or by typing them; import and export with other authenticator apps; folders and search.
 - Connect to your Code Shesh account to sync codes and folders with the website, the desktop app and the browser extension, and a link to delete the account on the website.
 - Hebrew and English, and a light, dark or system theme.
+- On a phone without an account, "Delete app data" in Settings erases the vault and the settings and starts over.

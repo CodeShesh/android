@@ -241,6 +241,13 @@
     <string name="settings_clipboard_clear">Auto-clear clipboard</string>
     <string name="settings_screen_capture">Allow screen capture</string>
     <string name="settings_screen_capture_not_saved">Couldn\'t confirm that this setting was saved. Screen capture may be allowed the next time you open the app.</string>
+    <string name="settings_delete_app_data">Delete app data</string>
+    <string name="settings_delete_app_data_desc">Erases the vault and the settings on this phone.</string>
+    <string name="settings_delete_app_data_title">Delete all app data?</string>
+    <string name="settings_delete_app_data_text">The codes on this phone will be deleted for good and cannot be recovered. Files you exported stay where you saved them. The app will close. Open it again to start over.</string>
+    <string name="settings_delete_app_data_export">Export codes first</string>
+    <string name="settings_delete_app_data_confirm">Delete</string>
+    <string name="settings_delete_app_data_failed">The app data could not be deleted. Try again, or clear the app\'s storage in Android settings.</string>
     <string name="settings_screen_capture_desc">When on, your codes and secret keys can appear in screenshots, screen recordings, screen sharing and the recent apps view</string>
     <string name="settings_screen_capture_confirm_title">Allow screen capture?</string>
     <string name="settings_screen_capture_confirm_text">Your codes and secret keys can then appear in screenshots, screen recordings, screen sharing and the recent apps view.</string>
