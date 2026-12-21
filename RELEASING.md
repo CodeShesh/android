@@ -47,7 +47,7 @@ The first release has extra steps. Do them in this order.
    - Play Console's App integrity page shows the app signing certificate's SHA-256 equal to `ANDROID_APP_SIGNING_CERT_SHA256`, and the upload certificate's equal to `ANDROID_UPLOAD_CERT_SHA256`.
    - Play Console confirms that hybrid signing is off for this app. If it is on, or you cannot tell, keep the APK unpublished and take the decision above, whatever the tests below show.
    - An APK that Play delivers (from App bundle explorer, or from a device that installed the test track) passes `apksigner verify --verbose --print-certs` with our app signing certificate.
-   - On a test device, our APK updates a Play install, and a Play install updates our APK, with the codes still in place.
+   - On a test device, updates work in both directions with the codes still in place. Play offers an update only to a higher `versionCode`, so use three versions that go up, such as three patch releases: install our APK of the first, let the Play test track update it to the second, then install our APK of the third over the Play install.
 
 ## 4. The signing keys
 
