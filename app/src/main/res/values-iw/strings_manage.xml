@@ -109,7 +109,8 @@
     <string name="account_revoke_confirm">לנתק את %1$s מהחשבון? המכשיר יפסיק להסתנכרן עם החשבון הזה.</string>
     <string name="account_disconnect">ניתוק החשבון</string>
     <string name="account_delete">מחיקת החשבון</string>
-    <string name="account_delete_desc">נפתח באתר קוד שש. חשבון ארגוני נמחק דרך הארגון.</string>
+    <string name="account_delete_desc">נפתח באתר קוד שש.</string>
+    <string name="account_delete_org_desc">החשבון מנוהל על ידי %1$s. כדי למחוק אותו, יש לפנות למנהל הארגון.</string>
     <string name="account_disconnect_title">לנתק את החשבון מהטלפון הזה?</string>
     <string name="account_disconnect_intro">קודים שסונכרנו נשארים בחשבון שלכם. זה מה שיקרה בטלפון הזה:</string>
     <string name="account_disconnect_others_stay">מכשירים אחרים יישארו מחוברים.</string>

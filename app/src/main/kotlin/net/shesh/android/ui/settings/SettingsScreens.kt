@@ -166,7 +166,7 @@ fun SettingsScreen(
                 UserCard(link = link, onClick = actions.onAccount)
             } else {
                 LocalCard(onConnect = actions.onConnect)
-                DeleteAccountRow(onClick = actions.onDeleteAccount)
+                DeleteAccountRow(organization = null, onClick = actions.onDeleteAccount)
             }
             state.errorCode?.let { code ->
                 Banner(
