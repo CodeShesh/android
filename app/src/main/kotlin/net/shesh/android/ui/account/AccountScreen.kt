@@ -579,7 +579,7 @@ private fun DeviceCard(
 }
 
 @Composable
-internal fun DeleteAccountRow(organization: String?, onClick: () -> Unit) {
+private fun DeleteAccountRow(organization: String?, onClick: () -> Unit) {
     ListRow(
         title = stringResource(R.string.account_delete),
         description = if (organization == null) {

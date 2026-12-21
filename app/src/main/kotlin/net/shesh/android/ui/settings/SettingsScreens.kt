@@ -67,11 +67,12 @@ import net.shesh.android.settings.CrashConsent
 import net.shesh.android.settings.DEFAULT_CLIPBOARD_CLEAR_SECONDS
 import net.shesh.android.settings.LanguageChoice
 import net.shesh.android.settings.ThemeChoice
-import net.shesh.android.ui.account.DeleteAccountRow
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
 import net.shesh.android.ui.components.EmptyState
+import net.shesh.android.ui.components.DangerButton
+import net.shesh.android.ui.components.DialogIconTone
 import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.GradientText
 import net.shesh.android.ui.components.InlineMessage
@@ -115,7 +116,7 @@ data class SettingsActions(
     val onPolicy: () -> Unit,
     val onAbout: () -> Unit,
     val onBack: () -> Unit,
-    val onDeleteAccount: () -> Unit,
+    val onDeleteAppData: () -> Boolean,
     val onDismissError: () -> Unit = {},
 )
 
@@ -166,7 +167,11 @@ fun SettingsScreen(
                 UserCard(link = link, onClick = actions.onAccount)
             } else {
                 LocalCard(onConnect = actions.onConnect)
-                DeleteAccountRow(organization = null, onClick = actions.onDeleteAccount)
+                DeleteAppDataSection(
+                    exportForbidden = state.policy?.forbidExport == true,
+                    onExport = actions.onExport,
+                    onDeleteAppData = actions.onDeleteAppData,
+                )
             }
             state.errorCode?.let { code ->
                 Banner(
@@ -381,6 +386,58 @@ private fun UserCard(
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = colors.textMuted,
+        )
+    }
+}
+
+private enum class DeleteAppDataDialog { ASKING, REFUSED }
+
+@Composable
+private fun DeleteAppDataSection(
+    exportForbidden: Boolean,
+    onExport: () -> Unit,
+    onDeleteAppData: () -> Boolean,
+) {
+    var dialog by rememberSaveable { mutableStateOf<DeleteAppDataDialog?>(null) }
+    ListRow(
+        title = stringResource(R.string.settings_delete_app_data),
+        description = stringResource(R.string.settings_delete_app_data_desc),
+        icon = SheshIcons.Trash,
+        onClick = { dialog = DeleteAppDataDialog.ASKING },
+        danger = true,
+    )
+    val shown = dialog ?: return
+    SheshDialog(
+        onDismissRequest = { dialog = null },
+        title = stringResource(R.string.settings_delete_app_data_title),
+        text = stringResource(R.string.settings_delete_app_data_text),
+        icon = SheshIcons.Trash,
+        iconTone = DialogIconTone.DANGER,
+        content = {
+            if (shown == DeleteAppDataDialog.REFUSED) {
+                Banner(
+                    text = stringResource(R.string.settings_delete_app_data_failed),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    tone = BannerTone.ERROR,
+                )
+            }
+            SecondaryButton(
+                text = stringResource(R.string.settings_delete_app_data_export),
+                onClick = {
+                    dialog = null
+                    onExport()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !exportForbidden,
+                icon = SheshIcons.Download,
+            )
+        },
+    ) {
+        GhostButton(text = stringResource(R.string.common_cancel), onClick = { dialog = null }, modifier = Modifier.weight(1f))
+        DangerButton(
+            text = stringResource(R.string.settings_delete_app_data_confirm),
+            onClick = { dialog = if (onDeleteAppData()) null else DeleteAppDataDialog.REFUSED },
+            modifier = Modifier.weight(1f),
         )
     }
 }

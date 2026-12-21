@@ -658,7 +658,7 @@ private fun MainContent(
                             onCrashReportsChange = settingsVm::setCrashReports,
                             onPolicy = { nav.navigate(Routes.POLICY) },
                             onAbout = { nav.navigate(Routes.ABOUT) },
-                            onDeleteAccount = { openInBrowser(deleteAccountUrl(container.core.link.value?.serverUrl)) },
+                            onDeleteAppData = container::deleteAppData,
                             onBack = { nav.popBackStack() },
                         ),
                     )
