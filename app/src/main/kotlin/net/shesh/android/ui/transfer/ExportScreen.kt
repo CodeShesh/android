@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
+import net.shesh.android.core.CodesLock
 import net.shesh.android.core.ExportFormat
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
@@ -76,6 +77,11 @@ private fun ExportFormat.descriptionRes(): Int = when (this) {
     ExportFormat.CSV -> R.string.export_format_csv_desc
 }
 
+private fun CodesLock.exportBlockRes(): Int = when (this) {
+    CodesLock.ACCOUNT_NOT_ACTIVE -> R.string.codes_locked_denied_title
+    CodesLock.NEEDS_CONNECTION, CodesLock.NONE -> R.string.error_server_check_required_by_org
+}
+
 private val ExportFormatOrder = listOf(ExportFormat.AEGIS_ENCRYPTED, ExportFormat.JSON, ExportFormat.URI, ExportFormat.CSV)
 
 @Composable
@@ -114,7 +120,7 @@ fun ExportScreen(
                 icon = SheshIcons.Building,
             )
         } else if (state.locked) {
-            Banner(text = stringResource(R.string.error_server_check_required_by_org), tone = BannerTone.WARNING)
+            Banner(text = stringResource(state.codesLock.exportBlockRes()), tone = BannerTone.WARNING)
         }
         Column(
             modifier = Modifier.alpha(if (available) 1f else DISABLED_FORM_ALPHA),

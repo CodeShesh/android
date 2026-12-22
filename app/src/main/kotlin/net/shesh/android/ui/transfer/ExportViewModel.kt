@@ -27,12 +27,13 @@ data class ExportUiState(
     val masterPassword: String = "",
     val shortcutAvailable: Boolean = false,
     val forbidden: Boolean = false,
-    val locked: Boolean = false,
+    val codesLock: CodesLock = CodesLock.NONE,
     val file: ExportFile? = null,
     val saved: Boolean = false,
     val busy: Boolean = false,
     val errorCode: String? = null,
 ) {
+    val locked: Boolean get() = codesLock != CodesLock.NONE
     val needsFilePassword: Boolean get() = format == ExportFormat.AEGIS_ENCRYPTED
     val canExport: Boolean get() = acknowledged && !busy && !forbidden && !locked &&
         (!needsFilePassword || filePassword.length >= MIN_FILE_PASSWORD)
@@ -49,7 +50,7 @@ class ExportViewModel(private val core: SheshCore) : ViewModel() {
     val state: StateFlow<ExportUiState> = combine(local, core.policy, core.snapshot, core.shortcut) { ui, policy, snapshot, shortcut ->
         ui.copy(
             forbidden = policy?.forbidExport == true,
-            locked = (snapshot?.codesLock ?: CodesLock.NONE) != CodesLock.NONE,
+            codesLock = snapshot?.codesLock ?: CodesLock.NONE,
             shortcutAvailable = shortcut == ShortcutState.ON,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ExportUiState())
