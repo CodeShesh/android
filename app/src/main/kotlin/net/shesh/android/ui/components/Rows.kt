@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -252,54 +251,3 @@ fun SettingSwitchRow(
     }
 }
 
-@Composable
-fun ToggleRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    enabled: Boolean = true,
-) {
-    SettingRowLayout(
-        title = title,
-        description = description,
-        leadingIcon = null,
-        tone = SettingTone.PLAIN,
-        enabled = enabled,
-        modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
-        horizontalInset = false,
-    ) {
-        SheshSwitch(checked = checked)
-    }
-}
-
-@Composable
-fun ListRow(
-    title: String,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    icon: ImageVector? = null,
-    onClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    showChevron: Boolean = onClick != null && enabled,
-    danger: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val click = if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier
-    val container: Color = groupContainerColor()
-    SettingRowLayout(
-        title = title,
-        description = description,
-        leadingIcon = icon,
-        tone = if (danger) SettingTone.DANGER else SettingTone.PLAIN,
-        enabled = enabled,
-        modifier = modifier
-            .clip(SheshTheme.shapes.group)
-            .background(container)
-            .then(click),
-    ) {
-        if (trailing != null) trailing()
-        if (showChevron) RowChevronGlyph()
-    }
-}

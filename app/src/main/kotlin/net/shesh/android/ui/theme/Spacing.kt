@@ -29,8 +29,6 @@ data class SheshSpacing(
     val authEdge: Dp = 28.dp,
     val touchTarget: Dp = 48.dp,
     val contentMaxWidth: Dp = 340.dp,
-) {
-    val screenEdge: Dp get() = rowInset
-}
+)
 
 val LocalSheshSpacing = staticCompositionLocalOf { SheshSpacing() }

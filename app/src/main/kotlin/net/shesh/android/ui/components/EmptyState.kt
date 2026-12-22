@@ -86,21 +86,3 @@ fun EmptyState(
     }
 }
 
-@Composable
-fun DashedNote(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SheshTheme.colors
-    Text(
-        text = text,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(SheshTheme.shapes.field)
-            .background(colors.fill)
-            .padding(14.dp),
-        style = SheshTheme.type.emptyText,
-        color = colors.ink2,
-        textAlign = TextAlign.Center,
-    )
-}

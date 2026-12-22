@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -40,8 +39,6 @@ private val GlyphButtonVisual = 38.dp
 private val SmallGlyphButtonVisual = 32.dp
 private val GlyphSize = 22.dp
 private val SmallGlyphSize = 19.dp
-private val ActionGlyph = 22.dp
-private val MenuHintGlyph = 12.dp
 
 @Composable
 private fun ButtonContent(
@@ -317,51 +314,6 @@ fun MiniButton(
             contentAlignment = Alignment.Center,
         ) {
             Text(text = text, style = SheshTheme.type.buttonMini, color = SheshTheme.colors.accentText, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-fun ToolbarButton(
-    text: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    danger: Boolean = false,
-    opensMenu: Boolean = false,
-) {
-    val colors = SheshTheme.colors
-    val contentColor = if (danger) colors.urgent else colors.accentText
-    Column(
-        modifier = modifier
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clip(SheshTheme.shapes.field)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(horizontal = 4.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ActionGlyph), tint = contentColor)
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = text,
-                modifier = Modifier.weight(1f, fill = false),
-                style = SheshTheme.type.actionLabel,
-                color = contentColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            if (opensMenu) {
-                Icon(
-                    imageVector = SheshIcons.ChevronDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(MenuHintGlyph),
-                    tint = contentColor,
-                )
-            }
         }
     }
 }

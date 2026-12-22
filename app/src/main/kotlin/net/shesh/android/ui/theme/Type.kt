@@ -88,25 +88,7 @@ data class SheshTypography(
     val emptyTitle: TextStyle = heebo(20f, FontWeight.Bold),
     val emptyText: TextStyle = heebo(14.5f, FontWeight.Normal, lineHeight = 1.4f),
     val mono: TextStyle = TextStyle(fontFamily = CodeFamily, fontSize = 12.sp, fontWeight = FontWeight.Normal),
-) {
-    val brandTitle: TextStyle get() = appName
-    val headerTitle: TextStyle get() = brandName
-    val authTitle: TextStyle get() = authHeading
-    val authSubtitle: TextStyle get() = authText
-    val hint: TextStyle get() = settingDescription
-    val fieldLabel: TextStyle get() = sectionLabel
-    val cardLabel: TextStyle get() = rowName
-    val cardAccount: TextStyle get() = rowAccount
-    val rowTitle: TextStyle get() = settingLabel
-    val rowText: TextStyle get() = settingDescription
-    val dialogTitle: TextStyle get() = barTitle
-    val dialogText: TextStyle get() = sheetDescription
-    val pillToggle: TextStyle get() = segment
-    val chip: TextStyle get() = pillLabel
-    val tag: TextStyle get() = rowTag
-    val buttonSmall: TextStyle get() = textButtonStrong
-    val bulkButton: TextStyle get() = actionLabel
-}
+)
 
 val LocalSheshTypography = staticCompositionLocalOf { SheshTypography() }
 

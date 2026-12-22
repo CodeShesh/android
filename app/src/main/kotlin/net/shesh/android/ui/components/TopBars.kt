@@ -19,13 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,46 +49,6 @@ fun LogoMark(
         contentDescription = null,
         modifier = modifier.size(width = size * LOGO_MARK_ASPECT, height = size),
     )
-}
-
-@Composable
-fun GradientText(
-    text: String,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    maxLines: Int = Int.MAX_VALUE,
-) {
-    Text(
-        text = text,
-        modifier = modifier,
-        style = style,
-        color = SheshTheme.colors.ink,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = maxLines,
-    )
-}
-
-@Composable
-fun BrandHeader(
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LogoMark()
-        Text(
-            text = stringResource(R.string.app_name),
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .semantics { heading() },
-            style = SheshTheme.type.brandName,
-            color = SheshTheme.colors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 @Composable
@@ -171,22 +129,3 @@ fun NavigationHeader(
     }
 }
 
-@Composable
-fun ScreenHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    NavigationHeader(title = title, modifier = modifier, onBack = onBack, actions = actions)
-}
-
-@Composable
-fun TabHeader(
-    title: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-) {
-    NavigationHeader(title = title, modifier = modifier.padding(top = 8.dp), subtitle = subtitle)
-}

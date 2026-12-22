@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import net.shesh.android.ui.theme.DesignTokens
 import net.shesh.android.ui.theme.SheshColors
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class CountdownColorsTest {
@@ -44,20 +43,6 @@ class CountdownColorsTest {
     fun stateColorsMatchTheApprovedPalette() {
         assertStateColors(DesignTokens.Light, accent = 0xFF2563EB, warn = 0xFFC96A04, urgent = 0xFFD92D20, ok = 0xFF0D8F63)
         assertStateColors(DesignTokens.Dark, accent = 0xFF2F6BFF, warn = 0xFFF5A524, urgent = 0xFFFF5A4F, ok = 0xFF34C98E)
-    }
-
-    @Test
-    fun framesKeptForOldScreensDrawNothing() = themes.forEach { colors ->
-        listOf(
-            colors.accentBorder,
-            colors.accentBorderStrong,
-            colors.successBorder,
-            colors.dangerBorder,
-            colors.warningBorder,
-            colors.backgroundGlow,
-        ).forEach { assertEquals(Color.Transparent, it) }
-        assertEquals(colors.line, colors.border)
-        assertNotEquals(Color.Transparent, colors.line)
     }
 
     private fun assertStateColors(colors: SheshColors, accent: Long, warn: Long, urgent: Long, ok: Long) {

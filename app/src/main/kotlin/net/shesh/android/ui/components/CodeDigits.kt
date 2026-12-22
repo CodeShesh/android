@@ -1,29 +1,21 @@
 package net.shesh.android.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -36,12 +28,10 @@ const val OTP_WARNING_SECONDS = 10
 const val OTP_URGENT_SECONDS = 5
 
 private const val COLOR_FADE_MILLIS = 300
-private const val BAR_STEP_MILLIS = 400
 private const val SHORT_GROUP = 3
 private const val LONG_GROUP = 4
 private const val GROUP_SEPARATOR = " "
 private const val SPOKEN_SEPARATOR = " "
-private val ProgressHeight = 3.dp
 private val PickSize = 22.dp
 private val PickGlyph = 14.dp
 private val PickRing = 2.dp
@@ -72,9 +62,6 @@ fun digitsColor(urgency: OtpUrgency, colors: SheshColors): Color =
     if (urgency == OtpUrgency.URGENT) colors.urgent else colors.ink
 
 @Composable
-fun otpColor(urgency: OtpUrgency): Color = countdownColor(urgency, SheshTheme.colors)
-
-@Composable
 fun CodeDigits(
     code: String?,
     urgency: OtpUrgency,
@@ -90,38 +77,6 @@ fun CodeDigits(
             color = color,
             maxLines = 1,
             softWrap = false,
-        )
-    }
-}
-
-@Composable
-fun CountdownBar(
-    secondsLeft: Int,
-    period: Int,
-    urgency: OtpUrgency,
-    modifier: Modifier = Modifier,
-) {
-    val target = if (period > 0) (secondsLeft.toFloat() / period).coerceIn(0f, 1f) else 0f
-    val previous = remember { floatArrayOf(target) }
-    val refilling = target > previous[0]
-    val fraction by animateFloatAsState(
-        targetValue = target,
-        animationSpec = if (refilling) snap<Float>() else tween<Float>(BAR_STEP_MILLIS),
-    )
-    previous[0] = target
-    val color by animateColorAsState(targetValue = otpColor(urgency), animationSpec = tween(COLOR_FADE_MILLIS))
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(ProgressHeight)
-            .clip(SheshTheme.shapes.pill)
-            .background(SheshTheme.colors.fill2),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .background(color),
         )
     }
 }
@@ -146,64 +101,3 @@ fun SelectionCheck(
     }
 }
 
-@Composable
-fun CodeCard(
-    label: String,
-    account: String,
-    logo: String?,
-    code: String?,
-    nextCode: String?,
-    secondsLeft: Int,
-    period: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    onMenuClick: (() -> Unit)? = null,
-    menuContentDescription: String? = null,
-    clickLabel: String? = null,
-    longClickLabel: String? = null,
-    stacked: Boolean = false,
-    selecting: Boolean = false,
-    selected: Boolean = false,
-    organizationTag: String? = null,
-    collectionNames: List<String> = emptyList(),
-    warningTag: String? = null,
-    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
-) {
-    CodeRowFrame(
-        label = label,
-        account = account,
-        logo = logo,
-        code = code,
-        nextCode = nextCode,
-        secondsLeft = secondsLeft,
-        period = period,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        clickLabel = clickLabel,
-        longClickLabel = longClickLabel,
-        stacked = stacked,
-        selecting = selecting,
-        selected = selected,
-        copiedLabel = null,
-        organizationTag = organizationTag,
-        warningTag = warningTag,
-        collectionNames = collectionNames,
-        accessibilityActions = accessibilityActions,
-        containerShape = SheshTheme.shapes.group,
-        containerColor = groupContainerColor(),
-        modifier = modifier,
-        menu = if (onMenuClick != null && !selecting) {
-            {
-                PlainIconButton(
-                    icon = SheshIcons.MoreVertical,
-                    contentDescription = menuContentDescription.orEmpty(),
-                    onClick = onMenuClick,
-                    tint = SheshTheme.colors.ink3,
-                )
-            }
-        } else {
-            null
-        },
-    )
-}

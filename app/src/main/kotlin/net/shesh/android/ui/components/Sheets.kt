@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.shesh.android.ui.icons.SheshIcons
@@ -122,41 +121,6 @@ fun SheetHeadRow(
 }
 
 @Composable
-fun SheetHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    description: String? = null,
-) {
-    val colors = SheshTheme.colors
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(MenuGlyph), tint = colors.accentText)
-            }
-            Text(
-                text = title,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .semantics { heading() },
-                style = SheshTheme.type.barTitle,
-                color = colors.ink,
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (description != null) {
-            Text(text = description, style = SheshTheme.type.sheetDescription, color = colors.ink2, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
 fun OptionRow(
     icon: ImageVector,
     title: String,
@@ -212,31 +176,6 @@ fun OptionRow(
 }
 
 @Composable
-fun ChoiceCard(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    badge: String? = null,
-    enabled: Boolean = true,
-    loading: Boolean = false,
-) {
-    OptionRow(
-        icon = icon,
-        title = title,
-        description = description,
-        onClick = onClick,
-        modifier = modifier
-            .clip(SheshTheme.shapes.group)
-            .background(groupContainerColor()),
-        pill = badge,
-        enabled = enabled,
-        loading = loading,
-    )
-}
-
-@Composable
 fun MenuHeader(
     text: String,
     modifier: Modifier = Modifier,
@@ -249,17 +188,6 @@ fun MenuHeader(
             .semantics { heading() },
         style = SheshTheme.type.sectionLabel,
         color = SheshTheme.colors.ink2,
-    )
-}
-
-@Composable
-fun MenuSeparator(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = SheshTheme.spacing.rowInset, top = 3.dp, bottom = 3.dp)
-            .height(1.dp)
-            .background(SheshTheme.colors.line),
     )
 }
 

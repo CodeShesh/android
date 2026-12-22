@@ -135,24 +135,6 @@ fun MiniBadge(
     }
 }
 
-@Composable
-fun CountBadge(
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SheshTheme.colors
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
-            .clip(SheshTheme.shapes.pill)
-            .background(colors.accent)
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = count.toString(), style = SheshTheme.type.countBadge, color = colors.onAccent, maxLines = 1)
-    }
-}
-
 @Immutable
 data class PillOption<T>(
     val value: T,
@@ -236,12 +218,3 @@ fun <T> SegmentedToggle(
     }
 }
 
-@Composable
-fun <T> PillToggle(
-    options: List<PillOption<T>>,
-    selected: T?,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SegmentedToggle(options = options, selected = selected, onSelect = onSelect, modifier = modifier)
-}

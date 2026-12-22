@@ -2,9 +2,7 @@ package net.shesh.android.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 
 @Immutable
 data class SheshColors(
@@ -35,37 +33,7 @@ data class SheshColors(
     val dim: Color,
     val shadow: Color,
     val accentShadow: Color,
-) {
-    val bgPrimary: Color get() = page
-    val bgSecondary: Color get() = surface
-    val bgCard: Color get() = surface
-    val bgInput: Color get() = fill
-    val textPrimary: Color get() = ink
-    val textSecondary: Color get() = ink2
-    val textMuted: Color get() = ink3
-    val accentLight: Color get() = accentText
-    val accentBg: Color get() = accentTint
-    val accentTintFg: Color get() = accentText
-    val success: Color get() = ok
-    val successBg: Color get() = okTint
-    val danger: Color get() = urgent
-    val dangerBg: Color get() = urgentTint
-    val warning: Color get() = warn
-    val warningBg: Color get() = warnTint
-    val noticeWarningText: Color get() = warn
-    val surfaceSubtle: Color get() = fill
-    val surfaceHover: Color get() = fill2
-    val track: Color get() = fill2
-    val border: Color get() = line
-    val borderHover: Color get() = line
-    val accentBorder: Color get() = Color.Transparent
-    val accentBorderStrong: Color get() = Color.Transparent
-    val successBorder: Color get() = Color.Transparent
-    val dangerBorder: Color get() = Color.Transparent
-    val warningBorder: Color get() = Color.Transparent
-    val backgroundGlow: Color get() = Color.Transparent
-    val accentGradient: Brush get() = SolidColor(accent)
-}
+)
 
 private fun rgba(red: Int, green: Int, blue: Int, alpha: Float): Color = Color(red, green, blue).copy(alpha = alpha)
 

@@ -28,14 +28,7 @@ data class SheshShapes(
     val circle: Shape = CircleShape,
     val emptyIcon: Shape = RoundedCornerShape(24.dp),
     val dialogIcon: Shape = RoundedCornerShape(18.dp),
-) {
-    val radiusSm: Dp get() = searchRadius
-    val card: Shape get() = group
-    val control: Shape get() = this.field
-    val small: Shape get() = segmentTrack
-    val logoTile: Shape get() = tile
-    val badge: Shape get() = pill
-}
+)
 
 val LocalSheshShapes = staticCompositionLocalOf { SheshShapes() }
 

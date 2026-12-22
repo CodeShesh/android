@@ -147,12 +147,6 @@ object SheshIcons {
             "M 12 18 h 0.01",
         )
     }
-    val PhoneCall: ImageVector by lazy {
-        strokeIcon(
-            "PhoneCall",
-            "M 22 16.92 v 3 a 2 2 0 0 1 -2.18 2 a 19.79 19.79 0 0 1 -8.63 -3.07 a 19.5 19.5 0 0 1 -6 -6 a 19.79 19.79 0 0 1 -3.07 -8.67 A 2 2 0 0 1 4.11 2 h 3 a 2 2 0 0 1 2 1.72 c 0.13 0.96 0.36 1.9 0.7 2.81 a 2 2 0 0 1 -0.45 2.11 L 8.09 9.91 a 16 16 0 0 0 6 6 l 1.27 -1.27 a 2 2 0 0 1 2.11 -0.45 c 0.9 0.34 1.85 0.57 2.81 0.7 A 2 2 0 0 1 22 16.92 Z",
-        )
-    }
     val Trash: ImageVector by lazy {
         strokeIcon(
             "Trash",
@@ -272,13 +266,6 @@ object SheshIcons {
             "M 8 12 h 8",
         )
     }
-    val Mail: ImageVector by lazy {
-        strokeIcon(
-            "Mail",
-            "M 4 4 h 16 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -16 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 Z",
-            "m 22 7 l -8.97 5.7 a 1.94 1.94 0 0 1 -2.06 0 L 2 7",
-        )
-    }
     val Info: ImageVector by lazy {
         strokeIcon(
             "Info",
@@ -358,14 +345,6 @@ object SheshIcons {
             "M 5 19.5 C 5.5 18 6 15 6 12 a 6 6 0 0 1 0.34 -2",
             "M 8.65 22 c 0.21 -0.66 0.45 -1.32 0.57 -2",
             "M 9 6.8 a 6 6 0 0 1 9 5.2 v 2",
-        )
-    }
-    val Globe: ImageVector by lazy {
-        strokeIcon(
-            "Globe",
-            "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0 Z",
-            "M 12 2 a 14.5 14.5 0 0 0 0 20 a 14.5 14.5 0 0 0 0 -20",
-            "M 2 12 h 20",
         )
     }
     val UpDown: ImageVector by lazy {
