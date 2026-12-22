@@ -80,15 +80,13 @@ import net.shesh.android.ui.codes.CodesScreen
 import net.shesh.android.ui.codes.CodesViewModel
 import net.shesh.android.ui.components.InfoDialog
 import net.shesh.android.ui.components.LocalScreenCaptureAllowed
-import net.shesh.android.ui.edit.CodeEditActions
-import net.shesh.android.ui.edit.CodeEditScreen
-import net.shesh.android.ui.edit.CodeEditViewModel
 import net.shesh.android.ui.edit.PasteLinkActions
 import net.shesh.android.ui.edit.PasteLinkSheet
 import net.shesh.android.ui.edit.QrCameraPreview
 import net.shesh.android.ui.edit.ScanActions
 import net.shesh.android.ui.edit.ScanScreen
 import net.shesh.android.ui.edit.ScanState
+import net.shesh.android.ui.edit.codeEditDestination
 import net.shesh.android.ui.folders.FoldersActions
 import net.shesh.android.ui.folders.FoldersScreen
 import net.shesh.android.ui.folders.FoldersViewModel
@@ -447,61 +445,7 @@ private fun MainContent(
                         ),
                     )
                 }
-                composable(
-                    route = Routes.EDIT_PATTERN,
-                    arguments = listOf(navArgument(Routes.ARG_CODE_ID) { type = NavType.StringType; defaultValue = "" }),
-                ) { entry ->
-                    val codeId = entry.arguments?.getString(Routes.ARG_CODE_ID).orEmpty().ifEmpty { null }
-                    val vm = viewModel {
-                        CodeEditViewModel(container.core, container.accountSync).apply {
-                            load(codeId)
-                            if (codeId == null) {
-                                when (val item = handoff.take()) {
-                                    is CodeHandoff.Item.Link -> fillFromLink(item.text)
-                                    is CodeHandoff.Item.Fields -> fillFromScan(item.link)
-                                    else -> Unit
-                                }
-                            }
-                        }
-                    }
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(state.saved) { if (state.saved) nav.popBackStack() }
-                    CodeEditScreen(
-                        state = state,
-                        actions = CodeEditActions(
-                            onLabelChange = vm::onLabelChange,
-                            onAccountChange = vm::onAccountChange,
-                            onSecretChange = vm::onSecretChange,
-                            onPasteSecret = { clipboard.readText()?.let(vm::onSecretChange) },
-                            onAlgorithmChange = vm::onAlgorithmChange,
-                            onDigitsChange = vm::onDigitsChange,
-                            onPeriodChange = vm::onPeriodChange,
-                            onToggleAdvanced = vm::toggleAdvanced,
-                            onOpenLogoPicker = vm::openLogoPicker,
-                            onCloseLogoPicker = vm::closeLogoPicker,
-                            onLogoChange = vm::onLogoChange,
-                            onToggleFolder = vm::toggleFolder,
-                            onStartNewFolder = vm::startNewFolder,
-                            onNewFolderNameChange = vm::onNewFolderNameChange,
-                            onCreateFolder = vm::createFolder,
-                            onCancelNewFolder = vm::cancelNewFolder,
-                            onTogglePhone = vm::togglePhone,
-                            onSyncForPhones = vm::syncThenLoadPhones,
-                            onSave = vm::save,
-                            onRequestDelete = vm::requestDelete,
-                            onConfirmDelete = vm::confirmDelete,
-                            onCancelDelete = vm::cancelDelete,
-                            onRequestReveal = vm::requestReveal,
-                            onReauthPasswordChange = vm::onReauthPasswordChange,
-                            onReauthWithPassword = vm::reauthWithPassword,
-                            onReauthWithShortcut = { vm.reauthWithShortcut(authenticate) },
-                            onCancelReauth = vm::cancelReauth,
-                            onHideSecret = vm::hideSecret,
-                            onDismissError = vm::clearError,
-                            onBack = { nav.popBackStack() },
-                        ),
-                    )
-                }
+                codeEditDestination(container, authenticate) { nav.popBackStack() }
                 composable(Routes.SCAN) { entry ->
                     val scanScope = rememberCoroutineScope()
                     var scanState by remember { mutableStateOf(if (cameraAllowed(context)) ScanState.SCANNING else ScanState.NEEDS_PERMISSION) }

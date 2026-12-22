@@ -818,10 +818,18 @@ class FakeCore(
             needsReauth = conditions.needsReauth,
             lastSyncAt = clock() - 120_000,
         )
-        phones = mutableListOf(
-            Phone(UUID.randomUUID().toString(), DEMO_PHONE_1, isPrimary = true, hasPin = true, isVerified = true, isDisabled = false, codeIds = null),
-            Phone(UUID.randomUUID().toString(), DEMO_PHONE_2, isPrimary = false, hasPin = false, isVerified = true, isDisabled = true, codeIds = emptyList()),
-        )
+        phones = if (conditions.phonesHoldChosenCodes) {
+            val onAccount = codes.filter { it.onAccount && !it.isShared }.map { it.id }
+            mutableListOf(
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_1, isPrimary = true, hasPin = true, isVerified = true, isDisabled = false, codeIds = onAccount.take(1)),
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_2, isPrimary = false, hasPin = true, isVerified = true, isDisabled = false, codeIds = onAccount.drop(1).take(1)),
+            )
+        } else {
+            mutableListOf(
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_1, isPrimary = true, hasPin = true, isVerified = true, isDisabled = false, codeIds = null),
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_2, isPrimary = false, hasPin = false, isVerified = true, isDisabled = true, codeIds = emptyList()),
+            )
+        }
         devices = mutableListOf(
             Device(UUID.randomUUID().toString(), DEMO_DEVICE_THIS, APP_VERSION, clock(), isThisDevice = true),
             Device(UUID.randomUUID().toString(), DEMO_DEVICE_OTHER, APP_VERSION, clock() - 86_400_000L * 3, isThisDevice = false),
