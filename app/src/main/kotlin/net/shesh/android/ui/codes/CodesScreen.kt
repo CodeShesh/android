@@ -705,7 +705,7 @@ private fun LockedWall(
         verticalArrangement = Arrangement.Center,
     ) {
         EmptyState(
-            icon = SheshIcons.Wifi,
+            icon = if (denied) SheshIcons.AlertTriangle else SheshIcons.Wifi,
             title = stringResource(if (denied) R.string.codes_locked_denied_title else R.string.codes_locked_title),
             description = stringResource(if (denied) R.string.codes_locked_denied_body else R.string.codes_locked_body),
             actionLabel = stringResource(if (busy) R.string.codes_locked_trying else R.string.codes_locked_retry),

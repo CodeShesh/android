@@ -24,6 +24,7 @@
 - לחיצה ארוכה על קוד בוחרת אותו ומציגה את הפעולות בסרגל בתחתית המסך, גם לכמה קודים יחד. תפריט שלוש הנקודות שבכל שורה הוסר.
 - ההגדרות מסודרות לפי נושאים, וכל נושא נפתח בעמוד משלו.
 - מסך הנעילה חודש, והכפתור בו נקרא עכשיו "כניסה".
+- גם במסך הפתיחה ובמסך ההתחברות אפשר עכשיו להחליף שפה וערכת נושא.
 - הטקסטים באפליקציה אחידים עכשיו עם התוכנה לשולחן העבודה ועם התוסף לדפדפן.
 
 ### en
@@ -32,6 +33,7 @@
 - A long press on a code selects it and shows the actions in a bar at the bottom of the screen, for several codes at once too. The three-dot menu on each row is gone.
 - Settings are arranged by topic, and each topic opens on its own page.
 - The lock screen has a new layout.
+- The welcome and connect screens now let you change the language and the theme.
 - The app's texts now match the desktop app and the browser extension.
 
 ## [0.1.0] - 2026-12-21
