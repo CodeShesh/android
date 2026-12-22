@@ -30,7 +30,7 @@
     <string name="phones_no_codes_available">No codes available</string>
     <string name="phones_save_changes">Save changes</string>
     <string name="phones_set_pin_title">Set voice PIN</string>
-    <string name="phones_new_pin_label">New PIN code (up to 12 digits):</string>
+    <string name="phones_new_pin_label">New PIN code (4 to 12 digits):</string>
     <string name="phones_new_pin_placeholder">PIN code</string>
     <string name="phones_pin_password_label">Account password to verify:</string>
     <string name="phones_account_password_placeholder">Account password</string>

@@ -30,7 +30,7 @@
     <string name="phones_no_codes_available">אין קודים זמינים</string>
     <string name="phones_save_changes">שמירת השינויים</string>
     <string name="phones_set_pin_title">הגדרת קוד PIN קולי</string>
-    <string name="phones_new_pin_label">קוד PIN חדש לטלפון (עד 12 ספרות):</string>
+    <string name="phones_new_pin_label">קוד PIN חדש לטלפון (4 עד 12 ספרות):</string>
     <string name="phones_new_pin_placeholder">קוד PIN</string>
     <string name="phones_pin_password_label">סיסמת החשבון לאימות:</string>
     <string name="phones_account_password_placeholder">סיסמת החשבון</string>
