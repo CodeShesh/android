@@ -156,12 +156,10 @@
     <string name="import_source_plain_desc">הדבקת קישורי otpauth:// ידנית</string>
     <string name="import_image_title">בחירת תמונת QR</string>
     <string name="import_image_desc">בחרו תמונה של קוד ה-QR ששמורה בטלפון הזה</string>
-    <string name="import_select_image">בחירת תמונה</string>
     <string name="import_text_file_title">העלאת קובץ טקסט</string>
     <string name="import_text_file_desc">קובץ TXT עם קישורי otpauth://</string>
     <string name="import_file_title">הקישו לבחירת קובץ</string>
     <string name="import_file_desc">קובץ JSON או CSV של אפליקציית האימות שלכם</string>
-    <string name="import_select_file">בחירת קובץ</string>
     <string name="import_paste_label">או הדביקו את הקישורים כאן</string>
     <string name="import_paste_placeholder">otpauth://totp/...</string>
     <string name="import_use_pasted">שימוש בטקסט שהודבק</string>

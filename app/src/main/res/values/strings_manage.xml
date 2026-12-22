@@ -142,12 +142,10 @@
     <string name="import_source_plain_desc">Paste otpauth:// links manually</string>
     <string name="import_image_title">Choose a QR image</string>
     <string name="import_image_desc">Choose an image of the QR code that is saved on this phone</string>
-    <string name="import_select_image">Choose an image</string>
     <string name="import_text_file_title">Upload a text file</string>
     <string name="import_text_file_desc">A TXT file with otpauth:// links</string>
     <string name="import_file_title">Tap to select a file</string>
     <string name="import_file_desc">A JSON or CSV file of your authenticator app</string>
-    <string name="import_select_file">Select file</string>
     <string name="import_paste_label">Or paste the links here</string>
     <string name="import_paste_placeholder">otpauth://totp/...</string>
     <string name="import_use_pasted">Use the pasted text</string>
