@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import net.shesh.android.ui.theme.SheshTheme
 
 private const val DISABLED_ALPHA = 0.38f
@@ -40,6 +42,8 @@ private val BarEdge = 4.dp
 private val BarActionInset = 12.dp
 private val ActionMinHeight = 56.dp
 private val ActionGlyph = 22.dp
+private val BarTitleMinSize = 11.sp
+private val ActionLabelMinSize = 6.sp
 
 @Composable
 internal fun BarTextAction(
@@ -86,7 +90,8 @@ internal fun ThreeSlotBar(
                 modifier = Modifier.semantics { heading() },
                 style = SheshTheme.type.barTitle,
                 color = SheshTheme.colors.ink,
-                maxLines = 2,
+                autoSize = TextAutoSize.StepBased(minFontSize = BarTitleMinSize, maxFontSize = SheshTheme.type.barTitle.fontSize),
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
@@ -174,7 +179,9 @@ fun BottomActionBar(
                     text = action.label,
                     style = SheshTheme.type.actionLabel,
                     color = contentColor,
-                    maxLines = 2,
+                    autoSize = TextAutoSize.StepBased(minFontSize = ActionLabelMinSize, maxFontSize = SheshTheme.type.actionLabel.fontSize),
+                    maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )

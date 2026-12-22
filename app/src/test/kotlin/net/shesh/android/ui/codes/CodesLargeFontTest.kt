@@ -1,6 +1,7 @@
 package net.shesh.android.ui.codes
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,6 +27,8 @@ import net.shesh.android.support.codesStateFrom
 import net.shesh.android.support.recordingCodesActions
 import net.shesh.android.support.unlockedFakeCore
 import net.shesh.android.ui.theme.SheshTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -74,6 +78,25 @@ class CodesLargeFontTest {
         compose.onNodeWithText(context.getString(R.string.error_credential_in_trash)).assertExists()
         compose.onNodeWithText(context.getString(R.string.codes_org_badge_explained_named, ORGANIZATION)).assertExists()
         assertEveryActionIsWhollyOnScreenWithAFullTouchTarget()
+    }
+
+    private fun layoutOf(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) }
+        return results.single()
+    }
+
+    @Test
+    @Config(qualifiers = "+iw")
+    fun theSelectionTitleAndEveryActionLabelShowInFullAtDoubleFontSize() {
+        showSelecting(unlockedFakeCore(FakeScenario.LINKED), GOOGLE)
+        assertFalse(layoutOf(context.resources.getQuantityString(R.plurals.codes_bulk_selected, 1, 1)).hasVisualOverflow)
+        SELECTION_ACTIONS_FOR_ONE_CODE.forEach { id ->
+            val label = layoutOf(context.getString(id))
+            assertEquals(1, label.lineCount)
+            assertFalse(label.hasVisualOverflow)
+        }
     }
 
     private companion object {
