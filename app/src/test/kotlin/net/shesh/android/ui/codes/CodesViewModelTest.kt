@@ -2,6 +2,7 @@ package net.shesh.android.ui.codes
 
 import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.BulkAction
+import net.shesh.android.core.CodeDraft
 import net.shesh.android.core.CodesLock
 import net.shesh.android.core.fake.FakeCore
 import net.shesh.android.core.fake.FakeScenario
@@ -251,6 +252,105 @@ class CodesViewModelTest {
     }
 
     @Test
+    fun theOnlySelectedCodeIsOfferedWithItsCurrentDigits() {
+        val core = unlockedFakeCore()
+        val viewModel = viewModelOver(core)
+        val github = core.code(GITHUB)
+        viewModel.startSelecting(github.id)
+        main.settle()
+        val selected = requireNotNull(viewModel.state.value.selectedCode)
+        assertEquals(github, selected.code)
+        assertEquals(viewModel.state.value.rows.single { it.code.id == github.id }.value, selected.value)
+        assertEquals(github.digits, selected.value?.current?.length)
+    }
+
+    @Test
+    fun noSingleCodeIsOfferedForNoneOrSeveralSelectedCodes() {
+        val core = unlockedFakeCore()
+        val viewModel = viewModelOver(core)
+        viewModel.startSelecting()
+        main.settle()
+        assertNull(viewModel.state.value.selectedCode)
+        viewModel.toggleSelected(core.code(GITHUB).id)
+        viewModel.toggleSelected(core.code(GOOGLE).id)
+        main.settle()
+        assertNull(viewModel.state.value.selectedCode)
+        viewModel.stopSelecting()
+        main.settle()
+        assertNull(viewModel.state.value.selectedCode)
+    }
+
+    @Test
+    fun theSelectedCodeStaysOfferedWhenSearchOrAFolderHidesItsRow() {
+        val core = unlockedFakeCore()
+        val viewModel = viewModelOver(core)
+        val google = core.code(GOOGLE)
+        viewModel.startSelecting(google.id)
+        viewModel.onQueryChange(GITHUB)
+        assertEquals(listOf(GITHUB), viewModel.labels())
+        assertEquals(google, viewModel.state.value.selectedCode?.code)
+        viewModel.onQueryChange("")
+        viewModel.selectFilter(CodesFilter.InFolder(viewModel.state.value.folders.single { it.name == WORK }.id))
+        assertEquals(listOf(GITHUB), viewModel.labels())
+        assertEquals(google, viewModel.state.value.selectedCode?.code)
+        assertNotNull(viewModel.state.value.selectedCode?.value)
+    }
+
+    @Test
+    fun theSelectedCodeFollowsLaterChangesToItsRecord() {
+        val core = unlockedFakeCore()
+        val viewModel = viewModelOver(core)
+        val github = core.code(GITHUB)
+        viewModel.startSelecting(github.id)
+        blocking {
+            core.updateCode(
+                github.id,
+                CodeDraft(RENAMED, github.account, secret = "", github.algorithm, github.digits, github.period, github.logo, github.folderIds),
+            )
+        }
+        main.settle()
+        assertEquals(RENAMED, viewModel.state.value.selectedCode?.code?.label)
+    }
+
+    @Test
+    fun aSelectedCodeThatDisappearsIsNoLongerOffered() {
+        val core = unlockedFakeCore()
+        val viewModel = viewModelOver(core)
+        val github = core.code(GITHUB)
+        viewModel.startSelecting(github.id)
+        blocking { core.deleteCode(github.id) }
+        main.settle()
+        assertNull(viewModel.state.value.selectedCode)
+        assertEquals(setOf(github.id), viewModel.state.value.selected)
+        assertTrue(viewModel.state.value.selecting)
+    }
+
+    @Test
+    fun codesLockedByTheOrganizationOfferNoSelectedCode() {
+        val core = unlockedFakeCore(FakeScenario.ORGANIZATION)
+        val viewModel = viewModelOver(core)
+        viewModel.startSelecting(core.code(GOOGLE).id)
+        main.settle()
+        assertNotNull(viewModel.state.value.selectedCode)
+        core.applyScenario(FakeScenario.GRACE_EXPIRED)
+        main.settle()
+        assertEquals(CodesLock.NEEDS_CONNECTION, viewModel.state.value.codesLock)
+        assertNull(viewModel.state.value.selectedCode)
+    }
+
+    @Test
+    fun theSelectedCodeHasNoDigitsUntilTheFirstOnesArrive() {
+        val core = unlockedFakeCore()
+        core.codeValuesWithheld = true
+        val viewModel = viewModelOver(core)
+        viewModel.startSelecting(core.code(GITHUB).id)
+        main.settle()
+        val selected = requireNotNull(viewModel.state.value.selectedCode)
+        assertEquals(GITHUB, selected.code.label)
+        assertNull(selected.value)
+    }
+
+    @Test
     fun lockedByPolicyShowsNoCodes() {
         val viewModel = viewModelOver(unlockedFakeCore(FakeScenario.GRACE_EXPIRED))
         assertEquals(emptyList<String>(), viewModel.labels())
@@ -266,5 +366,6 @@ class CodesViewModelTest {
         const val AWS = "AWS"
         const val WORK = "Work"
         const val PERSONAL = "Personal"
+        const val RENAMED = "GitHub Enterprise"
     }
 }

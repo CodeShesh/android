@@ -86,6 +86,7 @@ class FakeCore(
         private set
     var heartbeats: Int = 0
         private set
+    var codeValuesWithheld: Boolean = false
     private val values = HashMap<Pair<String, Long>, String>()
 
     private val _vaultState = MutableStateFlow(VaultState.NO_VAULT)
@@ -237,7 +238,17 @@ class FakeCore(
         _shortcut.value = if (enabled) ShortcutState.ON else ShortcutState.OFF
     }
 
-    override suspend fun codeValues(): Map<String, CodeValue> = if (conditions.updateRequired) emptyMap() else codeValuesAt(clock())
+    override suspend fun codeValues(): Map<String, CodeValue> =
+        if (conditions.updateRequired || codeValuesWithheld) emptyMap() else codeValuesAt(clock())
+
+    fun failSyncOf(codeId: String) {
+        codes.replaceAll { if (it.id == codeId) it.copy(syncErrorCode = SYNC_ERROR_CODE) else it }
+        publish()
+    }
+
+    fun disableEveryPhone() {
+        phones.replaceAll { it.copy(isDisabled = true) }
+    }
 
     fun codeValuesAt(now: Long): Map<String, CodeValue> = codes.associate { code ->
         val window = now / 1000 / code.period

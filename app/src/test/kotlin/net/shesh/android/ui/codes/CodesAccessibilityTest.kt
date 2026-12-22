@@ -1,22 +1,29 @@
 package net.shesh.android.ui.codes
 
 import android.content.Context
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.shesh.android.R
 import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.CURRENT_DIGITS
+import net.shesh.android.support.blocking
 import net.shesh.android.support.codesStateFrom
 import net.shesh.android.support.recordingCodesActions
 import net.shesh.android.support.unlockedFakeCore
@@ -28,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 class CodesAccessibilityTest {
@@ -50,6 +58,28 @@ class CodesAccessibilityTest {
         fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
 
     private fun text(id: Int): String = context.getString(id)
+
+    private fun unlabeledClickables(): List<Any> = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { node ->
+        val config = node.config
+        val description = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString("")
+        val visibleText = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }
+        description.isBlank() && visibleText.isBlank() && SemanticsActions.SetText !in config
+    }.map { it.config }
+
+    private fun showOneSelectedCodeOfALinkedVault() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        show(codesStateFrom(core).selectingOnly(GOOGLE, phones = blocking { core.phones() }))
+    }
+
+    private fun assertEverySelectionActionIsALabelledButtonWithAFullTouchTarget() {
+        SELECTION_ACTIONS_FOR_ONE_CODE.forEach { id ->
+            compose.onNode(hasText(text(id)) and hasClickAction())
+                .assertHeightIsAtLeast(TOUCH_TARGET)
+                .assertWidthIsAtLeast(TOUCH_TARGET)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        }
+        assertEquals(emptyList<Any>(), unlabeledClickables())
+    }
 
     @Test
     fun codeCardOffersItsMenuAsAccessibilityActions() {
@@ -105,18 +135,30 @@ class CodesAccessibilityTest {
         show(codesStateFrom(unlockedFakeCore(FakeScenario.ORGANIZATION)))
         val clickable = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
         assertTrue("expected the header buttons, filters and cards", clickable.size >= MIN_CLICKABLE)
-        val unlabeled = clickable.filter { node ->
-            val config = node.config
-            val description = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString("")
-            val visibleText = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }
-            description.isBlank() && visibleText.isBlank() && SemanticsActions.SetText !in config
-        }
-        assertEquals(emptyList<Any>(), unlabeled.map { it.config })
+        assertEquals(emptyList<Any>(), unlabeledClickables())
+    }
+
+    @Test
+    fun everySelectionActionIsALabelledButtonWithAFullTouchTarget() {
+        showOneSelectedCodeOfALinkedVault()
+        assertEquals(ENGLISH_COPY, text(R.string.menu_copy_code))
+        assertEverySelectionActionIsALabelledButtonWithAFullTouchTarget()
+    }
+
+    @Test
+    @Config(qualifiers = "iw")
+    fun everySelectionActionIsALabelledButtonWithAFullTouchTargetInHebrew() {
+        showOneSelectedCodeOfALinkedVault()
+        assertEquals(HEBREW_COPY, text(R.string.menu_copy_code))
+        assertEverySelectionActionIsALabelledButtonWithAFullTouchTarget()
     }
 
     private companion object {
         const val GOOGLE = "Google"
         const val SLACK = "Slack"
         const val MIN_CLICKABLE = 8
+        const val ENGLISH_COPY = "Copy code"
+        const val HEBREW_COPY = "העתקת קוד"
+        val TOUCH_TARGET = 48.dp
     }
 }
