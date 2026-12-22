@@ -1,7 +1,6 @@
 package net.shesh.android.ui.phones
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.shesh.android.R
 import net.shesh.android.core.Code
@@ -61,21 +60,22 @@ import net.shesh.android.ui.components.BannerTone
 import net.shesh.android.ui.components.BrandTile
 import net.shesh.android.ui.components.EmptyState
 import net.shesh.android.ui.components.GhostButton
+import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.InlineMessage
 import net.shesh.android.ui.components.MiniBadge
 import net.shesh.android.ui.components.MiniButton
+import net.shesh.android.ui.components.NavigationHeader
+import net.shesh.android.ui.components.NoteBlock
 import net.shesh.android.ui.components.PasswordField
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.SecondaryButton
 import net.shesh.android.ui.components.SelectionCheck
-import net.shesh.android.ui.components.SheetHeader
+import net.shesh.android.ui.components.SheetHeadRow
 import net.shesh.android.ui.components.SheshBottomSheet
-import net.shesh.android.ui.components.SheshCard
 import net.shesh.android.ui.components.SheshDialog
 import net.shesh.android.ui.components.SheshIconButton
 import net.shesh.android.ui.components.SheshTextField
 import net.shesh.android.ui.components.Spinner
-import net.shesh.android.ui.components.TabHeader
 import net.shesh.android.ui.components.ltrIsolated
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
@@ -99,12 +99,15 @@ private const val NOT_LINKED_ERROR = "not_linked"
 private const val MILLIS_PER_SECOND = 1_000L
 private const val DISABLED_PHONE_ALPHA = 0.6f
 private const val MAX_PIN_LENGTH = 12
-private val PhoneIconTile = 40.dp
-private val PhoneIconGlyph = 20.dp
-private val TagPosition = 16.dp
-private val RadioOuter = 20.dp
-private val RadioInner = 10.dp
-private val CodeTile = 32.dp
+private val PhoneTile = 40.dp
+private val PhoneGlyph = 22.dp
+private val PhoneRowVertical = 11.dp
+private val TagPosition = 18.dp
+private val TagTextMaxWidth = 180.dp
+private val ModeCheck = 20.dp
+private val LoadingSpinner = 28.dp
+private val LoadingSpinnerStroke = 3.dp
+private val LoadingVertical = 48.dp
 
 @Composable
 fun PhonesScreen(
@@ -113,6 +116,7 @@ fun PhonesScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
     val dialog = state.dialog
     val notLinked = state.errorCode == NOT_LINKED_ERROR
     val loadError = state.errorCode?.takeIf { !notLinked && dialog == PhoneDialog.None }
@@ -125,11 +129,11 @@ fun PhonesScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.bgPrimary),
+            .background(colors.page),
     ) {
-        TabHeader(
+        NavigationHeader(
             title = stringResource(R.string.phones_title),
-            icon = SheshIcons.Phone,
+            modifier = Modifier.padding(top = spacing.md),
             subtitle = stringResource(R.string.phones_subtitle),
         )
         Column(
@@ -137,8 +141,8 @@ fun PhonesScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 20.dp + bottomInset),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = spacing.groupMargin, end = spacing.groupMargin, top = spacing.md, bottom = spacing.xxl + bottomInset),
+            verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             when {
                 notLinked -> EmptyState(
@@ -158,8 +162,9 @@ fun PhonesScreen(
                     state.maxPhones?.let { max ->
                         Text(
                             text = stringResource(R.string.phones_plan_usage, state.phones.size, max),
-                            style = SheshTheme.type.caption,
-                            color = colors.textMuted,
+                            modifier = Modifier.padding(horizontal = spacing.rowInset),
+                            style = SheshTheme.type.sectionLabel,
+                            color = colors.ink2,
                         )
                     }
                     if (loadError != null) {
@@ -171,7 +176,7 @@ fun PhonesScreen(
                         )
                     }
                     state.phones.forEach { phone ->
-                        PhoneCard(
+                        PhoneGroup(
                             phone = phone,
                             accountCodes = state.accountCodes,
                             revealedPin = state.revealedPin?.takeIf { it.first == phone.id }?.second,
@@ -179,7 +184,7 @@ fun PhonesScreen(
                             actions = actions,
                         )
                     }
-                    InfoBox(text = stringResource(R.string.phones_info_desc))
+                    NoteBlock(text = stringResource(R.string.phones_info_desc))
                 }
             }
         }
@@ -199,21 +204,22 @@ private fun LoadingState() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 48.dp)
+            .padding(vertical = LoadingVertical)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Spinner(size = 28.dp, strokeWidth = 3.dp)
+        Spinner(size = LoadingSpinner, strokeWidth = LoadingSpinnerStroke)
     }
 }
 
 @Composable
 private fun LoadErrorState(onRetry: () -> Unit) {
+    val spacing = SheshTheme.spacing
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = spacing.rowInset, vertical = LoadingVertical),
+        verticalArrangement = Arrangement.spacedBy(spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         InlineMessage(
@@ -225,77 +231,67 @@ private fun LoadErrorState(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun InfoBox(text: String) {
-    val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.control
-    Row(
-        modifier = Modifier
-            .padding(top = 4.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.accentBg)
-            .border(1.dp, colors.accentBorder, shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(
-            imageVector = SheshIcons.Info,
-            contentDescription = null,
-            modifier = Modifier
-                .padding(top = 1.dp)
-                .size(16.dp),
-            tint = colors.accentLight,
-        )
-        Text(text = text, modifier = Modifier.weight(1f), style = SheshTheme.type.hint, color = colors.textSecondary)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PhoneCard(
+private fun PhoneGroup(
     phone: Phone,
     accountCodes: List<Code>,
     revealedPin: String?,
     editable: Boolean,
     actions: PhonesActions,
 ) {
+    GroupedSurface {
+        PhoneHeadRow(phone = phone, editable = editable, actions = actions)
+        if (revealedPin != null) {
+            RevealedPin(pin = revealedPin, onHide = actions.onHidePin)
+        }
+        PhoneCodesSummary(phone = phone, accountCodes = accountCodes, editable = editable, onEdit = { actions.onEditCodes(phone) })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhoneHeadRow(
+    phone: Phone,
+    editable: Boolean,
+    actions: PhonesActions,
+) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
     val number = phone.number.ltrIsolated()
-    SheshCard(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = spacing.codeRowMinHeight)
+            .padding(start = spacing.rowInset, end = spacing.xs, top = PhoneRowVertical, bottom = PhoneRowVertical),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
         Row(
             modifier = Modifier.alpha(if (phone.isDisabled) DISABLED_PHONE_ALPHA else 1f),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(PhoneIconTile)
-                    .clip(SheshTheme.shapes.logoTile)
-                    .background(colors.accentBg)
-                    .border(1.dp, colors.accentBorder, SheshTheme.shapes.logoTile),
+                    .size(PhoneTile)
+                    .clip(SheshTheme.shapes.tile)
+                    .background(colors.accentTint),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = SheshIcons.Phone,
                     contentDescription = null,
-                    modifier = Modifier.size(PhoneIconGlyph),
-                    tint = colors.accentLight,
+                    modifier = Modifier.size(PhoneGlyph),
+                    tint = colors.accentText,
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 Text(
                     text = number,
-                    style = SheshTheme.type.body.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        textDirection = TextDirection.Ltr,
-                    ),
-                    color = colors.textPrimary,
+                    style = SheshTheme.type.rowName.copy(textDirection = TextDirection.Ltr),
+                    color = colors.ink,
                 )
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
                 ) {
                     if (phone.isPrimary) MiniBadge(text = stringResource(R.string.phones_primary))
                     if (phone.isVerified) {
@@ -308,31 +304,29 @@ private fun PhoneCard(
                     }
                 }
             }
-            SheshIconButton(
-                icon = SheshIcons.Eye,
-                contentDescription = stringResource(R.string.phones_reveal_pin_for, number),
-                onClick = { actions.onRevealPin(phone) },
-                enabled = phone.hasPin && editable,
-            )
-            SheshIconButton(
-                icon = SheshIcons.Lock,
-                contentDescription = stringResource(R.string.phones_set_pin_for, number),
-                onClick = { actions.onSetPin(phone) },
-                enabled = editable,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SheshIconButton(
+                    icon = SheshIcons.Eye,
+                    contentDescription = stringResource(R.string.phones_reveal_pin_for, number),
+                    onClick = { actions.onRevealPin(phone) },
+                    enabled = phone.hasPin && editable,
+                )
+                SheshIconButton(
+                    icon = SheshIcons.Lock,
+                    contentDescription = stringResource(R.string.phones_set_pin_for, number),
+                    onClick = { actions.onSetPin(phone) },
+                    enabled = editable,
+                )
+            }
         }
         if (phone.isDisabled) {
             Text(
                 text = stringResource(R.string.error_phone_disabled),
-                modifier = Modifier.padding(top = 8.dp),
-                style = SheshTheme.type.hint,
-                color = colors.noticeWarningText,
+                modifier = Modifier.padding(end = spacing.lg),
+                style = SheshTheme.type.settingDescription,
+                color = colors.warn,
             )
         }
-        if (revealedPin != null) {
-            RevealedPin(pin = revealedPin, onHide = actions.onHidePin)
-        }
-        PhoneCodesSummary(phone = phone, accountCodes = accountCodes, editable = editable, onEdit = { actions.onEditCodes(phone) })
     }
 }
 
@@ -342,7 +336,7 @@ private fun RevealedPin(
     onHide: () -> Unit,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.small
+    val spacing = SheshTheme.spacing
     val visibleSeconds = (PhonesViewModel.PIN_VISIBLE_MILLIS / MILLIS_PER_SECOND).toInt()
     var secondsLeft by remember(pin) { mutableIntStateOf(visibleSeconds) }
     LaunchedEffect(pin) {
@@ -353,35 +347,24 @@ private fun RevealedPin(
     }
     Column(
         modifier = Modifier
-            .padding(top = 10.dp)
-            .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .fillMaxWidth()
+            .padding(start = spacing.rowInset, end = spacing.xs, top = spacing.lg, bottom = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.xxs),
     ) {
-        FieldLabel(text = stringResource(R.string.phones_reveal_pin_label))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(colors.bgInput)
-                .border(1.dp, colors.border, shape)
-                .padding(start = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = pin.ltrIsolated(),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 10.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                style = SheshTheme.type.mono.copy(
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                    textDirection = TextDirection.Ltr,
-                ),
-                color = colors.accentLight,
-            )
+        Text(
+            text = stringResource(R.string.phones_reveal_pin_label),
+            style = SheshTheme.type.sectionLabel,
+            color = colors.ink2,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Text(
+                    text = pin.ltrIsolated(),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = SheshTheme.type.codeDigits.copy(textDirection = TextDirection.Ltr),
+                    color = colors.ink,
+                )
+            }
             SheshIconButton(
                 icon = SheshIcons.EyeOff,
                 contentDescription = stringResource(R.string.phones_hide_pin),
@@ -390,10 +373,9 @@ private fun RevealedPin(
         }
         Text(
             text = pluralStringResource(R.plurals.phones_reveal_countdown, secondsLeft, secondsLeft),
-            modifier = Modifier.fillMaxWidth(),
-            style = SheshTheme.type.hint,
-            color = colors.textMuted,
-            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(end = spacing.lg),
+            style = SheshTheme.type.settingDescription,
+            color = colors.ink2,
         )
     }
 }
@@ -407,18 +389,23 @@ private fun PhoneCodesSummary(
     onEdit: () -> Unit,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.small
+    val spacing = SheshTheme.spacing
     val codeIds = phone.codeIds
     val notHere = phone.codesNotOnThisPhone.size
     val none = codeIds != null && codeIds.isEmpty() && notHere == 0
+    val chosen = !codeIds.isNullOrEmpty()
+    val showsNotHere = codeIds != null && notHere > 0
     Column(
         modifier = Modifier
-            .padding(top = 10.dp)
-            .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .fillMaxWidth()
+            .padding(start = spacing.rowInset, end = spacing.md, bottom = if (chosen || showsNotHere) spacing.lg else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .heightIn(min = spacing.settingRowMinHeight)
+                .padding(vertical = spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -430,8 +417,8 @@ private fun PhoneCodesSummary(
                     },
                 ),
                 modifier = Modifier.weight(1f),
-                style = SheshTheme.type.caption.copy(fontWeight = FontWeight.Bold),
-                color = if (none) colors.textMuted else colors.textPrimary,
+                style = SheshTheme.type.settingLabel,
+                color = if (none) colors.ink2 else colors.ink,
             )
             MiniButton(
                 text = stringResource(R.string.phones_edit_codes),
@@ -439,19 +426,16 @@ private fun PhoneCodesSummary(
                 enabled = editable,
             )
         }
-        if (!codeIds.isNullOrEmpty()) {
+        if (chosen) {
             val unnamed = stringResource(R.string.phones_unnamed_code)
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .background(colors.bgInput)
-                    .border(1.dp, colors.border, shape)
-                    .padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                    .padding(end = spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                codeIds.forEachIndexed { index, id ->
+                codeIds.orEmpty().forEachIndexed { index, id ->
                     val code = accountCodes.firstOrNull { it.id == id }
                     CodeTag(
                         position = index + 1,
@@ -461,7 +445,7 @@ private fun PhoneCodesSummary(
                 }
             }
         }
-        if (codeIds != null && notHere > 0) {
+        if (showsNotHere) {
             CodesNotHereNote(count = notHere)
         }
     }
@@ -471,8 +455,9 @@ private fun PhoneCodesSummary(
 private fun CodesNotHereNote(count: Int) {
     Text(
         text = pluralStringResource(R.plurals.phones_codes_not_here, count, count),
-        style = SheshTheme.type.caption,
-        color = SheshTheme.colors.textMuted,
+        modifier = Modifier.padding(end = SheshTheme.spacing.md),
+        style = SheshTheme.type.settingDescription,
+        color = SheshTheme.colors.ink2,
     )
 }
 
@@ -483,40 +468,40 @@ private fun CodeTag(
     account: String,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.badge
+    val spacing = SheshTheme.spacing
+    val type = SheshTheme.type
     Row(
         modifier = Modifier
-            .clip(shape)
-            .background(colors.accentBg)
-            .border(1.dp, colors.accentBorderStrong, shape)
-            .padding(horizontal = 6.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+            .clip(SheshTheme.shapes.search)
+            .background(colors.fill)
+            .padding(start = spacing.sm, end = spacing.lg, top = spacing.xs, bottom = spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .heightIn(min = TagPosition)
                 .widthIn(min = TagPosition)
-                .clip(SheshTheme.shapes.badge)
+                .clip(SheshTheme.shapes.pill)
                 .background(colors.accent)
-                .padding(horizontal = 3.dp),
+                .padding(horizontal = spacing.xs),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = position.toString(), style = SheshTheme.type.miniBadge, color = colors.onAccent, maxLines = 1)
+            Text(text = position.toString(), style = type.miniBadge, color = colors.onAccent, maxLines = 1)
         }
-        Column(modifier = Modifier.widthIn(max = 180.dp)) {
+        Column(modifier = Modifier.widthIn(max = TagTextMaxWidth)) {
             Text(
                 text = label,
-                style = SheshTheme.type.cardAccount.copy(fontWeight = FontWeight.Bold),
-                color = colors.textPrimary,
+                style = type.rowAccount.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (account.isNotEmpty()) {
                 Text(
                     text = account.ltrIsolated(),
-                    style = SheshTheme.type.miniBadge.copy(fontWeight = FontWeight.Normal),
-                    color = colors.textMuted,
+                    style = type.miniBadge.copy(fontWeight = FontWeight.Normal),
+                    color = colors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -527,7 +512,12 @@ private fun CodeTag(
 
 @Composable
 private fun FieldLabel(text: String) {
-    Text(text = text.uppercase(), style = SheshTheme.type.fieldLabel, color = SheshTheme.colors.textMuted)
+    Text(
+        text = text,
+        modifier = Modifier.padding(horizontal = SheshTheme.spacing.xs),
+        style = SheshTheme.type.sectionLabel,
+        color = SheshTheme.colors.ink2,
+    )
 }
 
 @Composable
@@ -547,14 +537,25 @@ private fun PhoneCodesSheet(
     actions: PhonesActions,
 ) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
+    val type = SheshTheme.type
     val unnamed = stringResource(R.string.phones_unnamed_code)
     SheshBottomSheet(onDismissRequest = actions.onDismiss) {
-        SheetHeader(
+        SheetHeadRow(
             title = stringResource(R.string.phones_codes_title, dialog.phone.number.ltrIsolated()),
-            icon = SheshIcons.PhoneCall,
-            description = stringResource(R.string.phones_info_desc),
+            cancelLabel = stringResource(R.string.common_cancel),
+            onCancel = actions.onDismiss,
         )
-        Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.phones_info_desc),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = spacing.rowInset, end = spacing.rowInset, bottom = spacing.xs),
+            style = type.sheetDescription,
+            color = colors.ink2,
+            textAlign = TextAlign.Center,
+        )
+        GroupedSurface(modifier = Modifier.selectableGroup()) {
             ModeOption(
                 title = stringResource(R.string.phones_all_codes_default),
                 selected = dialog.mode == PhoneCodesMode.ALL,
@@ -572,52 +573,53 @@ private fun PhoneCodesSheet(
             )
         }
         if (dialog.mode == PhoneCodesMode.CHOSEN) {
-            if (dialog.phone.codesNotOnThisPhone.isNotEmpty()) CodesNotHereNote(count = dialog.phone.codesNotOnThisPhone.size)
+            if (dialog.phone.codesNotOnThisPhone.isNotEmpty()) {
+                NoteBlock(
+                    text = pluralStringResource(
+                        R.plurals.phones_codes_not_here,
+                        dialog.phone.codesNotOnThisPhone.size,
+                        dialog.phone.codesNotOnThisPhone.size,
+                    ),
+                )
+            }
             if (state.accountCodes.isEmpty()) {
                 Text(
                     text = stringResource(R.string.phones_no_codes_available),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    style = SheshTheme.type.emptyText,
-                    color = colors.textMuted,
+                        .padding(vertical = spacing.lg),
+                    style = type.emptyText,
+                    color = colors.ink2,
                     textAlign = TextAlign.Center,
                 )
             } else {
                 Text(
                     text = pluralStringResource(R.plurals.phones_codes_chosen_count, dialog.chosen.size, dialog.chosen.size),
-                    style = SheshTheme.type.caption,
-                    color = colors.textMuted,
+                    modifier = Modifier.padding(start = spacing.rowInset, end = spacing.rowInset, top = spacing.md),
+                    style = type.sectionLabel,
+                    color = colors.ink2,
                 )
-                state.accountCodes.forEach { code ->
-                    CodeChoiceRow(
-                        code = code,
-                        label = code.label.ifBlank { unnamed },
-                        checked = code.id in dialog.chosen,
-                        onToggle = { actions.onToggleCode(code.id) },
-                    )
+                GroupedSurface {
+                    state.accountCodes.forEach { code ->
+                        CodeChoiceRow(
+                            code = code,
+                            label = code.label.ifBlank { unnamed },
+                            checked = code.id in dialog.chosen,
+                            onToggle = { actions.onToggleCode(code.id) },
+                        )
+                    }
                 }
             }
         }
         DialogError(code = state.errorCode)
-        Row(
+        PrimaryButton(
+            text = stringResource(R.string.phones_save_changes),
+            onClick = actions.onConfirm,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GhostButton(
-                text = stringResource(R.string.common_cancel),
-                onClick = actions.onDismiss,
-                modifier = Modifier.weight(1f),
-            )
-            PrimaryButton(
-                text = stringResource(R.string.phones_save_changes),
-                onClick = actions.onConfirm,
-                modifier = Modifier.weight(1f),
-                loading = state.busy,
-            )
-        }
+                .padding(top = spacing.md),
+            loading = state.busy,
+        )
     }
 }
 
@@ -628,38 +630,30 @@ private fun ModeOption(
     onSelect: () -> Unit,
 ) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(SheshTheme.shapes.small)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .heightIn(min = spacing.settingRowMinHeight)
+            .padding(horizontal = spacing.rowInset, vertical = spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(RadioOuter)
-                .clip(SheshTheme.shapes.circle)
-                .border(2.dp, if (selected) colors.accent else colors.borderHover, SheshTheme.shapes.circle),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .size(RadioInner)
-                        .clip(SheshTheme.shapes.circle)
-                        .background(colors.accent),
-                )
-            }
-        }
         Text(
             text = title,
             modifier = Modifier.weight(1f),
-            style = SheshTheme.type.menuItem,
-            color = colors.textPrimary,
+            style = SheshTheme.type.settingLabel,
+            color = colors.ink,
         )
+        if (selected) {
+            Icon(
+                imageVector = SheshIcons.Check,
+                contentDescription = null,
+                modifier = Modifier.size(ModeCheck),
+                tint = colors.accentText,
+            )
+        }
     }
 }
 
@@ -671,28 +665,34 @@ private fun CodeChoiceRow(
     onToggle: () -> Unit,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.control
+    val spacing = SheshTheme.spacing
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(if (checked) colors.accentBg else colors.bgCard)
-            .border(1.dp, if (checked) colors.accentLight else colors.border, shape)
+            .background(if (checked) colors.accentTint else Color.Transparent)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .heightIn(min = spacing.codeRowMinHeight)
+            .padding(horizontal = spacing.rowInset, vertical = PhoneRowVertical),
+        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SelectionCheck(checked = checked)
-        BrandTile(logo = code.logo, label = label, size = CodeTile)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = label, style = SheshTheme.type.cardLabel, color = colors.textPrimary)
+        BrandTile(logo = code.logo, label = label)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(
+                text = label,
+                style = SheshTheme.type.rowName,
+                color = colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (code.account.isNotEmpty()) {
                 Text(
                     text = code.account.ltrIsolated(),
-                    style = SheshTheme.type.cardAccount,
-                    color = colors.textMuted,
+                    style = SheshTheme.type.rowAccount,
+                    color = colors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -776,8 +776,8 @@ private fun RevealPinDialog(
                     R.string.phones_reveal_hides_itself,
                     (PhonesViewModel.PIN_VISIBLE_MILLIS / MILLIS_PER_SECOND).toInt(),
                 ),
-                style = SheshTheme.type.hint,
-                color = SheshTheme.colors.textMuted,
+                style = SheshTheme.type.settingDescription,
+                color = SheshTheme.colors.ink2,
             )
         },
     ) {
