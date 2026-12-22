@@ -16,8 +16,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
-import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -141,24 +139,6 @@ class SettingRowsTest {
         assertEquals(first.bottom, second.top)
         assertEquals(first.left, second.left)
         assertEquals(first.right, second.right)
-    }
-
-    @Test
-    fun standaloneSwitchHasAFullTouchTarget() {
-        show {
-            var checked by remember { mutableStateOf(false) }
-            SheshSwitch(checked = checked, onCheckedChange = { checked = it })
-        }
-        val switch = compose.onNode(isToggleable())
-        switch.assert(isSwitch).assertTouchWidthIsEqualTo(TOUCH_TARGET).assertTouchHeightIsEqualTo(TOUCH_TARGET).assertIsOff()
-        switch.performClick()
-        switch.assertIsOn()
-    }
-
-    @Test
-    fun displayOnlySwitchAddsNoSecondControl() {
-        show { SheshSwitch(checked = true) }
-        compose.onAllNodes(isToggleable()).assertCountEquals(0)
     }
 
     private companion object {

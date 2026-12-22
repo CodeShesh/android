@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.shesh.android.ui.theme.SheshTheme
@@ -53,7 +52,6 @@ internal fun BarTextAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    strong: Boolean = false,
 ) {
     val minimum = SheshTheme.spacing.touchTarget
     Box(
@@ -67,7 +65,7 @@ internal fun BarTextAction(
     ) {
         Text(
             text = text,
-            style = if (strong) SheshTheme.type.textButtonStrong else SheshTheme.type.barAction,
+            style = SheshTheme.type.barAction,
             color = SheshTheme.colors.accentText,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -80,7 +78,6 @@ internal fun BarTextAction(
 internal fun ThreeSlotBar(
     title: String,
     modifier: Modifier = Modifier,
-    minHeight: Dp = BarMinHeight,
     start: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
@@ -101,7 +98,7 @@ internal fun ThreeSlotBar(
         },
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight)
+            .heightIn(min = BarMinHeight)
             .padding(horizontal = BarEdge),
     ) { measurables, constraints ->
         val width = constraints.maxWidth
@@ -129,13 +126,12 @@ fun SelectionTopBar(
     selectAllLabel: String,
     onSelectAll: () -> Unit,
     modifier: Modifier = Modifier,
-    selectAllEnabled: Boolean = true,
 ) {
     ThreeSlotBar(
         title = title,
         modifier = modifier,
         start = { BarTextAction(text = doneLabel, onClick = onDone) },
-        end = { BarTextAction(text = selectAllLabel, onClick = onSelectAll, enabled = selectAllEnabled) },
+        end = { BarTextAction(text = selectAllLabel, onClick = onSelectAll) },
     )
 }
 

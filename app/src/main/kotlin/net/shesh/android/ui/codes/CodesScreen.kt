@@ -160,7 +160,10 @@ fun CodesScreen(
     BackHandler(enabled = state.selecting) { actions.onStopSelecting() }
     LaunchedEffect(state.selecting, state.linked) {
         if (state.selecting && state.linked) actions.onLoadPhones()
-        if (!state.selecting) bulkMenu = null
+    }
+    val nothingSelected = state.selected.isEmpty()
+    LaunchedEffect(nothingSelected) {
+        if (nothingSelected) bulkMenu = null
     }
 
     val navigationInset = if (state.linked || state.selecting) {

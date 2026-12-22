@@ -112,6 +112,20 @@ class CodesSelectionStatesTest : CodesAppTest() {
     }
 
     @Test
+    fun anOpenFoldersSheetClosesWhenItsOnlyCodeDisappears() {
+        open(FakeScenario.LINKED)
+        val github = core.code(GITHUB)
+        longPress(GITHUB)
+        barAction(R.string.codes_bulk_folders).press()
+        compose.onNodeWithText(text(R.string.common_cancel)).assertExists()
+
+        runBlocking { core.deleteCode(github.id) }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(text(R.string.common_cancel)).assertDoesNotExist()
+    }
+
+    @Test
     fun codesLockedByTheOrganizationLeaveTheSelection() {
         open(FakeScenario.ORGANIZATION)
         longPress(GOOGLE)

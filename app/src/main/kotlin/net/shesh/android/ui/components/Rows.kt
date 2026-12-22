@@ -4,13 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -22,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -66,52 +63,25 @@ fun SectionHeader(
 }
 
 @Composable
-fun SheshSwitch(
-    checked: Boolean,
-    modifier: Modifier = Modifier,
-    onCheckedChange: ((Boolean) -> Unit)? = null,
-    enabled: Boolean = true,
-) {
+private fun SwitchMark(checked: Boolean) {
     val colors = SheshTheme.colors
     val travel by animateDpAsState(targetValue = if (checked) SwitchTravel else 0.dp)
     val track by animateColorAsState(targetValue = if (checked) colors.accent else colors.fill2)
-    val minimum = SheshTheme.spacing.touchTarget
-    val toggle = if (onCheckedChange != null) {
-        Modifier
-            .defaultMinSize(minWidth = minimum, minHeight = minimum)
-            .toggleable(
-                value = checked,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            )
-    } else {
-        Modifier
-    }
     Box(
-        modifier = modifier
-            .then(toggle)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
-        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(width = SwitchWidth, height = SwitchHeight)
+            .clip(SheshTheme.shapes.pill)
+            .background(track),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             modifier = Modifier
-                .size(width = SwitchWidth, height = SwitchHeight)
-                .clip(SheshTheme.shapes.pill)
-                .background(track),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(start = SwitchInset)
-                    .offset(x = travel)
-                    .size(SwitchThumb)
-                    .shadow(SwitchThumbElevation, SheshTheme.shapes.circle)
-                    .background(colors.switchThumb, SheshTheme.shapes.circle),
-            )
-        }
+                .padding(start = SwitchInset)
+                .offset(x = travel)
+                .size(SwitchThumb)
+                .shadow(SwitchThumbElevation, SheshTheme.shapes.circle)
+                .background(colors.switchThumb, SheshTheme.shapes.circle),
+        )
     }
 }
 
@@ -142,7 +112,6 @@ private fun SettingRowLayout(
     tone: SettingTone,
     enabled: Boolean,
     modifier: Modifier,
-    horizontalInset: Boolean = true,
     trailing: @Composable RowScope.() -> Unit,
 ) {
     val colors = SheshTheme.colors
@@ -159,7 +128,7 @@ private fun SettingRowLayout(
             .fillMaxWidth()
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .heightIn(min = if (topic) spacing.topicRowMinHeight else spacing.settingRowMinHeight)
-            .padding(horizontal = if (horizontalInset) spacing.rowInset else 0.dp, vertical = if (topic) 9.dp else 12.dp),
+            .padding(horizontal = spacing.rowInset, vertical = if (topic) 9.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -247,6 +216,6 @@ fun SettingSwitchRow(
         enabled = enabled,
         modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
-        SheshSwitch(checked = checked)
+        SwitchMark(checked = checked)
     }
 }

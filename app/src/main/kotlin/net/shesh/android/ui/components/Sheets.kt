@@ -104,19 +104,11 @@ fun SheetHeadRow(
     cancelLabel: String,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-    actionEnabled: Boolean = true,
 ) {
     ThreeSlotBar(
         title = title,
         modifier = modifier,
         start = { BarTextAction(text = cancelLabel, onClick = onCancel) },
-        end = if (actionLabel != null && onAction != null) {
-            { BarTextAction(text = actionLabel, onClick = onAction, enabled = actionEnabled, strong = true) }
-        } else {
-            null
-        },
     )
 }
 
