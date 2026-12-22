@@ -27,6 +27,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +45,7 @@ private val SegmentElevation = 1.dp
 private val SegmentGlyph = 16.dp
 private val FolderGlyph = 15.dp
 private val TagGlyph = 12.dp
+private val TagGlyphGap = 3.dp
 
 enum class BadgeTone { ACCENT, SUCCESS, DANGER, WARNING }
 
@@ -79,7 +83,7 @@ fun FilterPill(
     }
 }
 
-enum class TagTone { ACCENT, MUTED, URGENT }
+enum class TagTone { ACCENT, MUTED }
 
 @Composable
 fun PillTag(
@@ -92,17 +96,38 @@ fun PillTag(
     val contentColor = when (tone) {
         TagTone.ACCENT -> colors.accentText
         TagTone.MUTED -> colors.ink2
-        TagTone.URGENT -> colors.urgent
     }
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(TagGlyphGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(TagGlyph), tint = contentColor)
         }
         Text(text = text, style = SheshTheme.type.rowTag, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun WarningTag(text: String, modifier: Modifier = Modifier) {
+    val color = SheshTheme.colors.urgent
+    Layout(
+        content = {
+            Icon(imageVector = SheshIcons.AlertTriangle, contentDescription = null, modifier = Modifier.size(TagGlyph), tint = color)
+            Text(text = text, style = SheshTheme.type.rowTag, color = color)
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val gap = TagGlyphGap.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val icon = measurables[0].measure(loose)
+        val label = measurables[1].measure(loose.copy(maxWidth = (constraints.maxWidth - icon.width - gap).coerceAtLeast(0)))
+        val firstLineHeight = label.height - (label[LastBaseline] - label[FirstBaseline])
+        layout(icon.width + gap + label.width, maxOf(icon.height, label.height)) {
+            icon.placeRelative(0, Alignment.CenterVertically.align(icon.height, firstLineHeight).coerceAtLeast(0))
+            label.placeRelative(icon.width + gap, 0)
+        }
     }
 }
 

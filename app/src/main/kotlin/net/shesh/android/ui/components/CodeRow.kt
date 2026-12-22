@@ -148,11 +148,6 @@ private fun CodeUnderLine(nextCode: String?, copiedLabel: String?) {
 }
 
 @Composable
-private fun WarningTag(text: String) {
-    PillTag(text = text, icon = SheshIcons.AlertTriangle, tone = TagTone.URGENT)
-}
-
-@Composable
 private fun AccountText(account: String) {
     Text(
         text = account.bidiIsolated(),

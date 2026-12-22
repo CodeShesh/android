@@ -117,11 +117,17 @@ class CodeRowTest {
     private fun boundsOfText(text: String): Rect =
         compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
-    private fun isCut(text: String): Boolean {
+    private fun layoutOfText(text: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
         val node = compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode()
         compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) }
-        return results.single().isLineEllipsized(0)
+        return results.single()
+    }
+
+    private fun isCut(text: String): Boolean {
+        val layout = layoutOfText(text)
+        return (0 until layout.lineCount).any(layout::isLineEllipsized) ||
+            layout.getLineEnd(layout.lineCount - 1) < layout.layoutInput.text.length
     }
 
     private fun digitsLayout(): TextLayoutResult {
@@ -260,7 +266,10 @@ class CodeRowTest {
         show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, organizationTag = SHORT_TAG, warningTag = WARNING) }
 
         assertTheSyncErrorMarkerHasItsOwnLineUnderTheAccountAndStartsWithItsIcon()
-        assertTrue(boundsOfText(SHORT_TAG).top < boundsOfText(SHORT_ACCOUNT).bottom)
+        val tag = boundsOfText(SHORT_TAG)
+        val account = boundsOfText(SHORT_ACCOUNT)
+        assertTrue(tag.top < account.bottom && account.top < tag.bottom)
+        assertTrue(boundsOfText(WARNING).top >= maxOf(tag.bottom, account.bottom))
     }
 
     @Test
@@ -277,6 +286,19 @@ class CodeRowTest {
 
         assertFalse(isCut(WARNING))
         assertFalse(isCut(SHORT_ACCOUNT))
+    }
+
+    @Test
+    fun theSyncErrorMarkerContinuesOnASecondLineWhereItsColumnIsTooNarrowForIt() {
+        show(direction = LayoutDirection.Rtl, fontScale = 2f) {
+            Box(Modifier.width(NARROW_PHONE_LIST)) {
+                Row(label = LONG, stacked = true, selecting = true, account = SHORT_ACCOUNT, warningTag = HEBREW_WARNING)
+            }
+        }
+
+        assertTrue(layoutOfText(HEBREW_WARNING).lineCount > 1)
+        assertFalse(isCut(HEBREW_WARNING))
+        assertTrue(boundsOfText(HEBREW_WARNING).top >= boundsOfText(SHORT_ACCOUNT).bottom)
     }
 
     @Test
@@ -341,6 +363,7 @@ class CodeRowTest {
         const val SHORT_TAG = "Acme"
         const val LONG_TAG = "Northwind International Holdings and Partners"
         const val WARNING = "Sync error"
+        const val HEBREW_WARNING = "שגיאת סנכרון"
         const val DIGITS = "123456"
         const val NEXT_DIGITS = "654321"
         const val SECONDS_LEFT = 20
@@ -352,6 +375,7 @@ class CodeRowTest {
         const val POP_DIRECTIONAL_ISOLATE = '\u2069'
         val ROW_MIN_HEIGHT = 68.dp
         val NARROW = 40.dp
+        val NARROW_PHONE_LIST = 296.dp
         val TAG_ICON = 12.dp
         val TAG_ICON_GAP = 3.dp
         const val PIXEL_TOLERANCE = 1f

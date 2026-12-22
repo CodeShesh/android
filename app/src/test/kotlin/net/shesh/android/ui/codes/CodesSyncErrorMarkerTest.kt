@@ -41,7 +41,9 @@ class CodesSyncErrorMarkerTest {
         val results = mutableListOf<TextLayoutResult>()
         val node = textOfTheRow(text).fetchSemanticsNode()
         compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) }
-        return results.single().isLineEllipsized(0)
+        val layout = results.single()
+        return (0 until layout.lineCount).any(layout::isLineEllipsized) ||
+            layout.getLineEnd(layout.lineCount - 1) < layout.layoutInput.text.length
     }
 
     private fun assertTheHebrewMarkerIsWholeOnItsOwnLineUnderTheAccount() {
