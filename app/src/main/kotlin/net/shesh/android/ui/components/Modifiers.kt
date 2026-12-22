@@ -36,4 +36,3 @@ fun Modifier.startInsetHairline(color: Color, startInset: Dp, thickness: Dp = 1.
     val left = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
     drawRect(color = color, topLeft = Offset(left, 0f), size = Size(size.width - inset, thickness.toPx()))
 }
-

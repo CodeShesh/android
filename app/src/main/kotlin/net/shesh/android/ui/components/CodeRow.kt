@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +27,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -58,7 +55,6 @@ private val RingSize = 28.dp
 private val RingStroke = 3.dp
 private val RingText = 11.dp
 private val DoneGlyph = 16.dp
-private val TagMaxWidth = 132.dp
 
 @Composable
 private fun ringScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, RING_MAX_FONT_SCALE)
@@ -163,7 +159,7 @@ private fun WarningTag(text: String, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun CodeRowFrame(
+fun CodeRow(
     label: String,
     account: String,
     logo: String?,
@@ -172,21 +168,18 @@ internal fun CodeRowFrame(
     secondsLeft: Int,
     period: Int,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    clickLabel: String?,
-    longClickLabel: String?,
-    stacked: Boolean,
-    selecting: Boolean,
-    selected: Boolean,
-    copiedLabel: String?,
-    organizationTag: String?,
-    warningTag: String?,
-    collectionNames: List<String>,
-    accessibilityActions: List<CustomAccessibilityAction>,
-    containerShape: Shape,
-    containerColor: Color,
     modifier: Modifier = Modifier,
-    menu: (@Composable () -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    clickLabel: String? = null,
+    longClickLabel: String? = null,
+    stacked: Boolean = false,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    copiedLabel: String? = null,
+    organizationTag: String? = null,
+    collectionNames: List<String> = emptyList(),
+    warningTag: String? = null,
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val colors = SheshTheme.colors
     val type = SheshTheme.type
@@ -207,8 +200,6 @@ internal fun CodeRowFrame(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(containerShape)
-            .background(containerColor)
             .background(if (picked) colors.accentTint else Color.Transparent)
             .semantics(mergeDescendants = true) {
                 contentDescription = description
@@ -223,7 +214,7 @@ internal fun CodeRowFrame(
                 onClick = onClick,
             )
             .heightIn(min = spacing.codeRowMinHeight)
-            .padding(start = spacing.rowInset, top = 11.dp, bottom = 11.dp, end = if (menu != null) 4.dp else spacing.rowInset),
+            .padding(start = spacing.rowInset, top = 11.dp, bottom = 11.dp, end = spacing.rowInset),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -254,9 +245,9 @@ internal fun CodeRowFrame(
                                 )
                             }
                             if (organizationTag != null) {
-                                PillTag(text = organizationTag, modifier = Modifier.widthIn(max = TagMaxWidth), icon = SheshIcons.Building)
+                                PillTag(text = organizationTag, modifier = Modifier.weight(1f, fill = false), icon = SheshIcons.Building)
                             } else if (warningTag != null) {
-                                WarningTag(text = warningTag, modifier = Modifier.widthIn(max = TagMaxWidth))
+                                WarningTag(text = warningTag, modifier = Modifier.weight(1f, fill = false))
                             }
                         }
                     }
@@ -276,63 +267,13 @@ internal fun CodeRowFrame(
                 } else {
                     CountdownRing(secondsLeft = secondsLeft, period = period, urgency = urgency)
                 }
-                if (menu != null) menu()
             }
             if (stacked) {
-                Column(modifier = Modifier.padding(end = if (menu != null) 12.dp else 0.dp)) {
+                Column {
                     CodeDigits(code = code, urgency = urgency)
                     CodeUnderLine(nextCode = nextCode, copiedLabel = copiedLabel)
                 }
             }
         }
     }
-}
-
-@Composable
-fun CodeRow(
-    label: String,
-    account: String,
-    logo: String?,
-    code: String?,
-    nextCode: String?,
-    secondsLeft: Int,
-    period: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    clickLabel: String? = null,
-    longClickLabel: String? = null,
-    stacked: Boolean = false,
-    selecting: Boolean = false,
-    selected: Boolean = false,
-    copiedLabel: String? = null,
-    organizationTag: String? = null,
-    collectionNames: List<String> = emptyList(),
-    warningTag: String? = null,
-    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
-) {
-    CodeRowFrame(
-        label = label,
-        account = account,
-        logo = logo,
-        code = code,
-        nextCode = nextCode,
-        secondsLeft = secondsLeft,
-        period = period,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        clickLabel = clickLabel,
-        longClickLabel = longClickLabel,
-        stacked = stacked,
-        selecting = selecting,
-        selected = selected,
-        copiedLabel = copiedLabel,
-        organizationTag = organizationTag,
-        warningTag = warningTag,
-        collectionNames = collectionNames,
-        accessibilityActions = accessibilityActions,
-        containerShape = RectangleShape,
-        containerColor = Color.Transparent,
-        modifier = modifier,
-    )
 }

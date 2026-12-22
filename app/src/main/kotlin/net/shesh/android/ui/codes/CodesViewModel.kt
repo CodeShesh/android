@@ -106,9 +106,11 @@ class CodesViewModel(
                 collectionNames = if (hidden) emptyList() else code.collectionIds.mapNotNull(collectionNames::get),
             )
         }
-        val onlySelectedId = ui.selected.singleOrNull()
+        val selected = ui.selected intersect codes.mapTo(mutableSetOf()) { it.id }
+        val onlySelectedId = selected.singleOrNull()
         ui.copy(
             rows = visible.map(rowOf),
+            selected = selected,
             selectedCode = codes.firstOrNull { it.id == onlySelectedId }?.let(rowOf),
             folders = snapshot?.folders.orEmpty(),
             collections = if (hidden) emptyList() else snapshot?.collections.orEmpty(),
@@ -172,7 +174,7 @@ class CodesViewModel(
         local.update { it.copy(phones = phones) }
     }
 
-    fun requestBulk(action: BulkAction, targetId: String? = null, ids: List<String> = local.value.selected.toList()) =
+    fun requestBulk(action: BulkAction, targetId: String? = null, ids: List<String> = state.value.selected.toList()) =
         launchCore(::setBusy, ::setError) {
             val preview = core.bulkPreview(action, ids, targetId)
             val needsConfirm = action == BulkAction.DELETE || preview.notOnAccountSkipped > 0

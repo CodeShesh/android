@@ -79,6 +79,7 @@ class CodeRowTest {
         secondsLeft: Int = SECONDS_LEFT,
         onClick: () -> Unit = {},
         onLongClick: (() -> Unit)? = null,
+        organizationTag: String? = null,
     ) {
         CodeRow(
             label = label,
@@ -94,6 +95,7 @@ class CodeRowTest {
             selecting = selecting,
             selected = selected,
             copiedLabel = copiedLabel,
+            organizationTag = organizationTag,
         )
     }
 
@@ -103,6 +105,9 @@ class CodeRowTest {
     private fun timeLeft(seconds: Int): String = context.resources.getQuantityString(R.plurals.a11y_code_seconds_left, seconds, seconds)
 
     private fun heightOf(label: String): Int = row(label).fetchSemanticsNode().size.height
+
+    private fun widthOfText(text: String): Int =
+        compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode().size.width
 
     private fun digitsLayout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
@@ -190,6 +195,15 @@ class CodeRowTest {
             Row(label = LONG)
         }
         assertEquals(heightOf(SHORT), heightOf(LONG))
+    }
+
+    @Test
+    fun aLongOrganizationNameLeavesTheAccountItsShareOfTheLine() {
+        show { Row(label = SHORT, organizationTag = LONG) }
+
+        val account = widthOfText(ACCOUNT)
+        assertTrue(account > 0)
+        assertTrue(account >= widthOfText(LONG))
     }
 
     @Test

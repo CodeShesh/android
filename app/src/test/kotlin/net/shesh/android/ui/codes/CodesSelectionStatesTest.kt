@@ -96,7 +96,7 @@ class CodesSelectionStatesTest : CodesAppTest() {
     }
 
     @Test
-    fun aSelectedCodeThatDisappearsCanNoLongerBeCopiedOrEdited() {
+    fun aSelectedCodeThatDisappearsLeavesTheSelection() {
         open(FakeScenario.LINKED)
         val github = core.code(GITHUB)
         longPress(GITHUB)
@@ -104,16 +104,15 @@ class CodesSelectionStatesTest : CodesAppTest() {
         runBlocking { core.deleteCode(github.id) }
         compose.waitForIdle()
 
-        barAction(R.string.menu_copy_code).assertIsNotEnabled().performSemanticsAction(SemanticsActions.OnClick)
-        barAction(R.string.menu_edit).assertIsNotEnabled().performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        assertNull(clipboardText())
-        assertEquals(0, copiesCounted())
+        selectionTitle(0).assertExists()
+        assertEquals(labels(R.string.codes_bulk_folders, R.string.codes_bulk_phones, R.string.codes_bulk_delete), barActions())
+        listOf(R.string.codes_bulk_folders, R.string.codes_bulk_phones, R.string.codes_bulk_delete)
+            .forEach { barAction(it).assertIsNotEnabled() }
         assertStillSelectingOnTheCodesScreen()
     }
 
     @Test
-    fun codesLockedByTheOrganizationCanNoLongerBeCopiedOrEdited() {
+    fun codesLockedByTheOrganizationLeaveTheSelection() {
         open(FakeScenario.ORGANIZATION)
         longPress(GOOGLE)
 
@@ -121,10 +120,10 @@ class CodesSelectionStatesTest : CodesAppTest() {
         compose.waitForIdle()
 
         compose.onNodeWithText(text(R.string.codes_locked_title)).assertExists()
-        barAction(R.string.menu_copy_code).assertIsNotEnabled().performSemanticsAction(SemanticsActions.OnClick)
-        barAction(R.string.menu_edit).assertIsNotEnabled().performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        assertNull(clipboardText())
+        selectionTitle(0).assertExists()
+        barAction(R.string.menu_copy_code).assertDoesNotExist()
+        barAction(R.string.menu_edit).assertDoesNotExist()
+        listOf(R.string.codes_bulk_folders, R.string.codes_bulk_delete).forEach { barAction(it).assertIsNotEnabled() }
         assertStillSelectingOnTheCodesScreen()
     }
 

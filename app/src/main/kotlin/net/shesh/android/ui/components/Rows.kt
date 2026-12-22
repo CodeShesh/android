@@ -250,4 +250,3 @@ fun SettingSwitchRow(
         SheshSwitch(checked = checked)
     }
 }
-

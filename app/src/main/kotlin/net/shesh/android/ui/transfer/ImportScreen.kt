@@ -118,9 +118,14 @@ fun ImportScreen(
     state: ImportUiState,
     actions: ImportActions,
     modifier: Modifier = Modifier,
-    backLabel: String = stringResource(R.string.common_back),
+    parentLabel: String = stringResource(R.string.common_back),
 ) {
     val leave = if (state.step == ImportStep.DONE) actions.onDone else actions.onBack
+    val leaveLabel = when (state.step) {
+        ImportStep.SOURCE -> parentLabel
+        ImportStep.DONE -> stringResource(R.string.nav_codes)
+        else -> stringResource(R.string.common_back)
+    }
     val preview = state.preview
     val result = state.result
     val source = state.source
@@ -129,7 +134,7 @@ fun ImportScreen(
 
     TransferPage(
         title = stringResource(R.string.import_title),
-        backLabel = backLabel,
+        backLabel = leaveLabel,
         onBack = leave,
         modifier = modifier,
         bottomBar = {

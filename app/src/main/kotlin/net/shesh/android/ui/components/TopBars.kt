@@ -42,7 +42,6 @@ private val HeaderLogoHeight = 30.dp
 fun LogoMark(
     modifier: Modifier = Modifier,
     size: Dp = HeaderLogoHeight,
-    glow: Boolean = false,
 ) {
     Image(
         imageVector = SheshLogoMark,
@@ -128,4 +127,3 @@ fun NavigationHeader(
         }
     }
 }
-

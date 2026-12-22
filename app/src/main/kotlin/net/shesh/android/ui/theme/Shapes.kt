@@ -19,7 +19,6 @@ data class SheshShapes(
     val topicTile: Shape = RoundedCornerShape(9.dp),
     val field: Shape = RoundedCornerShape(14.dp),
     val search: Shape = RoundedCornerShape(12.dp),
-    val segmentTrack: Shape = RoundedCornerShape(10.dp),
     val segment: Shape = RoundedCornerShape(8.dp),
     val sheet: Shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
     val dialog: Shape = RoundedCornerShape(22.dp),

@@ -83,7 +83,6 @@ data class SheshTypography(
     val actionLabel: TextStyle = heebo(11.5f, FontWeight.Medium),
     val menuItem: TextStyle = heebo(15.5f, FontWeight.Medium),
     val miniBadge: TextStyle = heebo(10.5f, FontWeight.SemiBold),
-    val countBadge: TextStyle = heebo(12f, FontWeight.SemiBold).tabular(),
     val toast: TextStyle = heebo(14f, FontWeight.SemiBold),
     val emptyTitle: TextStyle = heebo(20f, FontWeight.Bold),
     val emptyText: TextStyle = heebo(14.5f, FontWeight.Normal, lineHeight = 1.4f),

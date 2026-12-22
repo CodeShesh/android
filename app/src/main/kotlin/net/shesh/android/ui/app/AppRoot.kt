@@ -554,7 +554,7 @@ private fun MainContent(
                     val openImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), readPicked)
                     ImportScreen(
                         state = state,
-                        backLabel = parentLabel(nav),
+                        parentLabel = parentLabel(nav),
                         actions = ImportActions(
                             onSource = vm::chooseSource,
                             onPickFile = { openFile.launch(arrayOf(PlatformKeys.MIME_ANY)) },

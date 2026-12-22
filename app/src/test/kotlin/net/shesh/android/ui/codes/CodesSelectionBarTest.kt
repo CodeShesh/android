@@ -70,17 +70,6 @@ class CodesSelectionBarTest {
     }
 
     @Test
-    fun aSelectedCodeWithoutItsRecordCanBeNeitherCopiedNorEdited() {
-        show(codesStateFrom(unlockedFakeCore()).selectingOnly(GITHUB).copy(selectedCode = null))
-
-        action(R.string.menu_copy_code).assertIsNotEnabled().performClick()
-        action(R.string.menu_edit).assertIsNotEnabled().performClick()
-
-        assertEquals(emptyList<Int>(), pressed)
-        action(R.string.codes_bulk_delete).assertIsEnabled()
-    }
-
-    @Test
     fun copyAndEditReachTheirActionsForTheSelectedCode() {
         show(codesStateFrom(unlockedFakeCore()).selectingOnly(GITHUB))
 

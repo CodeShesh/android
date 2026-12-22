@@ -751,7 +751,6 @@ private fun selectionBarActions(
                     icon = SheshIcons.Edit,
                     label = stringResource(R.string.menu_edit),
                     onClick = actions.onEditSelected,
-                    enabled = onlySelected != null,
                 ),
             )
         }

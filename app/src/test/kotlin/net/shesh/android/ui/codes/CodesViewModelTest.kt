@@ -321,7 +321,7 @@ class CodesViewModelTest {
         blocking { core.deleteCode(github.id) }
         main.settle()
         assertNull(viewModel.state.value.selectedCode)
-        assertEquals(setOf(github.id), viewModel.state.value.selected)
+        assertEquals(emptySet<String>(), viewModel.state.value.selected)
         assertTrue(viewModel.state.value.selecting)
     }
 
