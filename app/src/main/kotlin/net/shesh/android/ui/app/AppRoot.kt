@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.NavType
@@ -103,6 +104,8 @@ import net.shesh.android.ui.settings.LicencesScreen
 import net.shesh.android.ui.settings.PolicyScreen
 import net.shesh.android.ui.settings.SettingsActions
 import net.shesh.android.ui.settings.SettingsScreen
+import net.shesh.android.ui.settings.SettingsTopic
+import net.shesh.android.ui.settings.SettingsTopicScreen
 import net.shesh.android.ui.settings.SettingsViewModel
 import net.shesh.android.ui.start.AppearancePickers
 import net.shesh.android.ui.start.ConnectActions
@@ -631,38 +634,7 @@ private fun MainContent(
                         ),
                     )
                 }
-                composable(Routes.SETTINGS) {
-                    val state by settingsVm.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(Unit) { settingsVm.load() }
-                    SettingsScreen(
-                        state = state,
-                        actions = SettingsActions(
-                            onDismissError = settingsVm::clearError,
-                            onConnect = { nav.navigate(Routes.CONNECT) },
-                            onAccount = { nav.navigateTab(Routes.ACCOUNT) },
-                            onImport = { nav.navigate(Routes.IMPORT) },
-                            onExport = { nav.navigate(Routes.EXPORT) },
-                            onFolders = { nav.navigate(Routes.FOLDERS) },
-                            onChangePassword = { nav.navigate(Routes.CHANGE_PASSWORD) },
-                            onShortcutChange = settingsVm::requestShortcut,
-                            onConfirmShortcut = settingsVm::confirmShortcut,
-                            onCancelShortcut = settingsVm::cancelShortcut,
-                            onAutoLockChange = settingsVm::setAutoLock,
-                            onClipboardClearChange = settingsVm::setClipboardClear,
-                            onScreenCaptureChange = settingsVm::requestScreenCapture,
-                            onConfirmScreenCapture = settingsVm::confirmScreenCapture,
-                            onCancelScreenCapture = settingsVm::cancelScreenCapture,
-                            onThemeChange = settingsVm::setTheme,
-                            onLanguageChange = settingsVm::setLanguage,
-                            onAnalyticsChange = settingsVm::setAnalytics,
-                            onCrashReportsChange = settingsVm::setCrashReports,
-                            onPolicy = { nav.navigate(Routes.POLICY) },
-                            onAbout = { nav.navigate(Routes.ABOUT) },
-                            onDeleteAppData = container::deleteAppData,
-                            onBack = { nav.popBackStack() },
-                        ),
-                    )
-                }
+                settingsPages(nav, settingsVm, container)
                 composable(Routes.CHANGE_PASSWORD) {
                     val vm = viewModel { ChangePasswordViewModel(container.core) }
                     val state by vm.state.collectAsStateWithLifecycle()
@@ -682,7 +654,8 @@ private fun MainContent(
                 }
                 composable(Routes.POLICY) {
                     val state by settingsVm.state.collectAsStateWithLifecycle()
-                    PolicyScreen(state = state, onBack = { nav.popBackStack() })
+                    val openedFromAccount = remember { nav.previousBackStackEntry?.destination?.route == Routes.ACCOUNT }
+                    PolicyScreen(state = state, openedFromAccount = openedFromAccount, onBack = { nav.popBackStack() })
                 }
                 composable(Routes.ABOUT) {
                     val state by settingsVm.state.collectAsStateWithLifecycle()
@@ -776,13 +749,52 @@ private fun ShownScreen(container: AppContainer, screen: AnalyticsScreen) {
     LaunchedEffect(screen) { container.core.showScreen(screen) }
 }
 
-private fun analyticsScreenOf(route: String?): AnalyticsScreen = when (route) {
+internal fun analyticsScreenOf(route: String?): AnalyticsScreen = when (route) {
     Routes.PHONES -> AnalyticsScreen.PHONES
     Routes.ACCOUNT -> AnalyticsScreen.ACCOUNT
     Routes.CONNECT -> AnalyticsScreen.CONNECT
     Routes.EDIT_PATTERN, Routes.SCAN -> AnalyticsScreen.EDIT
-    Routes.IMPORT, Routes.EXPORT, Routes.SETTINGS, Routes.CHANGE_PASSWORD, Routes.POLICY, Routes.ABOUT, Routes.LICENCES -> AnalyticsScreen.SETTINGS
+    Routes.IMPORT, Routes.EXPORT, Routes.SETTINGS, Routes.SETTINGS_TOPIC_PATTERN, Routes.CHANGE_PASSWORD, Routes.POLICY, Routes.ABOUT, Routes.LICENCES -> AnalyticsScreen.SETTINGS
     else -> AnalyticsScreen.MAIN
+}
+
+internal fun NavGraphBuilder.settingsPages(nav: NavHostController, settingsVm: SettingsViewModel, container: AppContainer) {
+    val actions = SettingsActions(
+        onDismissError = settingsVm::clearError,
+        onConnect = { nav.navigate(Routes.CONNECT) },
+        onAccount = { nav.navigateTab(Routes.ACCOUNT) },
+        onTopic = { nav.navigate(Routes.settingsTopic(it.name)) },
+        onImport = { nav.navigate(Routes.IMPORT) },
+        onExport = { nav.navigate(Routes.EXPORT) },
+        onFolders = { nav.navigate(Routes.FOLDERS) },
+        onChangePassword = { nav.navigate(Routes.CHANGE_PASSWORD) },
+        onShortcutChange = settingsVm::requestShortcut,
+        onConfirmShortcut = settingsVm::confirmShortcut,
+        onCancelShortcut = settingsVm::cancelShortcut,
+        onAutoLockChange = settingsVm::setAutoLock,
+        onClipboardClearChange = settingsVm::setClipboardClear,
+        onScreenCaptureChange = settingsVm::requestScreenCapture,
+        onConfirmScreenCapture = settingsVm::confirmScreenCapture,
+        onCancelScreenCapture = settingsVm::cancelScreenCapture,
+        onThemeChange = settingsVm::setTheme,
+        onLanguageChange = settingsVm::setLanguage,
+        onAnalyticsChange = settingsVm::setAnalytics,
+        onCrashReportsChange = settingsVm::setCrashReports,
+        onPolicy = { nav.navigate(Routes.POLICY) },
+        onAbout = { nav.navigate(Routes.ABOUT) },
+        onDeleteAppData = container::deleteAppData,
+        onBack = { nav.popBackStack() },
+    )
+    composable(Routes.SETTINGS) {
+        val state by settingsVm.state.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { settingsVm.load() }
+        SettingsScreen(state = state, actions = actions)
+    }
+    composable(Routes.SETTINGS_TOPIC_PATTERN) { entry ->
+        val state by settingsVm.state.collectAsStateWithLifecycle()
+        val topic = SettingsTopic.valueOf(requireNotNull(entry.arguments?.getString(Routes.ARG_TOPIC)))
+        SettingsTopicScreen(topic = topic, state = state, actions = actions)
+    }
 }
 
 private fun openScan(

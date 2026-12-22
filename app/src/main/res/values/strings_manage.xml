@@ -222,14 +222,13 @@
     <string name="settings_title">Settings</string>
     <string name="settings_open_account">open the account</string>
     <string name="settings_account_connected">Connected</string>
+    <string name="settings_local_only">Use on this phone only</string>
     <string name="settings_local_only_desc">This phone is local-only. Connecting an account syncs codes with Code Shesh.</string>
     <string name="settings_connect_account">Connect account</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_section_security">Security</string>
     <string name="settings_section_display">Display</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_section_expanded">Expanded</string>
-    <string name="settings_section_collapsed">Collapsed</string>
     <string name="settings_export_import_desc">Back up your codes or transfer them from another app</string>
     <string name="settings_export">Export codes</string>
     <string name="settings_import">Import codes</string>

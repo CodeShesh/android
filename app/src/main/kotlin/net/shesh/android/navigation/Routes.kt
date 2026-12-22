@@ -13,10 +13,14 @@ object Routes {
     const val IMPORT = "import"
     const val EXPORT = "export"
     const val SETTINGS = "settings"
+    const val ARG_TOPIC = "topic"
+    const val SETTINGS_TOPIC_PATTERN = "settings/{topic}"
     const val CHANGE_PASSWORD = "change-password"
     const val POLICY = "policy"
     const val ABOUT = "about"
     const val LICENCES = "licences"
 
     fun edit(codeId: String? = null): String = EDIT + "?" + ARG_CODE_ID + "=" + codeId.orEmpty()
+
+    fun settingsTopic(topic: String): String = SETTINGS + "/" + topic
 }

@@ -1,0 +1,42 @@
+package net.shesh.android.ui.settings
+
+import net.shesh.android.settings.ThemeChoice
+
+fun recordingSettingsActions(
+    onConnect: () -> Unit = {},
+    onAccount: () -> Unit = {},
+    onTopic: (SettingsTopic) -> Unit = {},
+    onExport: () -> Unit = {},
+    onScreenCaptureChange: (Boolean) -> Unit = {},
+    onConfirmScreenCapture: () -> Unit = {},
+    onCancelScreenCapture: () -> Unit = {},
+    onThemeChange: (ThemeChoice) -> Unit = {},
+    onBack: () -> Unit = {},
+    onDeleteAppData: () -> Boolean = { true },
+    onDismissError: () -> Unit = {},
+) = SettingsActions(
+    onConnect = onConnect,
+    onAccount = onAccount,
+    onTopic = onTopic,
+    onImport = {},
+    onExport = onExport,
+    onFolders = {},
+    onChangePassword = {},
+    onShortcutChange = {},
+    onConfirmShortcut = {},
+    onCancelShortcut = {},
+    onAutoLockChange = {},
+    onClipboardClearChange = {},
+    onScreenCaptureChange = onScreenCaptureChange,
+    onConfirmScreenCapture = onConfirmScreenCapture,
+    onCancelScreenCapture = onCancelScreenCapture,
+    onThemeChange = onThemeChange,
+    onLanguageChange = {},
+    onAnalyticsChange = {},
+    onCrashReportsChange = {},
+    onPolicy = {},
+    onAbout = {},
+    onBack = onBack,
+    onDeleteAppData = onDeleteAppData,
+    onDismissError = onDismissError,
+)

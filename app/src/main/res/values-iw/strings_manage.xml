@@ -250,14 +250,13 @@
     <string name="settings_title">הגדרות</string>
     <string name="settings_open_account">לפתוח את החשבון</string>
     <string name="settings_account_connected">מחובר</string>
+    <string name="settings_local_only">שימוש בטלפון הזה בלבד</string>
     <string name="settings_local_only_desc">הטלפון במצב מקומי. חיבור לחשבון יסנכרן את הקודים עם קוד שש.</string>
     <string name="settings_connect_account">התחברות לחשבון</string>
     <string name="settings_section_data">נתונים</string>
     <string name="settings_section_security">אבטחה</string>
     <string name="settings_section_display">תצוגה</string>
     <string name="settings_section_about">אודות</string>
-    <string name="settings_section_expanded">פתוח</string>
-    <string name="settings_section_collapsed">סגור</string>
     <string name="settings_export_import_desc">גבו את הקודים שלכם או העבירו אותם מאפליקציה אחרת</string>
     <string name="settings_export">ייצוא קודים</string>
     <string name="settings_import">ייבוא קודים</string>
