@@ -3,6 +3,8 @@ package net.shesh.android.ui.start
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import net.shesh.android.settings.LanguageChoice
+import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -29,7 +31,15 @@ class ConnectScreenBackTest {
     )
 
     private fun pressBackOn(step: ConnectStep): List<String> {
-        compose.setContent { SheshTheme(dark = false) { ConnectScreen(state = ConnectUiState(step = step), actions = actions) } }
+        compose.setContent {
+            SheshTheme(dark = false) {
+                ConnectScreen(
+                    state = ConnectUiState(step = step),
+                    actions = actions,
+                    appearance = AppearancePickers(ThemeChoice.SYSTEM, LanguageChoice.FOLLOW_ACCOUNT, {}, {}),
+                )
+            }
+        }
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         return pressed

@@ -199,7 +199,7 @@ fun AppRoot(container: AppContainer) {
                     )
                     else -> {
                         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                            MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
+                            MainContent(container, appVm, settingsVm, startVm, appearance, showWelcome, app.linked, authenticate)
                         }
                     }
                 }
@@ -237,6 +237,7 @@ private fun MainContent(
     appVm: AppViewModel,
     settingsVm: SettingsViewModel,
     startVm: StartViewModel,
+    appearance: AppearancePickers,
     showWelcome: Boolean,
     linked: Boolean,
     authenticate: Authenticate,
@@ -276,6 +277,7 @@ private fun MainContent(
                 startVm.finishWelcome()
             },
             onUseLocally = startVm::finishWelcome,
+            appearance = appearance,
         )
         return
     }
@@ -436,6 +438,7 @@ private fun MainContent(
                     val state by vm.state.collectAsStateWithLifecycle()
                     ConnectScreen(
                         state = state,
+                        appearance = appearance,
                         actions = ConnectActions(
                             onServerUrlChange = vm::onServerUrlChange,
                             onToggleAdvanced = vm::toggleAdvanced,

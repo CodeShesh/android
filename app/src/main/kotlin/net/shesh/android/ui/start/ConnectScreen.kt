@@ -65,6 +65,7 @@ private val OutcomeGlyph = 28.dp
 fun ConnectScreen(
     state: ConnectUiState,
     actions: ConnectActions,
+    appearance: AppearancePickers,
     modifier: Modifier = Modifier,
 ) {
     BackHandler {
@@ -74,7 +75,7 @@ fun ConnectScreen(
             else -> actions.onDone()
         }
     }
-    AuthPage(modifier = modifier) {
+    AuthPage(appearance = appearance, modifier = modifier) {
         AuthHead(
             title = stringResource(R.string.connect_title),
             subtitle = if (state.step == ConnectStep.FORM) stringResource(R.string.connect_subtitle) else null,

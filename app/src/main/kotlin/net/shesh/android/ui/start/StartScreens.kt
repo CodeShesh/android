@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -155,8 +154,8 @@ fun AuthBackground(
 
 @Composable
 internal fun AuthPage(
+    appearance: AppearancePickers,
     modifier: Modifier = Modifier,
-    appearance: AppearancePickers? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = SheshTheme.spacing
@@ -167,14 +166,10 @@ internal fun AuthPage(
                 .navigationBarsPadding()
                 .imePadding(),
         ) {
-            if (appearance != null) {
-                AppearanceToggles(
-                    appearance = appearance,
-                    modifier = Modifier.padding(horizontal = spacing.xl, vertical = spacing.xs),
-                )
-            } else {
-                Spacer(Modifier.height(spacing.touchTarget + spacing.xs * 2))
-            }
+            AppearanceToggles(
+                appearance = appearance,
+                modifier = Modifier.padding(horizontal = spacing.xl, vertical = spacing.xs),
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -346,9 +341,10 @@ fun CreateVaultScreen(
 fun WelcomeScreen(
     onConnect: () -> Unit,
     onUseLocally: () -> Unit,
+    appearance: AppearancePickers,
     modifier: Modifier = Modifier,
 ) {
-    AuthPage(modifier = modifier) {
+    AuthPage(appearance = appearance, modifier = modifier) {
         AuthHead(
             title = stringResource(R.string.welcome_title),
             subtitle = stringResource(R.string.welcome_subtitle),
