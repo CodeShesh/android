@@ -16,7 +16,7 @@
     <string name="appearance_theme_dark">Dark theme</string>
     <string name="appearance_language_hebrew">עברית</string>
     <string name="appearance_language_english">English</string>
-    <string name="unlock_title">Unlock the Vault</string>
+    <string name="unlock_title">Unlock the vault</string>
     <string name="unlock_subtitle">Enter your vault password to continue.</string>
     <string name="unlock_password_placeholder">Vault password</string>
     <string name="unlock_submit">Unlock</string>
@@ -33,11 +33,11 @@
     <string name="codes_copied">Copied!</string>
     <string name="codes_all_folders">All</string>
     <string name="codes_seconds_short">%1$ds</string>
-    <string name="codes_next">Next:</string>
+    <string name="codes_next">Next</string>
     <string name="codes_digits_placeholder">------</string>
-    <string name="codes_add">Add Code</string>
+    <string name="codes_add">Add code</string>
     <string name="codes_settings">Settings</string>
-    <string name="codes_manage_folders">Manage Folders</string>
+    <string name="codes_manage_folders">Manage folders</string>
     <string name="codes_lock_vault">Lock vault</string>
     <string name="codes_select_mode">Select multiple</string>
     <string name="codes_folder_empty">No codes in this folder</string>
@@ -54,8 +54,8 @@
     <string name="codes_locked_title">Your codes need a connection</string>
     <string name="codes_locked_body">Your organization allows this app to be used only while it can reach the server and confirm that you may still use it. It has not managed to for a while, so it has stopped showing your codes.</string>
     <string name="codes_locked_denied_title">Your account is not active</string>
-    <string name="codes_locked_denied_body">The server was reached and it says this account cannot be used at the moment. Your codes stay on this device and nothing has been removed, but the app cannot show them until the account is active again. Please speak to whoever manages your organization.</string>
-    <string name="codes_locked_nothing_deleted">Nothing has been deleted. Every code is still here, and they all come back the moment the app reaches the server again.</string>
+    <string name="codes_locked_denied_body">The server was reached and it says this account cannot be used at the moment. Your own codes stay on this phone, but the app cannot show any codes until the account is active again. Please speak to whoever manages your organization.</string>
+    <string name="codes_locked_nothing_deleted">Nothing has been deleted. When a check succeeds, the app shows your codes again.</string>
     <string name="codes_locked_retry">Try again now</string>
     <string name="codes_locked_trying">Trying to reach the server...</string>
     <string name="codes_bulk_select_all">Select all</string>
@@ -84,8 +84,8 @@
     <string name="menu_arrange_in_folders">Arrange in my folders</string>
     <string name="menu_assign_phones">Assign to phones</string>
     <string name="menu_delete">Delete</string>
-    <string name="add_title">Add Verification Code</string>
-    <string name="add_desc">Choose how you\'d like to add the verification code:</string>
+    <string name="add_title">Add verification code</string>
+    <string name="add_desc">Choose how to add the verification code:</string>
     <string name="add_recommended">Recommended</string>
     <string name="add_scan">Scan a QR code</string>
     <string name="add_scan_desc">Point the camera at the QR code the service shows, and the details are filled in for you</string>
@@ -95,7 +95,7 @@
     <string name="add_paste_link_desc">Paste an otpauth link that you copied</string>
     <string name="add_manual">Enter manually</string>
     <string name="add_manual_desc">Type the secret key and the service name yourself</string>
-    <string name="add_import">Import Codes</string>
+    <string name="add_import">Import codes</string>
     <string name="add_import_desc">Bring codes over from another authenticator app or from a backup file</string>
     <string name="a11y_code_value">Code %1$s</string>
     <string name="a11y_code_menu">More actions for %1$s</string>
@@ -116,8 +116,8 @@
         <item quantity="other">%1$d codes deleted</item>
     </plurals>
     <plurals name="codes_bulk_folder_done">
-        <item quantity="one">1 code moved to the folder</item>
-        <item quantity="other">%1$d codes moved to the folder</item>
+        <item quantity="one">1 code added to the folder</item>
+        <item quantity="other">%1$d codes added to the folder</item>
     </plurals>
     <plurals name="codes_bulk_folders_cleared">
         <item quantity="one">1 code removed from folders</item>

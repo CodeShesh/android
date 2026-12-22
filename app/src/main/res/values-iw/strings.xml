@@ -18,8 +18,8 @@
     <string name="appearance_language_english">English</string>
     <string name="unlock_title">פתיחת הכספת</string>
     <string name="unlock_subtitle">הזינו את סיסמת הכספת כדי להיכנס.</string>
-    <string name="unlock_password_placeholder">סיסמת כספת</string>
-    <string name="unlock_submit">פתחו</string>
+    <string name="unlock_password_placeholder">סיסמת הכספת</string>
+    <string name="unlock_submit">כניסה</string>
     <string name="unlock_unlocking">פותחים...</string>
     <string name="unlock_shortcut_button">פתיחה בטביעת אצבע או בנעילת המסך</string>
     <string name="unlock_shortcut_invalidated">לא הצלחנו להשתמש בפתיחה המהירה, ולכן היא כובתה. פתחו עם הסיסמה. אפשר להפעיל אותה שוב בהגדרות.</string>
@@ -33,7 +33,7 @@
     <string name="codes_copied">הועתק!</string>
     <string name="codes_all_folders">הכל</string>
     <string name="codes_seconds_short">%1$d שנ׳</string>
-    <string name="codes_next">הבא:</string>
+    <string name="codes_next">הבא</string>
     <string name="codes_digits_placeholder">------</string>
     <string name="codes_add">הוספת קוד</string>
     <string name="codes_settings">הגדרות</string>
@@ -54,8 +54,8 @@
     <string name="codes_locked_title">הקודים שלכם צריכים חיבור</string>
     <string name="codes_locked_body">הארגון שלכם מתיר להשתמש באפליקציה הזאת רק כל עוד היא מצליחה להגיע לשרת ולקבל אישור שאתם עדיין רשאים להשתמש בה. כבר זמן מה היא לא מצליחה, ולכן היא הפסיקה להציג את הקודים.</string>
     <string name="codes_locked_denied_title">החשבון שלכם אינו פעיל</string>
-    <string name="codes_locked_denied_body">האפליקציה הצליחה להגיע לשרת, והשרת אומר שאי אפשר להשתמש בחשבון הזה כרגע. הקודים נשארים במכשיר הזה ושום דבר לא נמחק, אבל האפליקציה לא תוכל להציג אותם עד שהחשבון יחזור להיות פעיל. פנו למי שמנהל את הארגון שלכם.</string>
-    <string name="codes_locked_nothing_deleted">שום דבר לא נמחק. כל הקודים עדיין כאן, וכולם יחזרו ברגע שהאפליקציה תצליח להגיע לשרת.</string>
+    <string name="codes_locked_denied_body">האפליקציה הצליחה להגיע לשרת, והשרת אומר שאי אפשר להשתמש בחשבון הזה כרגע. הקודים האישיים שלכם נשארים בטלפון הזה, אבל האפליקציה לא תוכל להציג קודים עד שהחשבון יחזור להיות פעיל. פנו למי שמנהל את הארגון שלכם.</string>
+    <string name="codes_locked_nothing_deleted">שום דבר לא נמחק. כשבדיקה תצליח, האפליקציה תציג שוב את הקודים.</string>
     <string name="codes_locked_retry">נסו שוב עכשיו</string>
     <string name="codes_locked_trying">מנסים להגיע לשרת...</string>
     <string name="codes_bulk_select_all">בחירת הכל</string>
@@ -73,7 +73,7 @@
     <string name="codes_bulk_none_synced">אף אחד מהקודים שנבחרו לא סונכרן לחשבון עדיין</string>
     <string name="sync_local">מקומי</string>
     <string name="sync_synced">מסונכרן</string>
-    <string name="sync_syncing">מסנכרן...</string>
+    <string name="sync_syncing">מסנכרנים...</string>
     <string name="sync_offline">אין חיבור לשרת</string>
     <string name="sync_error">שגיאת סנכרון</string>
     <string name="sync_reauth">נדרש חיבור מחדש</string>

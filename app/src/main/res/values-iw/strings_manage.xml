@@ -72,7 +72,7 @@
     <string name="account_limits_usage">מגבלות ושימוש</string>
     <string name="account_limit_codes">קודי אימות</string>
     <string name="account_limit_phones">מספרי טלפון</string>
-    <string name="account_limit_over">בחשבון יש %1$d קודים אך התוכנית מאפשרת %2$d. הקודים העודפים נשארים במכשיר הזה ולא יסונכרנו עד שיתפנה מקום.</string>
+    <string name="account_limit_over">בחשבון יש %1$d קודים אך התוכנית מאפשרת %2$d. הקודים העודפים נשארים בטלפון הזה ולא יסונכרנו עד שיתפנה מקום.</string>
     <string name="account_unlimited">ללא הגבלה</string>
     <string name="account_usage_of">%1$d / %2$d</string>
     <string name="account_usage_unlimited">%1$d / %2$s</string>
@@ -91,7 +91,7 @@
     <string name="account_device_last_seen">נראה לאחרונה %1$s</string>
     <string name="account_device_never_seen">עדיין לא נראה</string>
     <string name="account_device_unnamed">מכשיר ללא שם</string>
-    <string name="account_disconnect_changed">משהו השתנה מאז שפתחתם את החלון. בדקו שוב את הפרטים.</string>
+    <string name="account_disconnect_changed">משהו השתנה מאז שפתחתם את החלון. בדקו שוב את הפרטים לפני הניתוק.</string>
     <plurals name="account_disconnect_pending">
         <item quantity="one">שינוי אחד עדיין לא הגיע לחשבון. האפליקציה תשלח אותו קודם. אם זה לא יצליח, שינוי בקוד של החשבון יאבד.</item>
         <item quantity="two">%1$d שינויים עדיין לא הגיעו לחשבון. האפליקציה תשלח אותם קודם. אם זה לא יצליח, שינויים בקודים של החשבון יאבדו.</item>
@@ -106,7 +106,7 @@
     </plurals>
     <string name="account_revoke">הסרה</string>
     <string name="account_revoke_title">הסרת מכשיר</string>
-    <string name="account_revoke_confirm">לנתק את %1$s מהחשבון? המכשיר יפסיק להסתנכרן עם החשבון הזה.</string>
+    <string name="account_revoke_confirm">לנתק את %1$s מהחשבון שלכם? הוא יפסיק להסתנכרן, והקודים מהחשבון יוסרו ממנו בפעם הבאה שהוא יתחבר.</string>
     <string name="account_disconnect">ניתוק החשבון</string>
     <string name="account_delete">מחיקת החשבון</string>
     <string name="account_delete_desc">נפתח באתר קוד שש.</string>
@@ -250,7 +250,7 @@
     <string name="settings_title">הגדרות</string>
     <string name="settings_open_account">לפתוח את החשבון</string>
     <string name="settings_account_connected">מחובר</string>
-    <string name="settings_local_only_desc">המכשיר במצב מקומי. חיבור לחשבון יסנכרן את הקודים עם קוד שש.</string>
+    <string name="settings_local_only_desc">הטלפון במצב מקומי. חיבור לחשבון יסנכרן את הקודים עם קוד שש.</string>
     <string name="settings_connect_account">התחברות לחשבון</string>
     <string name="settings_section_data">נתונים</string>
     <string name="settings_section_security">אבטחה</string>
@@ -262,7 +262,7 @@
     <string name="settings_export">ייצוא קודים</string>
     <string name="settings_import">ייבוא קודים</string>
     <string name="settings_folders_desc">צרו תיקיות, שנו את שמן או מחקו אותן. מחיקת תיקייה לא מוחקת את הקודים שבתוכה.</string>
-    <string name="settings_change_password">שינוי סיסמת כספת</string>
+    <string name="settings_change_password">שינוי סיסמת הכספת</string>
     <string name="settings_auto_lock">נעילה אוטומטית</string>
     <string name="settings_auto_lock_never">אף פעם</string>
     <string name="settings_loading">טוענים...</string>
@@ -270,16 +270,16 @@
     <string name="settings_screen_capture">לאפשר צילום מסך</string>
     <string name="settings_screen_capture_not_saved">לא ניתן לוודא שההגדרה נשמרה. ייתכן שצילום המסך יהיה מותר בפתיחה הבאה.</string>
     <string name="settings_delete_app_data">מחיקת נתוני האפליקציה</string>
-    <string name="settings_delete_app_data_desc">מוחק את הכספת ואת ההגדרות בטלפון הזה.</string>
+    <string name="settings_delete_app_data_desc">מחיקת הכספת וההגדרות בטלפון הזה.</string>
     <string name="settings_delete_app_data_title">למחוק את כל נתוני האפליקציה?</string>
     <string name="settings_delete_app_data_text">הקודים בטלפון הזה יימחקו לתמיד ואי אפשר יהיה לשחזר אותם. קבצים שייצאתם נשארים במקום ששמרתם אותם. האפליקציה תיסגר, ואפשר לפתוח אותה שוב כדי להתחיל מחדש.</string>
-    <string name="settings_delete_app_data_export">קודם לייצא את הקודים</string>
+    <string name="settings_delete_app_data_export">ייצוא הקודים קודם</string>
     <string name="settings_delete_app_data_confirm">מחיקה</string>
     <string name="settings_delete_app_data_failed">לא ניתן היה למחוק את נתוני האפליקציה. אפשר לנסות שוב, או לנקות את האחסון של האפליקציה בהגדרות של Android. אם ארגון מנהל את הטלפון הזה, יש לפנות למנהל שלו.</string>
     <string name="settings_screen_capture_desc">כשהאפשרות פעילה, הקודים והמפתחות הסודיים שלכם יכולים להופיע בצילומי מסך, בהקלטות מסך, בשיתוף מסך ובתצוגת האפליקציות האחרונות</string>
     <string name="settings_screen_capture_confirm_title">לאפשר צילום מסך?</string>
     <string name="settings_screen_capture_confirm_text">הקודים והמפתחות הסודיים שלכם יוכלו להופיע בצילומי מסך, בהקלטות מסך, בשיתוף מסך ובתצוגת האפליקציות האחרונות.</string>
-    <string name="settings_screen_capture_allow">לאפשר</string>
+    <string name="settings_screen_capture_allow">אישור</string>
     <string name="settings_shortcut">פתיחה בטביעת אצבע או בזיהוי פנים</string>
     <string name="settings_shortcut_desc">פתיחת הכספת בטביעת אצבע, בזיהוי פנים או בנעילת המסך של הטלפון, בלי להקליד את סיסמת הכספת</string>
     <string name="settings_shortcut_invalidated">לא הצלחנו להשתמש בפתיחה המהירה, ולכן היא כובתה. אפשר להפעיל אותה שוב כאן.</string>
@@ -297,9 +297,9 @@
     <string name="settings_version">גרסה</string>
     <string name="settings_about">אודות קוד שש</string>
     <string name="settings_analytics">שליחת נתוני שימוש</string>
-    <string name="settings_analytics_desc">הנתונים כוללים מזהה אקראי של ההתקנה הזו, בלי קודים ובלי פרטי חשבון.</string>
+    <string name="settings_analytics_desc">עוזר לנו לשפר את קוד שש. הנתונים כוללים מזהה אקראי של ההתקנה הזו, בלי קודים ובלי פרטי חשבון.</string>
     <string name="settings_crash">שליחת דוחות קריסה</string>
-    <string name="settings_crash_desc">שולח פרטים טכניים על קריסות עם המזהה של ההתקנה הזו. בלי קודים ובלי פרטי חשבון.</string>
+    <string name="settings_crash_desc">שליחת פרטים טכניים על קריסות כדי לתקן תקלות, עם מזהה אקראי של ההתקנה הזו. בלי קודים ובלי פרטי חשבון.</string>
     <string name="settings_footer">גרסה %1$s · %2$s</string>
     <plurals name="settings_auto_lock_after">
         <item quantity="one">אחרי דקה</item>
@@ -314,13 +314,13 @@
         <item quantity="other">הארגון שלכם מחייב נעילת הכספת אחרי %1$d דקות לכל היותר.</item>
     </plurals>
     <plurals name="settings_clipboard_clear_desc">
-        <item quantity="one">מחיקת קוד מהלוח שנייה אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
-        <item quantity="two">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
-        <item quantity="many">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
-        <item quantity="other">מחיקת קוד מהלוח %1$d שניות אחרי ההעתקה, אם Code Shesh עדיין פתוח אז</item>
+        <item quantity="one">מחיקת הקוד מהלוח שנייה אחרי ההעתקה, אם קוד שש עדיין פתוח</item>
+        <item quantity="two">מחיקת הקוד מהלוח %1$d שניות אחרי ההעתקה, אם קוד שש עדיין פתוח</item>
+        <item quantity="many">מחיקת הקוד מהלוח %1$d שניות אחרי ההעתקה, אם קוד שש עדיין פתוח</item>
+        <item quantity="other">מחיקת הקוד מהלוח %1$d שניות אחרי ההעתקה, אם קוד שש עדיין פתוח</item>
     </plurals>
 
-    <string name="password_title">שינוי סיסמת כספת</string>
+    <string name="password_title">שינוי סיסמת הכספת</string>
     <string name="password_current">סיסמה נוכחית</string>
     <string name="password_new">סיסמה חדשה</string>
     <string name="password_new_placeholder">לפחות 8 תווים</string>
@@ -376,7 +376,7 @@
     <string name="wall_update_title">נדרש עדכון</string>
     <string name="wall_update_text">גרסה זו אינה נתמכת יותר. עדכנו את האפליקציה כדי להמשיך להשתמש בה.</string>
     <string name="wall_unlinked_title">החשבון נותק</string>
-    <string name="wall_unlinked_text">הטלפון הזה נותק מהחשבון דרך האתר או ממכשיר אחר.</string>
+    <string name="wall_unlinked_text">הטלפון הזה נותק מהחשבון, דרך האתר או ממכשיר אחר. הקודים המסונכרנים הוסרו ממנו.</string>
     <plurals name="wall_unlinked_removed">
         <item quantity="one">קוד אחד של החשבון הוסר מהטלפון הזה.</item>
         <item quantity="two">%1$d קודים של החשבון הוסרו מהטלפון הזה.</item>
@@ -390,7 +390,7 @@
         <item quantity="other">%1$d קודים נשארים בטלפון הזה.</item>
     </plurals>
     <string name="wall_crash_title">לשלוח דוח קריסה?</string>
-    <string name="wall_crash_text">קוד שש נסגרה באופן לא צפוי. שליחת דוח הקריסה עוזרת לנו לתקן את התקלה. הדוח כולל את הפרטים הטכניים של הקריסה, את המזהה של ההתקנה הזו (שהשרת יכול לשייך לקישור של הטלפון הזה לחשבון), את הגרסה של האפליקציה ושל Android ואת דגם הטלפון. לא נשלחים קודים, שמות או פרטי חשבון.</string>
+    <string name="wall_crash_text">קוד שש נסגר באופן לא צפוי. שליחת דוח הקריסה עוזרת לנו לתקן את התקלה. הדוח כולל את הפרטים הטכניים של הקריסה, את המזהה של ההתקנה הזו (שהשרת יכול לשייך לחיבור של הטלפון הזה לחשבון), את הגרסה של האפליקציה ושל Android ואת דגם הטלפון. לא נשלחים קודים, שמות או פרטי חשבון.</string>
     <string name="wall_crash_remembered">הבחירה שלכם נשמרת. אפשר לשנות אותה בהגדרות.</string>
     <string name="wall_crash_send">שליחה</string>
     <string name="wall_crash_dont_send">לא לשלוח</string>
