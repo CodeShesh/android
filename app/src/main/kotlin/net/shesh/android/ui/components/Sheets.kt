@@ -1,7 +1,6 @@
 package net.shesh.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +20,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -32,26 +32,29 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
-private const val CHOICE_DISABLED_ALPHA = 0.65f
+private const val DISABLED_ALPHA = 0.45f
 private val HandleWidth = 36.dp
-private val HandleHeight = 4.dp
-private val ChoiceIconTile = 40.dp
-private val ChoiceIconGlyph = 20.dp
-private val MenuIconGlyph = 16.dp
+private val HandleHeight = 5.dp
+private val OptionTile = 40.dp
+private val OptionGlyph = 22.dp
+private val OptionChevron = 18.dp
+private val MenuGlyph = 20.dp
 
 @Composable
 fun SheetHandle(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .padding(top = 10.dp, bottom = 6.dp)
+            .padding(top = 8.dp, bottom = 4.dp)
             .width(HandleWidth)
             .height(HandleHeight)
-            .clip(SheshTheme.shapes.pill)
-            .background(SheshTheme.colors.track),
+            .clip(SheshTheme.shapes.grabHandle)
+            .background(SheshTheme.colors.fill2),
     )
 }
 
@@ -68,14 +71,16 @@ fun SheshBottomSheet(
         modifier = modifier,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         shape = SheshTheme.shapes.sheet,
-        containerColor = colors.bgSecondary,
-        contentColor = colors.textPrimary,
+        containerColor = colors.sheet,
+        contentColor = colors.ink,
         tonalElevation = 0.dp,
-        scrimColor = colors.bgOverlay,
+        scrimColor = colors.dim,
         dragHandle = { SheetHandle() },
         properties = ModalBottomSheetProperties(securePolicy = screenCapturePolicy()),
     ) {
-        SheetContent(content = content)
+        CompositionLocalProvider(LocalGroupContainerColor provides colors.sheetGroup) {
+            SheetContent(content = content)
+        }
     }
 }
 
@@ -88,9 +93,31 @@ fun SheetContent(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            .padding(start = SheshTheme.spacing.groupMargin, end = SheshTheme.spacing.groupMargin, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
+    )
+}
+
+@Composable
+fun SheetHeadRow(
+    title: String,
+    cancelLabel: String,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    actionEnabled: Boolean = true,
+) {
+    ThreeSlotBar(
+        title = title,
+        modifier = modifier,
+        start = { BarTextAction(text = cancelLabel, onClick = onCancel) },
+        end = if (actionLabel != null && onAction != null) {
+            { BarTextAction(text = actionLabel, onClick = onAction, enabled = actionEnabled, strong = true) }
+        } else {
+            null
+        },
     )
 }
 
@@ -102,21 +129,85 @@ fun SheetHeader(
     description: String? = null,
 ) {
     val colors = SheshTheme.colors
-    Column(modifier = modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.accentLight)
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(MenuGlyph), tint = colors.accentText)
             }
             Text(
                 text = title,
-                modifier = Modifier.semantics { heading() },
-                style = SheshTheme.type.dialogTitle,
-                color = colors.textPrimary,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { heading() },
+                style = SheshTheme.type.barTitle,
+                color = colors.ink,
+                textAlign = TextAlign.Center,
             )
         }
         if (description != null) {
-            Text(text = description, style = SheshTheme.type.dialogText, color = colors.textSecondary)
+            Text(text = description, style = SheshTheme.type.sheetDescription, color = colors.ink2, textAlign = TextAlign.Center)
         }
+    }
+}
+
+@Composable
+fun OptionRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    pill: String? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val colors = SheshTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .padding(horizontal = SheshTheme.spacing.rowInset, vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(OptionTile)
+                .clip(SheshTheme.shapes.tile)
+                .background(colors.accentTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                Spinner(color = colors.accentText)
+            } else {
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(OptionGlyph), tint = colors.accentText)
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = SheshTheme.type.optionTitle,
+                    color = colors.ink,
+                )
+                if (pill != null) MiniBadge(text = pill)
+            }
+            Text(text = description, style = SheshTheme.type.settingDescription, color = colors.ink2)
+        }
+        Icon(
+            imageVector = SheshIcons.ChevronForward,
+            contentDescription = null,
+            modifier = Modifier.size(OptionChevron),
+            tint = colors.ink3,
+        )
     }
 }
 
@@ -131,57 +222,18 @@ fun ChoiceCard(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.control
-    Row(
+    OptionRow(
+        icon = icon,
+        title = title,
+        description = description,
+        onClick = onClick,
         modifier = modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else CHOICE_DISABLED_ALPHA)
-            .clip(shape)
-            .background(colors.bgCard)
-            .border(1.dp, colors.border, shape)
-            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(ChoiceIconTile)
-                .clip(SheshTheme.shapes.logoTile)
-                .background(colors.accentBg),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (loading) {
-                Spinner(color = colors.accentLight)
-            } else {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ChoiceIconGlyph), tint = colors.accentLight)
-            }
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = SheshTheme.type.rowTitle,
-                    color = colors.textPrimary,
-                )
-                if (badge != null) {
-                    Text(
-                        text = badge,
-                        modifier = Modifier
-                            .clip(SheshTheme.shapes.badge)
-                            .background(colors.accent)
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                        style = SheshTheme.type.miniBadge,
-                        color = colors.onAccent,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Text(text = description, style = SheshTheme.type.rowText, color = colors.textMuted)
-        }
-    }
+            .clip(SheshTheme.shapes.group)
+            .background(groupContainerColor()),
+        pill = badge,
+        enabled = enabled,
+        loading = loading,
+    )
 }
 
 @Composable
@@ -190,13 +242,13 @@ fun MenuHeader(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = text.uppercase(),
+        text = text,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 3.dp)
+            .padding(start = SheshTheme.spacing.rowInset, end = SheshTheme.spacing.rowInset, top = 10.dp, bottom = 4.dp)
             .semantics { heading() },
-        style = SheshTheme.type.menuHeader,
-        color = SheshTheme.colors.textMuted,
+        style = SheshTheme.type.sectionLabel,
+        color = SheshTheme.colors.ink2,
     )
 }
 
@@ -205,9 +257,9 @@ fun MenuSeparator(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 3.dp)
+            .padding(start = SheshTheme.spacing.rowInset, top = 3.dp, bottom = 3.dp)
             .height(1.dp)
-            .background(SheshTheme.colors.border),
+            .background(SheshTheme.colors.line),
     )
 }
 
@@ -225,31 +277,31 @@ fun MenuItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else CHOICE_DISABLED_ALPHA)
-            .clip(SheshTheme.shapes.small)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clip(SheshTheme.shapes.search)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = SheshTheme.spacing.rowInset, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(MenuIconGlyph),
-            tint = if (danger) colors.danger else colors.textSecondary,
+            modifier = Modifier.size(MenuGlyph),
+            tint = if (danger) colors.urgent else colors.accentText,
         )
         Text(
             text = label,
             modifier = Modifier.weight(1f),
             style = SheshTheme.type.menuItem,
-            color = if (danger) colors.danger else colors.textPrimary,
+            color = if (danger) colors.urgent else colors.ink,
         )
         if (hint != null) {
             Text(
                 text = hint,
-                style = SheshTheme.type.menuHeader,
-                color = colors.textMuted,
+                style = SheshTheme.type.settingValue,
+                color = colors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -41,7 +41,7 @@ fun SheshToast(
         modifier = modifier
             .shadow(12.dp, shape, clip = false, ambientColor = colors.shadow, spotColor = colors.shadow)
             .clip(shape)
-            .background(if (tone == ToastTone.SUCCESS) colors.success else colors.dangerSolid)
+            .background(if (tone == ToastTone.SUCCESS) colors.ok else colors.urgent)
             .padding(horizontal = 22.dp, vertical = 10.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         style = SheshTheme.type.toast,

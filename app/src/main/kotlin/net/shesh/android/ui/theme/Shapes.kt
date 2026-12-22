@@ -11,30 +11,39 @@ import androidx.compose.ui.unit.dp
 
 @Immutable
 data class SheshShapes(
-    val radius: Dp = 16.dp,
-    val radiusSm: Dp = 12.dp,
-    val radiusXs: Dp = 8.dp,
-    val card: Shape = RoundedCornerShape(16.dp),
-    val control: Shape = RoundedCornerShape(12.dp),
-    val small: Shape = RoundedCornerShape(8.dp),
+    val groupRadius: Dp = 16.dp,
+    val fieldRadius: Dp = 14.dp,
+    val searchRadius: Dp = 12.dp,
+    val group: Shape = RoundedCornerShape(16.dp),
+    val tile: Shape = RoundedCornerShape(11.dp),
+    val topicTile: Shape = RoundedCornerShape(9.dp),
+    val field: Shape = RoundedCornerShape(14.dp),
+    val search: Shape = RoundedCornerShape(12.dp),
+    val segmentTrack: Shape = RoundedCornerShape(10.dp),
+    val segment: Shape = RoundedCornerShape(8.dp),
+    val sheet: Shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+    val dialog: Shape = RoundedCornerShape(22.dp),
+    val grabHandle: Shape = RoundedCornerShape(3.dp),
     val pill: Shape = CircleShape,
     val circle: Shape = CircleShape,
-    val logoTile: Shape = RoundedCornerShape(12.dp),
-    val tag: Shape = RoundedCornerShape(8.dp),
-    val badge: Shape = RoundedCornerShape(6.dp),
-    val check: Shape = RoundedCornerShape(7.dp),
     val emptyIcon: Shape = RoundedCornerShape(24.dp),
     val dialogIcon: Shape = RoundedCornerShape(18.dp),
-    val sheet: Shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-)
+) {
+    val radiusSm: Dp get() = searchRadius
+    val card: Shape get() = group
+    val control: Shape get() = this.field
+    val small: Shape get() = segmentTrack
+    val logoTile: Shape get() = tile
+    val badge: Shape get() = pill
+}
 
 val LocalSheshShapes = staticCompositionLocalOf { SheshShapes() }
 
 fun materialShapes(shapes: SheshShapes): Shapes =
     Shapes(
-        extraSmall = RoundedCornerShape(shapes.radiusXs),
-        small = RoundedCornerShape(shapes.radiusSm),
-        medium = RoundedCornerShape(shapes.radius),
-        large = RoundedCornerShape(shapes.radius),
-        extraLarge = RoundedCornerShape(shapes.radius),
+        extraSmall = RoundedCornerShape(shapes.searchRadius),
+        small = RoundedCornerShape(shapes.searchRadius),
+        medium = RoundedCornerShape(shapes.fieldRadius),
+        large = RoundedCornerShape(shapes.groupRadius),
+        extraLarge = RoundedCornerShape(shapes.groupRadius),
     )

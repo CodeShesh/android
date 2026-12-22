@@ -7,6 +7,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import net.shesh.android.R
@@ -20,75 +21,92 @@ val HeeboFamily = FontFamily(
 
 val CodeFamily: FontFamily = FontFamily.Monospace
 
-val CodeDigitsFamily = FontFamily(Font(R.font.jetbrains_mono_800, FontWeight.ExtraBold))
-
 private const val TABULAR_NUMBERS = "tnum"
-private val CodeTracking = (-0.025).em
 
-private fun heebo(size: Float, weight: FontWeight, lineHeight: Float? = null): TextStyle =
+private fun heebo(
+    size: Float,
+    weight: FontWeight,
+    lineHeight: Float? = null,
+    tracking: Float? = null,
+): TextStyle =
     TextStyle(
         fontFamily = HeeboFamily,
         fontSize = size.sp,
         fontWeight = weight,
-        lineHeight = lineHeight?.em ?: androidx.compose.ui.unit.TextUnit.Unspecified,
+        lineHeight = lineHeight?.em ?: TextUnit.Unspecified,
+        letterSpacing = tracking?.em ?: TextUnit.Unspecified,
     )
+
+private fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = TABULAR_NUMBERS)
 
 @Immutable
 data class SheshTypography(
-    val brandTitle: TextStyle = heebo(22f, FontWeight.Bold).copy(letterSpacing = (-0.5).sp),
-    val headerTitle: TextStyle = heebo(17f, FontWeight.Bold),
-    val screenTitle: TextStyle = heebo(16f, FontWeight.Bold),
-    val authTitle: TextStyle = heebo(18f, FontWeight.Bold),
-    val authSubtitle: TextStyle = heebo(13f, FontWeight.Normal, 1.5f),
-    val body: TextStyle = heebo(14f, FontWeight.Normal),
-    val bodySmall: TextStyle = heebo(13f, FontWeight.Normal, 1.5f),
-    val caption: TextStyle = heebo(12f, FontWeight.Normal, 1.5f),
-    val hint: TextStyle = heebo(11.5f, FontWeight.Normal, 1.45f),
-    val button: TextStyle = heebo(14f, FontWeight.Bold),
-    val buttonSmall: TextStyle = heebo(13f, FontWeight.Bold),
-    val buttonMini: TextStyle = heebo(11f, FontWeight.Bold),
-    val bulkButton: TextStyle = heebo(12f, FontWeight.Bold),
-    val input: TextStyle = heebo(14f, FontWeight.Normal),
-    val searchInput: TextStyle = heebo(13f, FontWeight.Normal),
-    val fieldLabel: TextStyle = heebo(11f, FontWeight.Bold).copy(letterSpacing = 0.5.sp),
-    val cardLabel: TextStyle = heebo(13f, FontWeight.Bold),
-    val cardAccount: TextStyle = heebo(11f, FontWeight.Normal),
-    val pill: TextStyle = heebo(12f, FontWeight.SemiBold),
-    val pillToggle: TextStyle = heebo(12f, FontWeight.Bold),
-    val chip: TextStyle = heebo(11.5f, FontWeight.SemiBold),
-    val tag: TextStyle = heebo(10.5f, FontWeight.Bold),
-    val miniBadge: TextStyle = heebo(9.5f, FontWeight.Bold),
-    val navLabel: TextStyle = heebo(11f, FontWeight.Bold),
-    val toast: TextStyle = heebo(13f, FontWeight.Bold),
-    val banner: TextStyle = heebo(12f, FontWeight.Normal, 1.5f),
-    val bannerTitle: TextStyle = heebo(12f, FontWeight.Bold, 1.5f),
-    val dialogTitle: TextStyle = heebo(16f, FontWeight.Bold),
-    val dialogText: TextStyle = heebo(13f, FontWeight.Normal, 1.5f),
-    val emptyTitle: TextStyle = heebo(17f, FontWeight.Bold),
-    val emptyText: TextStyle = heebo(13f, FontWeight.Normal),
-    val rowTitle: TextStyle = heebo(13.5f, FontWeight.Bold),
-    val rowText: TextStyle = heebo(11.5f, FontWeight.Normal, 1.45f),
-    val menuItem: TextStyle = heebo(13f, FontWeight.SemiBold),
-    val menuHeader: TextStyle = heebo(10f, FontWeight.Bold).copy(letterSpacing = 0.04.em),
-    val countBadge: TextStyle = heebo(12f, FontWeight.Bold),
-    val codeDigits: TextStyle = TextStyle(
-        fontFamily = CodeDigitsFamily,
-        fontSize = 23.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = CodeTracking,
-        fontFeatureSettings = TABULAR_NUMBERS,
-    ),
-    val codeNext: TextStyle = heebo(10.5f, FontWeight.SemiBold, 1.35f),
-    val codeNextDigits: TextStyle = TextStyle(
-        fontFamily = CodeDigitsFamily,
-        fontSize = 10.5.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = CodeTracking,
-        fontFeatureSettings = TABULAR_NUMBERS,
-    ),
-    val codeSeconds: TextStyle = heebo(13f, FontWeight.Bold).copy(fontFeatureSettings = TABULAR_NUMBERS),
-    val mono: TextStyle = TextStyle(fontFamily = CodeFamily, fontSize = 11.sp, fontWeight = FontWeight.Normal),
-)
+    val pageTitle: TextStyle = heebo(28f, FontWeight.Bold, lineHeight = 1.2f, tracking = -0.02f),
+    val brandName: TextStyle = heebo(19f, FontWeight.Bold, lineHeight = 1.15f, tracking = -0.01f),
+    val brandStatus: TextStyle = heebo(12f, FontWeight.Normal, lineHeight = 1.15f),
+    val appName: TextStyle = heebo(26f, FontWeight.Bold, tracking = -0.01f),
+    val authHeading: TextStyle = heebo(21f, FontWeight.Bold),
+    val authText: TextStyle = heebo(14.5f, FontWeight.Normal, lineHeight = 1.4f),
+    val body: TextStyle = heebo(15f, FontWeight.Normal, lineHeight = 1.35f),
+    val bodySmall: TextStyle = heebo(14f, FontWeight.Normal, lineHeight = 1.45f),
+    val caption: TextStyle = heebo(12.5f, FontWeight.Normal, lineHeight = 1.4f),
+    val sectionLabel: TextStyle = heebo(13f, FontWeight.SemiBold),
+    val rowName: TextStyle = heebo(16f, FontWeight.SemiBold),
+    val rowAccount: TextStyle = heebo(13f, FontWeight.Normal),
+    val rowTag: TextStyle = heebo(11.5f, FontWeight.SemiBold),
+    val codeDigits: TextStyle = heebo(24f, FontWeight.SemiBold, lineHeight = 1.15f, tracking = 0.01f).tabular(),
+    val codeNext: TextStyle = heebo(12f, FontWeight.Normal, lineHeight = 1.15f).tabular(),
+    val codeNote: TextStyle = heebo(12f, FontWeight.SemiBold, lineHeight = 1.15f),
+    val ringSeconds: TextStyle = heebo(11f, FontWeight.SemiBold).tabular(),
+    val settingLabel: TextStyle = heebo(15.5f, FontWeight.Medium),
+    val topicLabel: TextStyle = heebo(16f, FontWeight.Medium),
+    val settingDescription: TextStyle = heebo(12.5f, FontWeight.Normal, lineHeight = 1.4f),
+    val settingValue: TextStyle = heebo(14.5f, FontWeight.Normal),
+    val backLabel: TextStyle = heebo(16f, FontWeight.Normal),
+    val barTitle: TextStyle = heebo(17f, FontWeight.SemiBold),
+    val barAction: TextStyle = heebo(16f, FontWeight.Normal),
+    val sheetDescription: TextStyle = heebo(14f, FontWeight.Normal, lineHeight = 1.4f),
+    val optionTitle: TextStyle = heebo(16f, FontWeight.SemiBold),
+    val pillLabel: TextStyle = heebo(11.5f, FontWeight.SemiBold),
+    val searchInput: TextStyle = heebo(15f, FontWeight.Normal),
+    val input: TextStyle = heebo(16f, FontWeight.Normal),
+    val folderPill: TextStyle = heebo(14.5f, FontWeight.Medium),
+    val folderPillSelected: TextStyle = heebo(14.5f, FontWeight.SemiBold),
+    val segment: TextStyle = heebo(13.5f, FontWeight.Medium),
+    val segmentSelected: TextStyle = heebo(13.5f, FontWeight.SemiBold),
+    val button: TextStyle = heebo(17f, FontWeight.SemiBold),
+    val textButton: TextStyle = heebo(16f, FontWeight.Medium),
+    val textButtonStrong: TextStyle = heebo(16f, FontWeight.SemiBold),
+    val buttonMini: TextStyle = heebo(13.5f, FontWeight.SemiBold),
+    val link: TextStyle = heebo(14.5f, FontWeight.Medium),
+    val tabLabel: TextStyle = heebo(11f, FontWeight.Medium),
+    val actionLabel: TextStyle = heebo(11.5f, FontWeight.Medium),
+    val menuItem: TextStyle = heebo(15.5f, FontWeight.Medium),
+    val miniBadge: TextStyle = heebo(10.5f, FontWeight.SemiBold),
+    val countBadge: TextStyle = heebo(12f, FontWeight.SemiBold).tabular(),
+    val toast: TextStyle = heebo(14f, FontWeight.SemiBold),
+    val emptyTitle: TextStyle = heebo(20f, FontWeight.Bold),
+    val emptyText: TextStyle = heebo(14.5f, FontWeight.Normal, lineHeight = 1.4f),
+    val mono: TextStyle = TextStyle(fontFamily = CodeFamily, fontSize = 12.sp, fontWeight = FontWeight.Normal),
+) {
+    val brandTitle: TextStyle get() = appName
+    val headerTitle: TextStyle get() = brandName
+    val authTitle: TextStyle get() = authHeading
+    val authSubtitle: TextStyle get() = authText
+    val hint: TextStyle get() = settingDescription
+    val fieldLabel: TextStyle get() = sectionLabel
+    val cardLabel: TextStyle get() = rowName
+    val cardAccount: TextStyle get() = rowAccount
+    val rowTitle: TextStyle get() = settingLabel
+    val rowText: TextStyle get() = settingDescription
+    val dialogTitle: TextStyle get() = barTitle
+    val dialogText: TextStyle get() = sheetDescription
+    val pillToggle: TextStyle get() = segment
+    val chip: TextStyle get() = pillLabel
+    val tag: TextStyle get() = rowTag
+    val buttonSmall: TextStyle get() = textButtonStrong
+    val bulkButton: TextStyle get() = actionLabel
+}
 
 val LocalSheshTypography = staticCompositionLocalOf { SheshTypography() }
 
@@ -99,16 +117,16 @@ fun materialTypography(type: SheshTypography): Typography {
         displayMedium = base.displayMedium.copy(fontFamily = HeeboFamily),
         displaySmall = base.displaySmall.copy(fontFamily = HeeboFamily),
         headlineLarge = base.headlineLarge.copy(fontFamily = HeeboFamily, fontWeight = FontWeight.Bold),
-        headlineMedium = base.headlineMedium.copy(fontFamily = HeeboFamily, fontWeight = FontWeight.Bold),
-        headlineSmall = type.brandTitle,
-        titleLarge = type.authTitle,
-        titleMedium = type.headerTitle,
-        titleSmall = type.screenTitle,
+        headlineMedium = type.pageTitle,
+        headlineSmall = type.appName,
+        titleLarge = type.authHeading,
+        titleMedium = type.barTitle,
+        titleSmall = type.rowName,
         bodyLarge = type.body,
         bodyMedium = type.bodySmall,
         bodySmall = type.caption,
         labelLarge = type.button,
-        labelMedium = type.pillToggle,
-        labelSmall = type.fieldLabel,
+        labelMedium = type.segment,
+        labelSmall = type.sectionLabel,
     )
 }

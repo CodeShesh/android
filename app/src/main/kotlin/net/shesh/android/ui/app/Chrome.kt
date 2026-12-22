@@ -31,11 +31,11 @@ import net.shesh.android.ui.theme.SheshTheme
 
 enum class MainTab { CODES, PHONES, ACCOUNT }
 
-private val BottomBarHeight = 58.dp
-private val NavIconSize = 20.dp
+private val BottomBarHeight = 56.dp
+private val NavIconSize = 22.dp
 
 private fun MainTab.icon(): ImageVector = when (this) {
-    MainTab.CODES -> SheshIcons.Shield
+    MainTab.CODES -> SheshIcons.Key
     MainTab.PHONES -> SheshIcons.Phone
     MainTab.ACCOUNT -> SheshIcons.User
 }
@@ -56,8 +56,8 @@ fun MainBottomBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.bgSecondary)
-            .topDivider(colors.border)
+            .background(colors.page)
+            .topDivider(colors.line)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 6.dp)
             .selectableGroup(),
@@ -65,20 +65,20 @@ fun MainBottomBar(
     ) {
         MainTab.entries.forEach { tab ->
             val isSelected = tab == selected
-            val contentColor = if (isSelected) colors.accentLight else colors.textSecondary
+            val contentColor = if (isSelected) colors.accentText else colors.ink3
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
                     .heightIn(min = BottomBarHeight)
-                    .padding(vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                    .padding(top = 7.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(imageVector = tab.icon(), contentDescription = null, modifier = Modifier.size(NavIconSize), tint = contentColor)
                 Text(
                     text = stringResource(tab.labelRes()),
-                    style = SheshTheme.type.navLabel,
+                    style = SheshTheme.type.tabLabel,
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -2,20 +2,18 @@ package net.shesh.android.ui.components
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 private const val LEFT_TO_RIGHT_ISOLATE = '\u2066'
 private const val FIRST_STRONG_ISOLATE = '\u2068'
 private const val POP_DIRECTIONAL_ISOLATE = '\u2069'
-private val DashLength = 4.dp
-private val DashGap = 3.dp
 
 fun String.ltrIsolated(): String = buildString {
     append(LEFT_TO_RIGHT_ISOLATE)
@@ -38,17 +36,20 @@ fun Modifier.topDivider(color: Color, thickness: Dp = 1.dp): Modifier = drawBehi
     drawRect(color = color, topLeft = Offset.Zero, size = Size(size.width, thickness.toPx()))
 }
 
+fun Modifier.startInsetHairline(color: Color, startInset: Dp, thickness: Dp = 1.dp): Modifier = drawWithContent {
+    drawContent()
+    val inset = startInset.toPx().coerceAtMost(size.width)
+    val left = if (layoutDirection == LayoutDirection.Ltr) inset else 0f
+    drawRect(color = color, topLeft = Offset(left, 0f), size = Size(size.width - inset, thickness.toPx()))
+}
+
 fun Modifier.dashedBorder(color: Color, cornerRadius: Dp, width: Dp = 1.dp): Modifier = drawBehind {
-    val stroke = width.toPx()
+    val inset = width.toPx() / 2f
     val radius = cornerRadius.toPx()
     drawRoundRect(
         color = color,
-        topLeft = Offset(stroke / 2f, stroke / 2f),
-        size = Size(size.width - stroke, size.height - stroke),
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - inset * 2f, size.height - inset * 2f),
         cornerRadius = CornerRadius(radius, radius),
-        style = Stroke(
-            width = stroke,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())),
-        ),
     )
 }

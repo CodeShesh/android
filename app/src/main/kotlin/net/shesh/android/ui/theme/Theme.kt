@@ -40,7 +40,7 @@ object SheshTheme {
 
 @Composable
 fun SheshTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val colors = if (dark) DesktopTokens.Dark else DesktopTokens.Light
+    val colors = if (dark) DesignTokens.Dark else DesignTokens.Light
     val type = remember { SheshTypography() }
     val shapes = remember { SheshShapes() }
     val spacing = remember { SheshSpacing() }
@@ -49,8 +49,8 @@ fun SheshTheme(dark: Boolean, content: @Composable () -> Unit) {
     val materialShapes = remember(shapes) { materialShapes(shapes) }
     val selection = remember(colors) {
         TextSelectionColors(
-            handleColor = colors.accentLight,
-            backgroundColor = colors.accentLight.copy(alpha = SELECTION_ALPHA),
+            handleColor = colors.accentText,
+            backgroundColor = colors.accentText.copy(alpha = SELECTION_ALPHA),
         )
     }
 
@@ -72,7 +72,7 @@ fun SheshTheme(dark: Boolean, content: @Composable () -> Unit) {
     ) {
         MaterialTheme(colorScheme = colorScheme, typography = typography, shapes = materialShapes) {
             CompositionLocalProvider(
-                LocalContentColor provides colors.textPrimary,
+                LocalContentColor provides colors.ink,
                 LocalTextStyle provides type.body,
                 LocalTextSelectionColors provides selection,
                 content = content,

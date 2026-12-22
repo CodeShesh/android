@@ -1,0 +1,245 @@
+package net.shesh.android.ui.components
+
+import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import net.shesh.android.R
+import net.shesh.android.support.WithFontScale
+import net.shesh.android.ui.theme.SheshTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CodeRowTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private fun show(
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        fontScale: Float = 1f,
+        content: @Composable () -> Unit,
+    ) = compose.setContent {
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            WithFontScale(fontScale) {
+                SheshTheme(dark = false) { Column { content() } }
+            }
+        }
+    }
+
+    @Composable
+    private fun Row(
+        label: String,
+        selecting: Boolean = false,
+        selected: Boolean = false,
+        copiedLabel: String? = null,
+        stacked: Boolean = false,
+        onClick: () -> Unit = {},
+        onLongClick: (() -> Unit)? = null,
+    ) {
+        CodeRow(
+            label = label,
+            account = ACCOUNT,
+            logo = null,
+            code = DIGITS,
+            nextCode = NEXT_DIGITS,
+            secondsLeft = SECONDS_LEFT,
+            period = PERIOD,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            stacked = stacked,
+            selecting = selecting,
+            selected = selected,
+            copiedLabel = copiedLabel,
+        )
+    }
+
+    private fun row(label: String): SemanticsNodeInteraction =
+        compose.onNode(hasContentDescription(label, substring = true) and hasClickAction())
+
+    private fun heightOf(label: String): Int = row(label).fetchSemanticsNode().size.height
+
+    private fun digitsLayout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(groupCode(DIGITS)).fetchSemanticsNode()
+        compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) }
+        return results.single()
+    }
+
+    @Test
+    fun rowIsOneButtonThatReadsNameAccountAndSpokenDigits() {
+        show { Row(label = SHORT) }
+        val spoken = context.getString(R.string.a11y_code_value, spokenDigits(DIGITS))
+        row(SHORT)
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(hasContentDescription(ACCOUNT, substring = true))
+            .assert(hasContentDescription(spoken, substring = true))
+            .assertHeightIsAtLeast(ROW_MIN_HEIGHT)
+        compose.onAllNodesWithText(groupCode(DIGITS), substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun clickAndLongClickReachTheirActions() {
+        val events = mutableListOf<String>()
+        show { Row(label = SHORT, onClick = { events += CLICK }, onLongClick = { events += LONG_CLICK }) }
+        row(SHORT).performClick()
+        row(SHORT).performTouchInput { longClick() }
+        assertEquals(listOf(CLICK, LONG_CLICK), events)
+    }
+
+    @Test
+    fun pickCircleStateIsReadAsSelected() {
+        show {
+            var picked by remember { mutableStateOf(false) }
+            Row(label = SHORT, selecting = true, selected = picked, onClick = { picked = !picked })
+        }
+        row(SHORT).assertIsNotSelected()
+        row(SHORT).performClick()
+        row(SHORT).assertIsSelected()
+        row(SHORT).performClick()
+        row(SHORT).assertIsNotSelected()
+    }
+
+    @Test
+    fun rowOutsideSelectionHasNoSelectedState() {
+        show { Row(label = SHORT, selected = true) }
+        assertNull(row(SHORT).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
+    }
+
+    @Test
+    fun copiedStateIsRead() {
+        show { Row(label = SHORT, copiedLabel = COPIED) }
+        row(SHORT).assert(hasContentDescription(COPIED, substring = true))
+    }
+
+    @Test
+    fun longNameKeepsTheRowOnOneLineInLeftToRightLayout() {
+        show(LayoutDirection.Ltr) {
+            Row(label = SHORT)
+            Row(label = LONG)
+        }
+        assertEquals(heightOf(SHORT), heightOf(LONG))
+    }
+
+    @Test
+    fun longNameKeepsTheRowOnOneLineInRightToLeftLayout() {
+        show(LayoutDirection.Rtl) {
+            Row(label = SHORT)
+            Row(label = LONG)
+        }
+        assertEquals(heightOf(SHORT), heightOf(LONG))
+    }
+
+    @Test
+    fun longNameKeepsTheRowHeightAtDoubleFontSize() {
+        show(LayoutDirection.Rtl, fontScale = 2f) {
+            Row(label = SHORT, stacked = true)
+            Row(label = LONG, stacked = true)
+        }
+        assertEquals(heightOf(SHORT), heightOf(LONG))
+    }
+
+    @Test
+    fun stackedRowGivesTheDigitsTheirOwnLine() {
+        show(LayoutDirection.Rtl) {
+            Row(label = SHORT)
+            Row(label = LONG, stacked = true)
+        }
+        assertTrue(heightOf(LONG) > heightOf(SHORT))
+    }
+
+    @Test
+    fun digitsStayLeftToRightInARightToLeftLayout() {
+        show(LayoutDirection.Rtl) { CodeDigits(code = DIGITS, urgency = OtpUrgency.CALM) }
+        val layout = digitsLayout()
+        assertEquals(LayoutDirection.Ltr, layout.layoutInput.layoutDirection)
+        assertEquals(ResolvedTextDirection.Ltr, layout.getParagraphDirection(0))
+        assertEquals(1, layout.lineCount)
+        val grouped = groupCode(DIGITS)
+        assertTrue(layout.getHorizontalPosition(0, true) < layout.getHorizontalPosition(grouped.length - 1, true))
+    }
+
+    @Test
+    fun digitsNeverWrapWhenTheSpaceIsTooNarrow() {
+        show(LayoutDirection.Rtl, fontScale = 2f) {
+            Box(modifier = Modifier.width(NARROW)) { CodeDigits(code = DIGITS, urgency = OtpUrgency.URGENT) }
+        }
+        assertEquals(1, digitsLayout().lineCount)
+    }
+
+    @Test
+    fun nextCodeIsWrappedInLeftToRightIsolates() {
+        val isolated = groupCode(NEXT_DIGITS).ltrIsolated()
+        assertEquals(LEFT_TO_RIGHT_ISOLATE, isolated.first())
+        assertEquals(POP_DIRECTIONAL_ISOLATE, isolated.last())
+        assertEquals(groupCode(NEXT_DIGITS), isolated.substring(1, isolated.length - 1))
+    }
+
+    @Test
+    fun ringShowsTheSecondsLeft() {
+        show(LayoutDirection.Rtl) {
+            CountdownRing(secondsLeft = SECONDS_LEFT, period = PERIOD, urgency = otpUrgency(SECONDS_LEFT))
+        }
+        compose.onNodeWithText(SECONDS_LEFT.toString()).assertIsDisplayed()
+    }
+
+    private companion object {
+        const val SHORT = "Google"
+        const val LONG = "A very long service name that can never fit beside the digits on a narrow phone screen"
+        const val ACCOUNT = "dana@example.com"
+        const val DIGITS = "123456"
+        const val NEXT_DIGITS = "654321"
+        const val SECONDS_LEFT = 20
+        const val PERIOD = 30
+        const val COPIED = "Copied"
+        const val CLICK = "click"
+        const val LONG_CLICK = "long click"
+        const val LEFT_TO_RIGHT_ISOLATE = '\u2066'
+        const val POP_DIRECTIONAL_ISOLATE = '\u2069'
+        val ROW_MIN_HEIGHT = 68.dp
+        val NARROW = 40.dp
+    }
+}

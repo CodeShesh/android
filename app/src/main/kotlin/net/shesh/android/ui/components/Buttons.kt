@@ -1,13 +1,12 @@
 package net.shesh.android.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,9 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -33,58 +30,37 @@ import androidx.compose.ui.unit.dp
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
-private const val DISABLED_ALPHA = 0.6f
-private const val MINI_DISABLED_ALPHA = 0.45f
-private val ButtonIconSize = 18.dp
-private val ButtonSpinnerSize = 16.dp
-private val GlowElevation = 8.dp
-private val FabSize = 52.dp
-private val FabIconSize = 22.dp
-private val FabElevation = 10.dp
-private val IconButtonVisual = 40.dp
-private val IconButtonGlyph = 17.dp
-private val RoundButtonVisual = 34.dp
+private const val DISABLED_ALPHA = 0.4f
+private val ButtonGlyph = 18.dp
+private val ButtonSpinner = 16.dp
+private val AddButtonSize = 54.dp
+private val AddButtonGlyph = 24.dp
+private val AddButtonElevation = 8.dp
+private val GlyphButtonVisual = 38.dp
+private val SmallGlyphButtonVisual = 32.dp
+private val GlyphSize = 22.dp
+private val SmallGlyphSize = 19.dp
+private val ActionGlyph = 22.dp
+private val MenuHintGlyph = 12.dp
 
 @Composable
-private fun ButtonFrame(
+private fun ButtonContent(
     text: String,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    enabled: Boolean,
     loading: Boolean,
     icon: ImageVector?,
-    background: Brush,
-    border: BorderStroke?,
     contentColor: Color,
     textStyle: TextStyle,
-    glow: Boolean,
-    verticalPadding: Dp,
+    modifier: Modifier,
 ) {
-    val shape = SheshTheme.shapes.control
-    val colors = SheshTheme.colors
-    val glowModifier = if (glow && enabled) {
-        Modifier.shadow(GlowElevation, shape, clip = false, ambientColor = colors.accent, spotColor = colors.accent)
-    } else {
-        Modifier
-    }
-    val borderModifier = if (border != null) Modifier.border(border, shape) else Modifier
     Row(
-        modifier = modifier
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .then(glowModifier)
-            .clip(shape)
-            .background(background)
-            .then(borderModifier)
-            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(horizontal = 16.dp, vertical = verticalPadding),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) {
-            Spinner(color = contentColor, size = ButtonSpinnerSize)
+            Spinner(color = contentColor, size = ButtonSpinner)
         } else if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ButtonIconSize), tint = contentColor)
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ButtonGlyph), tint = contentColor)
         }
         Text(
             text = text,
@@ -97,6 +73,32 @@ private fun ButtonFrame(
 }
 
 @Composable
+private fun TextOnlyButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    loading: Boolean,
+    icon: ImageVector?,
+    contentColor: Color,
+    textStyle: TextStyle,
+) {
+    ButtonContent(
+        text = text,
+        loading = loading,
+        icon = icon,
+        contentColor = contentColor,
+        textStyle = textStyle,
+        modifier = modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clip(SheshTheme.shapes.field)
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .heightIn(min = SheshTheme.spacing.touchTarget)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
@@ -106,19 +108,19 @@ fun PrimaryButton(
     icon: ImageVector? = null,
 ) {
     val colors = SheshTheme.colors
-    ButtonFrame(
+    ButtonContent(
         text = text,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
         loading = loading,
         icon = icon,
-        background = colors.accentGradient,
-        border = null,
         contentColor = colors.onAccent,
         textStyle = SheshTheme.type.button,
-        glow = true,
-        verticalPadding = 12.dp,
+        modifier = modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clip(SheshTheme.shapes.field)
+            .background(colors.accent)
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .heightIn(min = SheshTheme.spacing.fieldHeight)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
     )
 }
 
@@ -131,20 +133,15 @@ fun SecondaryButton(
     loading: Boolean = false,
     icon: ImageVector? = null,
 ) {
-    val colors = SheshTheme.colors
-    ButtonFrame(
+    TextOnlyButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         loading = loading,
         icon = icon,
-        background = SolidColor(colors.bgCard),
-        border = BorderStroke(1.dp, colors.border),
-        contentColor = colors.textPrimary,
-        textStyle = SheshTheme.type.buttonSmall,
-        glow = false,
-        verticalPadding = 11.dp,
+        contentColor = SheshTheme.colors.accentText,
+        textStyle = SheshTheme.type.textButtonStrong,
     )
 }
 
@@ -156,20 +153,15 @@ fun GhostButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    val colors = SheshTheme.colors
-    ButtonFrame(
+    TextOnlyButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         loading = false,
         icon = icon,
-        background = SolidColor(Color.Transparent),
-        border = BorderStroke(1.dp, colors.border),
-        contentColor = colors.textSecondary,
-        textStyle = SheshTheme.type.buttonSmall,
-        glow = false,
-        verticalPadding = 11.dp,
+        contentColor = SheshTheme.colors.accentText,
+        textStyle = SheshTheme.type.textButton,
     )
 }
 
@@ -182,21 +174,48 @@ fun DangerButton(
     loading: Boolean = false,
     icon: ImageVector? = null,
 ) {
-    val colors = SheshTheme.colors
-    ButtonFrame(
+    TextOnlyButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         loading = loading,
         icon = icon,
-        background = SolidColor(colors.dangerBg),
-        border = BorderStroke(1.dp, colors.dangerBorder),
-        contentColor = colors.danger,
-        textStyle = SheshTheme.type.buttonSmall,
-        glow = false,
-        verticalPadding = 12.dp,
+        contentColor = SheshTheme.colors.urgent,
+        textStyle = SheshTheme.type.textButtonStrong,
     )
+}
+
+@Composable
+fun LinkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val color = SheshTheme.colors.accentText
+    Row(
+        modifier = modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clip(SheshTheme.shapes.field)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = SheshTheme.spacing.touchTarget)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ButtonGlyph), tint = color)
+        }
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f, fill = false),
+            style = SheshTheme.type.link,
+            color = color,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable
@@ -208,26 +227,24 @@ fun SheshIconButton(
     active: Boolean = false,
     enabled: Boolean = true,
     round: Boolean = false,
-    visualSize: Dp = if (round) RoundButtonVisual else IconButtonVisual,
+    visualSize: Dp = if (round) SmallGlyphButtonVisual else GlyphButtonVisual,
 ) {
     val colors = SheshTheme.colors
-    val shape = if (round) SheshTheme.shapes.circle else SheshTheme.shapes.small
     TouchTarget(onClick = onClick, modifier = modifier, enabled = enabled, contentDescription = contentDescription) { source ->
         Box(
             modifier = Modifier
                 .size(visualSize)
                 .alpha(if (enabled) 1f else DISABLED_ALPHA)
-                .clip(shape)
-                .background(if (active) colors.accentBg else colors.surfaceSubtle)
-                .border(1.dp, if (active) colors.accentLight else colors.border, shape)
+                .clip(SheshTheme.shapes.circle)
+                .background(if (active) colors.accentTint else Color.Transparent)
                 .indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(IconButtonGlyph),
-                tint = if (active) colors.accentLight else colors.textSecondary,
+                modifier = Modifier.size(if (visualSize < GlyphButtonVisual) SmallGlyphSize else GlyphSize),
+                tint = if (active) colors.accentText else colors.ink2,
             )
         }
     }
@@ -239,13 +256,13 @@ fun PlainIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = SheshTheme.colors.textMuted,
-    iconSize: Dp = 18.dp,
+    tint: Color = SheshTheme.colors.ink2,
+    iconSize: Dp = 20.dp,
 ) {
     TouchTarget(onClick = onClick, modifier = modifier, contentDescription = contentDescription) { source ->
         Box(
             modifier = Modifier
-                .size(IconButtonVisual)
+                .size(GlyphButtonVisual)
                 .clip(SheshTheme.shapes.circle)
                 .indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
@@ -263,25 +280,22 @@ fun PillButton(
     filled: Boolean = false,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.pill
-    val background = if (filled) colors.accentLight else colors.accentBg
-    val borderColor = if (filled) colors.accentLight else colors.borderHover
-    val contentColor = when {
-        filled -> colors.onAccent
-        colors.isDark -> colors.accentLight
-        else -> colors.accent
-    }
     TouchTarget(onClick = onClick, modifier = modifier) { source ->
         Box(
             modifier = Modifier
-                .clip(shape)
-                .background(background)
-                .border(1.dp, borderColor, shape)
+                .clip(SheshTheme.shapes.pill)
+                .background(if (filled) colors.accent else colors.accentTint)
                 .indication(source, LocalIndication.current)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = text, style = SheshTheme.type.chip, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = text,
+                style = SheshTheme.type.buttonMini,
+                color = if (filled) colors.onAccent else colors.accentText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -293,20 +307,16 @@ fun MiniButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.small
     TouchTarget(onClick = onClick, modifier = modifier, enabled = enabled) { source ->
         Box(
             modifier = Modifier
-                .alpha(if (enabled) 1f else MINI_DISABLED_ALPHA)
-                .clip(shape)
-                .background(colors.surfaceSubtle)
-                .border(1.dp, colors.border, shape)
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .clip(SheshTheme.shapes.pill)
                 .indication(source, LocalIndication.current)
-                .padding(horizontal = 9.dp, vertical = 5.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = text, style = SheshTheme.type.buttonMini, color = colors.textSecondary, maxLines = 1)
+            Text(text = text, style = SheshTheme.type.buttonMini, color = SheshTheme.colors.accentText, maxLines = 1)
         }
     }
 }
@@ -322,40 +332,36 @@ fun ToolbarButton(
     opensMenu: Boolean = false,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.small
-    val background = if (danger) colors.dangerSolid else colors.surfaceSubtle
-    val borderColor = if (danger) colors.dangerSolid else colors.border
-    val contentColor = if (danger) colors.onAccent else colors.textPrimary
-    val iconColor = if (danger) colors.onAccent else colors.accentLight
-    Row(
+    val contentColor = if (danger) colors.urgent else colors.accentText
+    Column(
         modifier = modifier
-            .alpha(if (enabled) 1f else MINI_DISABLED_ALPHA)
-            .clip(shape)
-            .background(background)
-            .border(1.dp, borderColor, shape)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clip(SheshTheme.shapes.field)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(horizontal = 6.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(15.dp), tint = iconColor)
-        Text(
-            text = text,
-            modifier = Modifier.weight(1f, fill = false),
-            style = SheshTheme.type.bulkButton,
-            color = contentColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-        if (opensMenu) {
-            Icon(
-                imageVector = SheshIcons.ChevronDown,
-                contentDescription = null,
-                modifier = Modifier.size(12.dp),
-                tint = if (danger) colors.onAccent else colors.textMuted,
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ActionGlyph), tint = contentColor)
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = text,
+                modifier = Modifier.weight(1f, fill = false),
+                style = SheshTheme.type.actionLabel,
+                color = contentColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
+            if (opensMenu) {
+                Icon(
+                    imageVector = SheshIcons.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(MenuHintGlyph),
+                    tint = contentColor,
+                )
+            }
         }
     }
 }
@@ -371,14 +377,14 @@ fun AddFab(
     TouchTarget(onClick = onClick, modifier = modifier, contentDescription = contentDescription) { source ->
         Box(
             modifier = Modifier
-                .size(FabSize)
-                .shadow(FabElevation, shape, clip = false, ambientColor = colors.accent, spotColor = colors.accent)
+                .size(AddButtonSize)
+                .shadow(AddButtonElevation, shape, clip = false, ambientColor = colors.accentShadow, spotColor = colors.accentShadow)
                 .clip(shape)
-                .background(colors.accentGradient)
+                .background(colors.accent)
                 .indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = SheshIcons.Plus, contentDescription = null, modifier = Modifier.size(FabIconSize), tint = colors.onAccent)
+            Icon(imageVector = SheshIcons.Plus, contentDescription = null, modifier = Modifier.size(AddButtonGlyph), tint = colors.onAccent)
         }
     }
 }

@@ -3,7 +3,6 @@ package net.shesh.android.ui.components
 import android.content.res.AssetManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -34,8 +33,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.shesh.android.ui.theme.SheshTheme
 
-private const val LOGO_FILL = 0.66f
-private const val INITIAL_FILL = 0.4f
+private const val LOGO_FILL = 0.55f
+private const val INITIAL_FILL = 0.425f
 private const val MISSING_INITIAL = "?"
 
 fun brandInitial(label: String): String =
@@ -76,29 +75,28 @@ fun BrandTile(
     size: Dp = 40.dp,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.logoTile
+    val shape = SheshTheme.shapes.tile
     val catalog = rememberBrandCatalog()
     val pathData = catalog?.let { found -> found.logoFor(logo, label)?.let(found::pathFor) }
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(if (pathData != null) colors.brandTileBg else colors.accentBg)
-            .border(1.dp, if (pathData != null) colors.brandTileBorder else colors.accentBorder, shape),
+            .background(colors.tile),
         contentAlignment = Alignment.Center,
     ) {
         if (pathData != null) {
             BrandMark(
                 pathData = pathData,
-                tint = colors.brandTileInk,
+                tint = colors.ink,
                 modifier = Modifier.fillMaxSize(LOGO_FILL),
             )
         } else {
             val initialSize = with(LocalDensity.current) { (size * INITIAL_FILL).toSp() }
             Text(
                 text = brandInitial(label),
-                style = SheshTheme.type.cardLabel.copy(fontSize = initialSize, fontWeight = FontWeight.Bold),
-                color = colors.accentLight,
+                style = SheshTheme.type.rowName.copy(fontSize = initialSize, fontWeight = FontWeight.Bold),
+                color = colors.accentText,
                 maxLines = 1,
             )
         }

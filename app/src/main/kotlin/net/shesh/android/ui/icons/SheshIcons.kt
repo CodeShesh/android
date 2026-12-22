@@ -339,4 +339,40 @@ object SheshIcons {
             "M 11 19 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
         )
     }
+    val Key: ImageVector by lazy {
+        strokeIcon(
+            "Key",
+            "M 2 18 v 3 c 0 0.6 0.4 1 1 1 h 4 v -3 h 3 v -3 h 2 l 1.4 -1.4 a 6.5 6.5 0 1 0 -4 -4 Z",
+            "M 15.9 7.5 a 0.6 0.6 0 1 0 1.2 0 a 0.6 0.6 0 1 0 -1.2 0 Z",
+        )
+    }
+    val Fingerprint: ImageVector by lazy {
+        strokeIcon(
+            "Fingerprint",
+            "M 12 10 a 2 2 0 0 0 -2 2 c 0 1.02 -0.1 2.51 -0.26 4",
+            "M 14 13.12 c 0 2.38 0 6.38 -1 8.88",
+            "M 17.29 21.02 c 0.12 -0.6 0.43 -2.3 0.5 -3.02",
+            "M 2 12 a 10 10 0 0 1 18 -6",
+            "M 2 16 h 0.01",
+            "M 21.8 16 c 0.2 -2 0.131 -5.354 0 -6",
+            "M 5 19.5 C 5.5 18 6 15 6 12 a 6 6 0 0 1 0.34 -2",
+            "M 8.65 22 c 0.21 -0.66 0.45 -1.32 0.57 -2",
+            "M 9 6.8 a 6 6 0 0 1 9 5.2 v 2",
+        )
+    }
+    val Globe: ImageVector by lazy {
+        strokeIcon(
+            "Globe",
+            "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0 Z",
+            "M 12 2 a 14.5 14.5 0 0 0 0 20 a 14.5 14.5 0 0 0 0 -20",
+            "M 2 12 h 20",
+        )
+    }
+    val UpDown: ImageVector by lazy {
+        strokeIcon(
+            "UpDown",
+            "M 7 15 l 5 5 l 5 -5",
+            "M 7 9 l 5 -5 l 5 5",
+        )
+    }
 }

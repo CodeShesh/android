@@ -1,7 +1,6 @@
 package net.shesh.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,32 +23,22 @@ import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshColors
 import net.shesh.android.ui.theme.SheshTheme
 
+private val NoteGlyph = 18.dp
+
 enum class BannerTone { INFO, WARNING, ERROR, SUCCESS }
 
-private fun bannerBackground(tone: BannerTone, colors: SheshColors): Color = when (tone) {
-    BannerTone.INFO -> colors.accentBg
-    BannerTone.WARNING -> colors.warningBg
-    BannerTone.ERROR -> colors.dangerBg
-    BannerTone.SUCCESS -> colors.successBg
+private fun toneTint(tone: BannerTone, colors: SheshColors): Color = when (tone) {
+    BannerTone.INFO -> colors.accentTint
+    BannerTone.WARNING -> colors.warnTint
+    BannerTone.ERROR -> colors.urgentTint
+    BannerTone.SUCCESS -> colors.okTint
 }
 
-private fun bannerBorder(tone: BannerTone, colors: SheshColors): Color = when (tone) {
-    BannerTone.INFO -> colors.accentBorder
-    BannerTone.WARNING -> colors.warningBorder
-    BannerTone.ERROR -> colors.dangerBorder
-    BannerTone.SUCCESS -> colors.successBorder
-}
-
-private fun bannerText(tone: BannerTone, colors: SheshColors): Color = when (tone) {
-    BannerTone.INFO -> colors.textSecondary
-    BannerTone.WARNING -> colors.noticeWarningText
-    BannerTone.ERROR -> colors.danger
-    BannerTone.SUCCESS -> colors.success
-}
-
-private fun bannerIconTint(tone: BannerTone, colors: SheshColors): Color = when (tone) {
-    BannerTone.INFO -> colors.accentLight
-    else -> bannerText(tone, colors)
+private fun toneInk(tone: BannerTone, colors: SheshColors): Color = when (tone) {
+    BannerTone.INFO -> colors.accentText
+    BannerTone.WARNING -> colors.warn
+    BannerTone.ERROR -> colors.urgent
+    BannerTone.SUCCESS -> colors.ok
 }
 
 private fun bannerIcon(tone: BannerTone): ImageVector = when (tone) {
@@ -71,15 +60,13 @@ fun Banner(
     onDismiss: (() -> Unit)? = null,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.control
-    val textColor = bannerText(tone, colors)
+    val toneColor = toneInk(tone, colors)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(bannerBackground(tone, colors))
-            .border(1.dp, bannerBorder(tone, colors), shape)
-            .padding(start = 13.dp, top = 11.dp, bottom = 11.dp, end = if (onDismiss != null) 0.dp else 13.dp),
+            .clip(SheshTheme.shapes.field)
+            .background(toneTint(tone, colors))
+            .padding(start = 14.dp, top = 11.dp, bottom = 11.dp, end = if (onDismiss != null) 0.dp else 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -89,19 +76,15 @@ fun Banner(
                 contentDescription = null,
                 modifier = Modifier
                     .padding(top = 1.dp)
-                    .size(17.dp),
-                tint = bannerIconTint(tone, colors),
+                    .size(NoteGlyph),
+                tint = toneColor,
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (title != null) {
-                Text(
-                    text = title,
-                    style = SheshTheme.type.bannerTitle,
-                    color = if (tone == BannerTone.INFO) colors.textPrimary else textColor,
-                )
+                Text(text = title, style = SheshTheme.type.sectionLabel, color = colors.ink)
             }
-            Text(text = text, style = SheshTheme.type.banner, color = textColor)
+            Text(text = text, style = SheshTheme.type.caption, color = colors.ink)
             if (actionLabel != null && onAction != null) {
                 PillButton(text = actionLabel, onClick = onAction, filled = true)
             }
@@ -111,11 +94,21 @@ fun Banner(
                 icon = SheshIcons.Close,
                 contentDescription = stringResource(R.string.common_close),
                 onClick = onDismiss,
-                tint = textColor,
-                iconSize = 14.dp,
+                tint = colors.ink2,
+                iconSize = 16.dp,
             )
         }
     }
+}
+
+@Composable
+fun NoteBlock(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: BannerTone = BannerTone.INFO,
+    icon: ImageVector? = bannerIcon(tone),
+) {
+    Banner(text = text, modifier = modifier, tone = tone, icon = icon)
 }
 
 @Composable
@@ -125,17 +118,15 @@ fun InlineMessage(
     tone: BannerTone = BannerTone.ERROR,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.small
     Text(
         text = text,
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(bannerBackground(tone, colors))
-            .border(1.dp, bannerBorder(tone, colors), shape)
+            .clip(SheshTheme.shapes.search)
+            .background(toneTint(tone, colors))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         style = SheshTheme.type.caption,
-        color = bannerText(tone, colors),
+        color = if (tone == BannerTone.INFO) colors.ink else toneInk(tone, colors),
         textAlign = TextAlign.Center,
     )
 }
