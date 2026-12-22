@@ -266,13 +266,9 @@ fun CodeRow(
                     Text(text = label, style = type.rowName, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     AccountLine(
                         account = account,
-                        tag = when {
-                            organizationTag != null -> ({ PillTag(text = organizationTag, icon = SheshIcons.Building) })
-                            warningTag != null -> ({ WarningTag(text = warningTag) })
-                            else -> null
-                        },
+                        tag = if (organizationTag != null) ({ PillTag(text = organizationTag, icon = SheshIcons.Building) }) else null,
                     )
-                    if (organizationTag != null && warningTag != null) WarningTag(text = warningTag)
+                    if (warningTag != null) WarningTag(text = warningTag)
                     collectionNames.forEach { name ->
                         PillTag(text = name, icon = SheshIcons.Folder, tone = TagTone.MUTED)
                     }

@@ -49,7 +49,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -241,35 +240,39 @@ class CodeRowTest {
         assertFalse(isCut(SHORT_ACCOUNT))
     }
 
+    private fun assertTheSyncErrorMarkerHasItsOwnLineUnderTheAccountAndStartsWithItsIcon() {
+        val icon = with(compose.density) { TAG_ICON.toPx() }
+        val iconAndItsGap = with(compose.density) { (TAG_ICON + TAG_ICON_GAP).toPx() } + PIXEL_TOLERANCE
+        val textStart = boundsOfText(WARNING).left - boundsOfText(SHORT_ACCOUNT).left
+        assertTrue(boundsOfText(WARNING).top >= boundsOfText(SHORT_ACCOUNT).bottom)
+        assertTrue("marker text starts $textStart px after the account", textStart in icon..iconAndItsGap)
+    }
+
     @Test
-    fun aSyncErrorMarkerLeavesTheRestOfTheLineToALongAccount() {
+    fun theSyncErrorMarkerHasItsOwnLineUnderTheAccount() {
+        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, warningTag = WARNING) }
+
+        assertTheSyncErrorMarkerHasItsOwnLineUnderTheAccountAndStartsWithItsIcon()
+    }
+
+    @Test
+    fun theSyncErrorMarkerHasItsOwnLineUnderTheAccountAndTheOrganizationTag() {
+        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, organizationTag = SHORT_TAG, warningTag = WARNING) }
+
+        assertTheSyncErrorMarkerHasItsOwnLineUnderTheAccountAndStartsWithItsIcon()
+        assertTrue(boundsOfText(SHORT_TAG).top < boundsOfText(SHORT_ACCOUNT).bottom)
+    }
+
+    @Test
+    fun theSyncErrorMarkerTakesNoRoomFromALongAccount() {
         show { Row(label = LONG, stacked = true, account = LONG_ACCOUNT, warningTag = WARNING) }
 
         assertFalse(isCut(WARNING))
-        assertTrue(isCut(LONG_ACCOUNT))
-        assertTrue(widthOfText(LONG_ACCOUNT) > widthOfText(LONG) / 2)
+        assertTrue(widthOfText(LONG_ACCOUNT) >= widthOfText(LONG) - PIXEL_TOLERANCE)
     }
 
     @Test
-    fun theSyncErrorMarkerBesideAnAccountHasRoomForItsIconBeforeItsText() {
-        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, warningTag = WARNING) }
-
-        val gapAndIcon = with(compose.density) { (ACCOUNT_TAG_GAP + TAG_ICON).toPx() }
-        assertTrue(boundsOfText(WARNING).left - boundsOfText(SHORT_ACCOUNT).right >= gapAndIcon)
-    }
-
-    @Test
-    fun theSyncErrorMarkerOnItsOwnLineHasRoomForItsIconBeforeItsText() {
-        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, organizationTag = SHORT_TAG, warningTag = WARNING) }
-
-        val icon = with(compose.density) { TAG_ICON.toPx() }
-        assertTrue(boundsOfText(WARNING).top >= boundsOfText(SHORT_ACCOUNT).bottom)
-        assertTrue(boundsOfText(WARNING).left - boundsOfText(SHORT_ACCOUNT).left >= icon)
-    }
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun theSyncErrorMarkerIsShownWholeBesideAShortAccountAtDoubleFontSizeOnAWidePhone() {
+    fun theSyncErrorMarkerIsShownWholeAtDoubleFontSize() {
         show(fontScale = 2f) { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, warningTag = WARNING) }
 
         assertFalse(isCut(WARNING))
@@ -349,7 +352,8 @@ class CodeRowTest {
         const val POP_DIRECTIONAL_ISOLATE = '\u2069'
         val ROW_MIN_HEIGHT = 68.dp
         val NARROW = 40.dp
-        val ACCOUNT_TAG_GAP = 8.dp
         val TAG_ICON = 12.dp
+        val TAG_ICON_GAP = 3.dp
+        const val PIXEL_TOLERANCE = 1f
     }
 }
