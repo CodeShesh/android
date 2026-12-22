@@ -76,6 +76,7 @@ class CodeRowTest {
         selected: Boolean = false,
         copiedLabel: String? = null,
         stacked: Boolean = false,
+        secondsLeft: Int = SECONDS_LEFT,
         onClick: () -> Unit = {},
         onLongClick: (() -> Unit)? = null,
     ) {
@@ -85,7 +86,7 @@ class CodeRowTest {
             logo = null,
             code = DIGITS,
             nextCode = NEXT_DIGITS,
-            secondsLeft = SECONDS_LEFT,
+            secondsLeft = secondsLeft,
             period = PERIOD,
             onClick = onClick,
             onLongClick = onLongClick,
@@ -98,6 +99,8 @@ class CodeRowTest {
 
     private fun row(label: String): SemanticsNodeInteraction =
         compose.onNode(hasContentDescription(label, substring = true) and hasClickAction())
+
+    private fun timeLeft(seconds: Int): String = context.resources.getQuantityString(R.plurals.a11y_code_seconds_left, seconds, seconds)
 
     private fun heightOf(label: String): Int = row(label).fetchSemanticsNode().size.height
 
@@ -119,6 +122,22 @@ class CodeRowTest {
             .assert(hasContentDescription(spoken, substring = true))
             .assertHeightIsAtLeast(ROW_MIN_HEIGHT)
         compose.onAllNodesWithText(groupCode(DIGITS), substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun timeLeftIsReadWithTheRowAndNeverAnnouncedOnItsOwn() {
+        var seconds by mutableStateOf(SECONDS_LEFT)
+        show { Row(label = SHORT, secondsLeft = seconds) }
+        row(SHORT).assert(hasContentDescription(timeLeft(SECONDS_LEFT), substring = true))
+        seconds = 1
+        row(SHORT).assert(hasContentDescription(timeLeft(1), substring = true))
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun copiedRowReadsNoTimeLeft() {
+        show { Row(label = SHORT, copiedLabel = COPIED) }
+        row(SHORT).assert(hasContentDescription(timeLeft(SECONDS_LEFT), substring = true).not())
     }
 
     @Test

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -181,12 +182,14 @@ internal fun CodeRowFrame(
     val urgency = otpUrgency(secondsLeft)
     val picked = selecting && selected
     val spokenCode = code?.let { stringResource(R.string.a11y_code_value, spokenDigits(it)) }
+    val spokenTimeLeft = pluralStringResource(R.plurals.a11y_code_seconds_left, secondsLeft, secondsLeft)
     val description = listOfNotNull(
         label,
         account.takeIf { it.isNotBlank() },
         organizationTag,
         warningTag,
         spokenCode,
+        spokenTimeLeft.takeIf { code != null && copiedLabel == null },
         copiedLabel,
     ).joinToString(DESCRIPTION_SEPARATOR)
     Box(

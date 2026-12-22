@@ -32,7 +32,6 @@
     <string name="codes_search_empty_desc">נסו מונח חיפוש אחר</string>
     <string name="codes_copied">הועתק!</string>
     <string name="codes_all_folders">הכל</string>
-    <string name="codes_seconds_short">%1$d שנ׳</string>
     <string name="codes_next">הבא</string>
     <string name="codes_digits_placeholder">------</string>
     <string name="codes_add">הוספת קוד</string>
@@ -98,6 +97,12 @@
     <string name="add_import">ייבוא קודים</string>
     <string name="add_import_desc">העברת קודים מאפליקציית אימות אחרת או מקובץ גיבוי</string>
     <string name="a11y_code_value">קוד %1$s</string>
+    <plurals name="a11y_code_seconds_left">
+        <item quantity="one">נותרה שנייה אחת</item>
+        <item quantity="two">נותרו %1$d שניות</item>
+        <item quantity="many">נותרו %1$d שניות</item>
+        <item quantity="other">נותרו %1$d שניות</item>
+    </plurals>
     <plurals name="codes_bulk_selected">
         <item quantity="one">נבחר פריט אחד</item>
         <item quantity="two">נבחרו %1$d פריטים</item>

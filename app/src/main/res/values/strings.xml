@@ -32,7 +32,6 @@
     <string name="codes_search_empty_desc">Try a different search term</string>
     <string name="codes_copied">Copied!</string>
     <string name="codes_all_folders">All</string>
-    <string name="codes_seconds_short">%1$ds</string>
     <string name="codes_next">Next</string>
     <string name="codes_digits_placeholder">------</string>
     <string name="codes_add">Add code</string>
@@ -98,6 +97,10 @@
     <string name="add_import">Import codes</string>
     <string name="add_import_desc">Bring codes over from another authenticator app or from a backup file</string>
     <string name="a11y_code_value">Code %1$s</string>
+    <plurals name="a11y_code_seconds_left">
+        <item quantity="one">1 second left</item>
+        <item quantity="other">%1$d seconds left</item>
+    </plurals>
     <plurals name="codes_bulk_selected">
         <item quantity="one">1 selected</item>
         <item quantity="other">%1$d selected</item>
