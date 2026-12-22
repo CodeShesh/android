@@ -78,6 +78,21 @@ class StringCatalogTest {
     }
 
     @Test
+    fun englishNamesTheProductInFull() {
+        assertEquals(emptyList<String>(), handWrittenTexts(english).filter { BARE_PRODUCT_NAME.containsMatchIn(it) })
+    }
+
+    @Test
+    fun hebrewNeverCarriesTheLatinProductName() {
+        assertEquals(emptyList<String>(), handWrittenTexts(hebrew).filter { LATIN_PRODUCT_NAME in it })
+    }
+
+    @Test
+    fun englishSaysConnectAndNeverSignIn() {
+        assertEquals(emptyList<String>(), handWrittenTexts(english).filter { SIGN_IN.containsMatchIn(it) })
+    }
+
+    @Test
     fun noKeyIsDefinedInTwoFiles() {
         val duplicates = listOf(ENGLISH to english, HEBREW to hebrew).flatMap { (language, catalog) ->
             catalog.flatMap { (file, entries) -> entries.keys.map { it to file } }
@@ -98,6 +113,9 @@ class StringCatalogTest {
     private fun allEntries(): List<LocatedEntry> = listOf(ENGLISH to english, HEBREW to hebrew).flatMap { (language, catalog) ->
         catalog.values.flatMap { entries -> entries.map { (key, entry) -> LocatedEntry(language, key, entry) } }
     }
+
+    private fun handWrittenTexts(catalog: Map<String, Map<String, CatalogEntry>>): List<String> =
+        catalog.filterKeys { it != GENERATED_FILE }.values.flatMap { entries -> entries.values.flatMap { it.quantities.values } }
 
     private data class LocatedEntry(val language: String, val key: String, val entry: CatalogEntry)
 
@@ -142,6 +160,8 @@ class StringCatalogTest {
     private companion object {
         const val RES_DIR = "src/main/res"
         const val STRINGS_FILE = "strings.xml"
+        const val GENERATED_FILE = "errors.xml"
+        const val LATIN_PRODUCT_NAME = "Shesh"
         const val XML = "xml"
         const val STRING_TAG = "string"
         const val PLURALS_TAG = "plurals"
@@ -153,6 +173,8 @@ class StringCatalogTest {
         const val ENGLISH = "en"
         const val HEBREW = "iw"
         val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z%])""")
+        val BARE_PRODUCT_NAME = Regex("(?<!Code )Shesh")
+        val SIGN_IN = Regex("sign.in", RegexOption.IGNORE_CASE)
         val DASH_LIKE: Set<Char> = (0x2010..0x2015).map { it.toChar() }.toSet() +
             setOf('\u2212', '\uFE58', '\uFE63', '\uFF0D')
     }
