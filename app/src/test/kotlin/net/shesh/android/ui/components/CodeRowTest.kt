@@ -42,6 +42,7 @@ import net.shesh.android.R
 import net.shesh.android.support.WithFontScale
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -79,11 +80,12 @@ class CodeRowTest {
         secondsLeft: Int = SECONDS_LEFT,
         onClick: () -> Unit = {},
         onLongClick: (() -> Unit)? = null,
+        account: String = ACCOUNT,
         organizationTag: String? = null,
     ) {
         CodeRow(
             label = label,
-            account = ACCOUNT,
+            account = account,
             logo = null,
             code = DIGITS,
             nextCode = NEXT_DIGITS,
@@ -108,6 +110,13 @@ class CodeRowTest {
 
     private fun widthOfText(text: String): Int =
         compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode().size.width
+
+    private fun isCut(text: String): Boolean {
+        val results = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) }
+        return results.single().isLineEllipsized(0)
+    }
 
     private fun digitsLayout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
@@ -198,12 +207,31 @@ class CodeRowTest {
     }
 
     @Test
-    fun aLongOrganizationNameLeavesTheAccountItsShareOfTheLine() {
-        show { Row(label = SHORT, organizationTag = LONG) }
+    fun aShortTagLeavesTheRestOfTheLineToALongAccount() {
+        show { Row(label = LONG, stacked = true, account = LONG_ACCOUNT, organizationTag = SHORT_TAG) }
 
-        val account = widthOfText(ACCOUNT)
-        assertTrue(account > 0)
-        assertTrue(account >= widthOfText(LONG))
+        assertFalse(isCut(SHORT_TAG))
+        assertTrue(isCut(LONG_ACCOUNT))
+        assertTrue(widthOfText(LONG_ACCOUNT) > widthOfText(LONG) / 2)
+    }
+
+    @Test
+    fun aLongTagAndALongAccountEachGetAtMostHalfTheLine() {
+        show { Row(label = LONG, stacked = true, account = LONG_ACCOUNT, organizationTag = LONG_TAG) }
+
+        val half = widthOfText(LONG) / 2
+        assertTrue(isCut(LONG_TAG))
+        assertTrue(isCut(LONG_ACCOUNT))
+        assertTrue(widthOfText(LONG_TAG) <= half)
+        assertTrue(widthOfText(LONG_ACCOUNT) in (half / 2)..half)
+    }
+
+    @Test
+    fun aShortTagAndAShortAccountAreBothShownWhole() {
+        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, organizationTag = SHORT_TAG) }
+
+        assertFalse(isCut(SHORT_TAG))
+        assertFalse(isCut(SHORT_ACCOUNT))
     }
 
     @Test
@@ -263,6 +291,10 @@ class CodeRowTest {
         const val SHORT = "Google"
         const val LONG = "A very long service name that can never fit beside the digits on a narrow phone screen"
         const val ACCOUNT = "dana@example.com"
+        const val SHORT_ACCOUNT = "ops"
+        const val LONG_ACCOUNT = "a.very.long.account.name.that.cannot.fit@example.com"
+        const val SHORT_TAG = "Acme"
+        const val LONG_TAG = "Northwind International Holdings and Partners"
         const val DIGITS = "123456"
         const val NEXT_DIGITS = "654321"
         const val SECONDS_LEFT = 20

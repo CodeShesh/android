@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +56,7 @@ private val RingSize = 28.dp
 private val RingStroke = 3.dp
 private val RingText = 11.dp
 private val DoneGlyph = 16.dp
+private val AccountTagGap = 8.dp
 
 @Composable
 private fun ringScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, RING_MAX_FONT_SCALE)
@@ -146,15 +148,51 @@ private fun CodeUnderLine(nextCode: String?, copiedLabel: String?) {
 }
 
 @Composable
-private fun WarningTag(text: String, modifier: Modifier = Modifier) {
+private fun WarningTag(text: String) {
     Text(
         text = text,
-        modifier = modifier,
         style = SheshTheme.type.rowTag,
         color = SheshTheme.colors.urgent,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+@Composable
+private fun AccountText(account: String) {
+    Text(
+        text = account.bidiIsolated(),
+        style = SheshTheme.type.rowAccount,
+        color = SheshTheme.colors.ink2,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun AccountLine(account: String, tag: (@Composable () -> Unit)?) {
+    when {
+        tag == null -> if (account.isNotBlank()) AccountText(account)
+        account.isBlank() -> tag()
+        else -> Layout(
+            content = {
+                AccountText(account)
+                tag()
+            },
+        ) { measurables, constraints ->
+            val gap = AccountTagGap.roundToPx()
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val tagSlot = measurables[1].measure(loose.copy(maxWidth = constraints.maxWidth / 2))
+            val accountSlot = measurables[0].measure(
+                loose.copy(maxWidth = (constraints.maxWidth - tagSlot.width - gap).coerceAtLeast(0)),
+            )
+            val height = maxOf(accountSlot.height, tagSlot.height)
+            layout(accountSlot.width + gap + tagSlot.width, height) {
+                accountSlot.placeRelative(0, (height - accountSlot.height) / 2)
+                tagSlot.placeRelative(accountSlot.width + gap, (height - tagSlot.height) / 2)
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -232,25 +270,14 @@ fun CodeRow(
                 BrandTile(logo = logo, label = label)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(text = label, style = type.rowName, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (account.isNotBlank() || organizationTag != null || warningTag != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (account.isNotBlank()) {
-                                Text(
-                                    text = account.bidiIsolated(),
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    style = type.rowAccount,
-                                    color = colors.ink2,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (organizationTag != null) {
-                                PillTag(text = organizationTag, modifier = Modifier.weight(1f, fill = false), icon = SheshIcons.Building)
-                            } else if (warningTag != null) {
-                                WarningTag(text = warningTag, modifier = Modifier.weight(1f, fill = false))
-                            }
-                        }
-                    }
+                    AccountLine(
+                        account = account,
+                        tag = when {
+                            organizationTag != null -> ({ PillTag(text = organizationTag, icon = SheshIcons.Building) })
+                            warningTag != null -> ({ WarningTag(text = warningTag) })
+                            else -> null
+                        },
+                    )
                     if (organizationTag != null && warningTag != null) WarningTag(text = warningTag)
                     collectionNames.forEach { name ->
                         PillTag(text = name, icon = SheshIcons.Folder, muted = true)
