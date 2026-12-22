@@ -45,7 +45,7 @@ class SettingsNavigationTest {
             }
             nav = rememberNavController()
             SheshTheme(dark = false) {
-                NavHost(navController = nav, startDestination = Routes.SETTINGS) { settingsPages(nav, settingsVm, container) }
+                NavHost(navController = nav, startDestination = Routes.SETTINGS) { settingsPages(nav, settingsVm, container, onLock = {}) }
             }
         }
     }

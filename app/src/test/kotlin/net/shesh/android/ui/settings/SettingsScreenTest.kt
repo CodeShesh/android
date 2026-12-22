@@ -11,7 +11,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -28,7 +27,6 @@ import net.shesh.android.support.unlockedFakeCore
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,7 +106,9 @@ class SettingsScreenTest {
     @Test
     fun aPhoneWithoutAnAccountOffersDeletingAppDataInsteadOfTheAccount() {
         compose.setContent {
-            SheshTheme(dark = false) { SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {})) }
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(topic = SettingsTopic.DATA, state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}))
+            }
         }
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.account_delete)).assertDoesNotExist()
@@ -119,7 +119,11 @@ class SettingsScreenTest {
         var wipes = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(),
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }),
+                )
             }
         }
         openDeleteAppData()
@@ -136,7 +140,8 @@ class SettingsScreenTest {
         var exports = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
                     state = SettingsUiState(),
                     actions = actions(onScreenCaptureChange = {}, onExport = { exports++ }, onDeleteAppData = { wipes++; true }),
                 )
@@ -154,7 +159,11 @@ class SettingsScreenTest {
         var wipes = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(),
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }),
+                )
             }
         }
         openDeleteAppData()
@@ -169,7 +178,8 @@ class SettingsScreenTest {
         var dismissedErrors = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
                     state = SettingsUiState(errorCode = LOAD_ERROR),
                     actions = actions(onScreenCaptureChange = {}, onDismissError = { dismissedErrors++ }, onDeleteAppData = { wipes++; false }),
                 )
@@ -198,7 +208,11 @@ class SettingsScreenTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(),
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }),
+                )
             }
         }
         openDeleteAppData()
@@ -213,7 +227,11 @@ class SettingsScreenTest {
         var state by mutableStateOf(SettingsUiState())
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = state, actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = state,
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }),
+                )
             }
         }
         val failed = context.getString(R.string.settings_delete_app_data_failed)
@@ -237,7 +255,11 @@ class SettingsScreenTest {
         val policy = unlockedFakeCore(FakeScenario.ORGANIZATION_EXPORT_FORBIDDEN).policy.value
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(policy = policy), actions = actions(onScreenCaptureChange = {}, onExport = { exports++ }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(policy = policy),
+                    actions = actions(onScreenCaptureChange = {}, onExport = { exports++ }),
+                )
             }
         }
         openDeleteAppData()
@@ -247,14 +269,42 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun deletingAppDataClosesTheRootAfterTheTopics() {
+    fun theRootWithoutAnAccountOffersNoDeletingOfAppData() {
         compose.setContent {
             SheshTheme(dark = false) { SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {})) }
         }
-        val lastTopic = compose.onNodeWithText(context.getString(R.string.settings_section_about)).getUnclippedBoundsInRoot()
-        val delete = compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).getUnclippedBoundsInRoot()
-        assertTrue(delete.top > lastTopic.bottom)
+        compose.onNodeWithText(context.getString(R.string.settings_local_only)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).assertDoesNotExist()
     }
+
+    @Test
+    fun theDataTopicWithAnAccountEndsWithFolderManagement() {
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(link = LINKED),
+                    actions = actions(onScreenCaptureChange = {}),
+                )
+            }
+        }
+        assertEquals(DATA_GROUPS_WITH_AN_ACCOUNT.map(::texts), compose.settingRowsByGroup())
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAnAccountDeletingAppDataClosesTheDataTopicBelowFolderManagement() {
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(topic = SettingsTopic.DATA, state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}))
+            }
+        }
+        val delete = listOf(R.string.settings_delete_app_data)
+        assertEquals((DATA_GROUPS_WITH_AN_ACCOUNT + listOf(delete)).map(::texts), compose.settingRowsByGroup())
+        assertEquals(context.getString(R.string.settings_delete_app_data), compose.lowestTextOnThePage())
+    }
+
+    private fun texts(ids: List<Int>): List<String> = ids.map { context.getString(it) }
 
     private fun openDeleteAppData() {
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).performScrollTo().performClick()
@@ -281,6 +331,10 @@ class SettingsScreenTest {
         const val ALLOW = "allow"
         const val CANCEL = "cancel"
         const val LOAD_ERROR = "server_unreachable"
+        val DATA_GROUPS_WITH_AN_ACCOUNT = listOf(
+            listOf(R.string.settings_export, R.string.settings_import),
+            listOf(R.string.codes_manage_folders),
+        )
         val LINKED = LinkInfo("someone@example.com", null, null, needsReauth = false, lastSyncAt = null)
     }
 }

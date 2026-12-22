@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -60,8 +59,9 @@ class CodesSelectionStatesTest : CodesAppTest() {
     @Test
     fun withNothingSelectedTheBulkActionsAreShownDisabled() {
         open(FakeScenario.LINKED)
+        longPress(GITHUB)
 
-        compose.onNodeWithContentDescription(text(R.string.codes_select_mode)).press()
+        row(GITHUB).press()
 
         selectionTitle(0).assertExists()
         assertEquals(labels(R.string.codes_bulk_folders, R.string.codes_bulk_phones, R.string.codes_bulk_delete), barActions())

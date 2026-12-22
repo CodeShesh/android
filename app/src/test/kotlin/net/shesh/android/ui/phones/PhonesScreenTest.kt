@@ -37,6 +37,7 @@ class PhonesScreenTest {
     private val phone = Phone(PHONE_ID, PHONE_NUMBER, isPrimary = true, hasPin = false, isVerified = true, isDisabled = false, codeIds = null)
 
     private val actions = PhonesActions(
+        onBack = {},
         onEditCodes = {},
         onCodesModeChange = {},
         onToggleCode = {},
@@ -52,6 +53,14 @@ class PhonesScreenTest {
 
     private fun show(state: PhonesUiState, actions: PhonesActions = this.actions) {
         compose.setContent { SheshTheme(dark = false) { PhonesScreen(state = state, actions = actions) } }
+    }
+
+    @Test
+    fun theBackControlNamesTheSettingsAndLeavesThePage() {
+        var backs = 0
+        show(PhonesUiState(phones = listOf(phone)), actions.copy(onBack = { backs += 1 }))
+        compose.onNode(hasText(context.getString(R.string.settings_title)) and hasClickAction()).assertIsDisplayed().performClick()
+        assertEquals(1, backs)
     }
 
     @Test

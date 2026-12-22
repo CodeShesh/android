@@ -21,10 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,16 +42,10 @@ import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
-import net.shesh.android.ui.components.DangerButton
-import net.shesh.android.ui.components.DialogIconTone
-import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.NavigationHeader
 import net.shesh.android.ui.components.NoteBlock
-import net.shesh.android.ui.components.SecondaryButton
 import net.shesh.android.ui.components.SettingRow
-import net.shesh.android.ui.components.SettingTone
-import net.shesh.android.ui.components.SheshDialog
 import net.shesh.android.ui.components.ltrIsolated
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
@@ -63,6 +53,8 @@ import net.shesh.android.ui.theme.SheshTheme
 data class SettingsActions(
     val onConnect: () -> Unit,
     val onAccount: () -> Unit,
+    val onPhones: () -> Unit,
+    val onLock: () -> Unit,
     val onTopic: (SettingsTopic) -> Unit,
     val onImport: () -> Unit,
     val onExport: () -> Unit,
@@ -112,10 +104,9 @@ private val IdentityChevron = 18.dp
 @Composable
 internal fun SettingsPage(
     title: String,
-    backLabel: String,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    backLabelShown: Boolean = true,
+    backLabel: String? = null,
+    onBack: (() -> Unit)? = null,
     errorCode: String? = null,
     onDismissError: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -127,7 +118,12 @@ internal fun SettingsPage(
             .background(SheshTheme.colors.page)
             .navigationBarsPadding(),
     ) {
-        NavigationHeader(title = title, backLabel = backLabel, backLabelShown = backLabelShown, onBack = onBack)
+        NavigationHeader(
+            title = title,
+            modifier = if (onBack == null) Modifier.padding(top = spacing.md) else Modifier,
+            backLabel = backLabel,
+            onBack = onBack,
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -214,19 +210,29 @@ fun SettingsScreen(
     val link = state.link
     SettingsPage(
         title = stringResource(R.string.settings_title),
-        backLabel = stringResource(R.string.nav_codes),
-        onBack = actions.onBack,
         modifier = modifier,
-        backLabelShown = false,
         errorCode = state.errorCode,
         onDismissError = actions.onDismissError,
     ) {
-        GroupedSurface {
+        GroupedSurface(hairlineInset = SheshTheme.spacing.hairlineInsetTopic) {
             if (link != null) {
                 AccountRow(link = link, onClick = actions.onAccount)
+                SettingRow(
+                    title = stringResource(R.string.phones_title),
+                    onClick = actions.onPhones,
+                    leadingIcon = SheshIcons.Phone,
+                )
             } else {
                 LocalOnlyRow(onConnect = actions.onConnect)
             }
+        }
+        GroupedSurface {
+            SettingRow(
+                title = stringResource(R.string.codes_lock_vault),
+                onClick = actions.onLock,
+                leadingIcon = SheshIcons.Lock,
+                showChevron = false,
+            )
         }
         GroupedSurface(hairlineInset = SheshTheme.spacing.hairlineInsetTopic) {
             SettingsTopic.entries.forEach { topic ->
@@ -236,13 +242,6 @@ fun SettingsScreen(
                     leadingIcon = topic.icon(),
                 )
             }
-        }
-        if (link == null) {
-            DeleteAppDataGroup(
-                exportForbidden = state.policy?.forbidExport == true,
-                onExport = actions.onExport,
-                onDeleteAppData = actions.onDeleteAppData,
-            )
         }
         SettingsFooter(version = state.appVersion, installId = state.installId)
     }
@@ -362,59 +361,6 @@ private fun LocalOnlyRow(onConnect: () -> Unit) {
             text = stringResource(R.string.settings_local_only_desc),
             style = SheshTheme.type.settingDescription,
             color = colors.ink2,
-        )
-    }
-}
-
-private enum class DeleteAppDataDialog { ASKING, REFUSED }
-
-@Composable
-private fun DeleteAppDataGroup(
-    exportForbidden: Boolean,
-    onExport: () -> Unit,
-    onDeleteAppData: () -> Boolean,
-) {
-    var dialog by rememberSaveable { mutableStateOf<DeleteAppDataDialog?>(null) }
-    GroupedSurface {
-        SettingRow(
-            title = stringResource(R.string.settings_delete_app_data),
-            onClick = { dialog = DeleteAppDataDialog.ASKING },
-            description = stringResource(R.string.settings_delete_app_data_desc),
-            tone = SettingTone.DANGER,
-        )
-    }
-    val shown = dialog ?: return
-    SheshDialog(
-        onDismissRequest = { dialog = null },
-        title = stringResource(R.string.settings_delete_app_data_title),
-        text = stringResource(R.string.settings_delete_app_data_text),
-        icon = SheshIcons.Trash,
-        iconTone = DialogIconTone.DANGER,
-        content = {
-            if (shown == DeleteAppDataDialog.REFUSED) {
-                Banner(
-                    text = stringResource(R.string.settings_delete_app_data_failed),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    tone = BannerTone.ERROR,
-                )
-            }
-            SecondaryButton(
-                text = stringResource(R.string.settings_delete_app_data_export),
-                onClick = {
-                    dialog = null
-                    onExport()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !exportForbidden,
-                icon = SheshIcons.Download,
-            )
-        },
-    ) {
-        GhostButton(text = stringResource(R.string.common_cancel), onClick = { dialog = null }, modifier = Modifier.weight(1f))
-        DangerButton(
-            text = stringResource(R.string.settings_delete_app_data_confirm),
-            onClick = { dialog = if (onDeleteAppData()) null else DeleteAppDataDialog.REFUSED },
-            modifier = Modifier.weight(1f),
         )
     }
 }

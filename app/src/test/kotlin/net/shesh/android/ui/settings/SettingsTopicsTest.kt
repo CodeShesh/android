@@ -10,13 +10,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -31,6 +33,7 @@ import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.support.unlockedFakeCore
 import net.shesh.android.ui.app.ErrorText
+import net.shesh.android.ui.components.ltrIsolated
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -56,6 +59,11 @@ class SettingsTopicsTest {
         state: SettingsUiState = SettingsUiState(),
         actions: SettingsActions = recordingSettingsActions(),
     ) = compose.setContent { SheshTheme(dark = false) { SettingsTopicScreen(topic = topic, state = state, actions = actions) } }
+
+    private fun topicTitlesInOrder(): List<String> = SettingsTopic.entries.map { text(TOPIC_TITLES.getValue(it)) }
+
+    private fun footerOf(state: SettingsUiState): String =
+        context.getString(R.string.settings_footer, state.appVersion.ltrIsolated(), state.installId.ltrIsolated())
 
     @Test
     fun theRootListsTheFourTopicsAndNoSetting() {
@@ -84,12 +92,63 @@ class SettingsTopicsTest {
     }
 
     @Test
-    fun theRootsBackControlShowsNoLabelAndIsStillNamedCodes() {
-        var backs = 0
-        showRoot(actions = recordingSettingsActions(onBack = { backs++ }))
-        compose.onNodeWithText(text(R.string.nav_codes)).assertDoesNotExist()
-        compose.onNode(hasContentDescription(text(R.string.nav_codes)) and hasClickAction()).performClick()
-        assertEquals(1, backs)
+    fun theRootHasNoBackControl() {
+        showRoot()
+        compose.onNode(hasText(text(R.string.settings_title)) and isHeading()).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.common_back)).assertDoesNotExist()
+        compose.onAllNodes(hasClickAction() and !hasAnyAncestor(hasScrollAction())).assertCountEquals(0)
+    }
+
+    @Test
+    fun withAnAccountTheRootGroupsTheAccountWithThePhonesThenTheLockThenTheTopics() {
+        val state = SettingsUiState(link = unlockedFakeCore(FakeScenario.LINKED).link.value)
+        showRoot(state)
+        assertEquals(
+            listOf(
+                listOf(requireNotNull(state.link).email.ltrIsolated(), text(R.string.phones_title)),
+                listOf(text(R.string.codes_lock_vault)),
+                topicTitlesInOrder(),
+            ),
+            compose.settingRowsByGroup(),
+        )
+        assertEquals(footerOf(state), compose.lowestTextOnThePage())
+    }
+
+    @Test
+    fun withoutAnAccountTheRootShowsTheLocalRowThenTheLockThenTheTopics() {
+        val state = SettingsUiState()
+        showRoot(state)
+        assertEquals(
+            listOf(listOf(text(R.string.settings_local_only)), listOf(text(R.string.codes_lock_vault)), topicTitlesInOrder()),
+            compose.settingRowsByGroup(),
+        )
+        assertEquals(footerOf(state), compose.lowestTextOnThePage())
+    }
+
+    @Test
+    fun thePhonesRowOpensThePhones() {
+        var opened = 0
+        showRoot(
+            state = SettingsUiState(link = unlockedFakeCore(FakeScenario.LINKED).link.value),
+            actions = recordingSettingsActions(onPhones = { opened++ }),
+        )
+        compose.onNode(hasText(text(R.string.phones_title)) and hasClickAction()).performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun theLockRowLocksTheVaultWithAndWithoutAnAccount() {
+        var locks = 0
+        var state by mutableStateOf(SettingsUiState())
+        compose.setContent {
+            SheshTheme(dark = false) { SettingsScreen(state = state, actions = recordingSettingsActions(onLock = { locks++ })) }
+        }
+        val lock = compose.onNode(hasText(text(R.string.codes_lock_vault)) and hasClickAction())
+        lock.performScrollTo().performClick()
+        assertEquals(1, locks)
+        state = SettingsUiState(link = unlockedFakeCore(FakeScenario.LINKED).link.value)
+        lock.performScrollTo().performClick()
+        assertEquals(2, locks)
     }
 
     @Test
@@ -242,7 +301,12 @@ class SettingsTopicsTest {
         )
 
         val SETTINGS_OF = mapOf(
-            SettingsTopic.DATA to listOf(R.string.settings_export, R.string.settings_import, R.string.codes_manage_folders),
+            SettingsTopic.DATA to listOf(
+                R.string.settings_export,
+                R.string.settings_import,
+                R.string.codes_manage_folders,
+                R.string.settings_delete_app_data,
+            ),
             SettingsTopic.SECURITY to listOf(
                 R.string.settings_change_password,
                 R.string.settings_auto_lock,

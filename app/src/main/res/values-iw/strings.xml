@@ -10,8 +10,8 @@
     <string name="common_show_password">הצגת הסיסמה</string>
     <string name="common_hide_password">הסתרת הסיסמה</string>
     <string name="nav_codes">קודים</string>
-    <string name="nav_phones">טלפונים</string>
     <string name="nav_account">חשבון</string>
+    <string name="nav_settings">הגדרות</string>
     <string name="appearance_theme_light">ערכת נושא בהירה</string>
     <string name="appearance_theme_dark">ערכת נושא כהה</string>
     <string name="appearance_language_hebrew">עברית</string>
@@ -35,10 +35,8 @@
     <string name="codes_next">הבא</string>
     <string name="codes_digits_placeholder">------</string>
     <string name="codes_add">הוספת קוד</string>
-    <string name="codes_settings">הגדרות</string>
     <string name="codes_manage_folders">ניהול תיקיות</string>
     <string name="codes_lock_vault">נעילת הכספת</string>
-    <string name="codes_select_mode">בחירה מרובה</string>
     <string name="codes_folder_empty">אין קודים בתיקייה זו</string>
     <string name="codes_limit_reached">הגעתם למגבלת הקודים של התוכנית שלכם (%1$d). כדי להוסיף קוד חדש, מחקו קוד שאינכם צריכים או שדרגו את התוכנית באתר קוד שש.</string>
     <string name="codes_quota_usage">%1$d מתוך %2$d קודים בתוכנית שלכם</string>

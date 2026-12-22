@@ -29,21 +29,21 @@ import net.shesh.android.ui.components.topDivider
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
-enum class MainTab { CODES, PHONES, ACCOUNT }
+enum class MainTab { CODES, ACCOUNT, SETTINGS }
 
 private val BottomBarHeight = 56.dp
 private val NavIconSize = 22.dp
 
 private fun MainTab.icon(): ImageVector = when (this) {
     MainTab.CODES -> SheshIcons.Key
-    MainTab.PHONES -> SheshIcons.Phone
     MainTab.ACCOUNT -> SheshIcons.User
+    MainTab.SETTINGS -> SheshIcons.Settings
 }
 
 private fun MainTab.labelRes(): Int = when (this) {
     MainTab.CODES -> R.string.nav_codes
-    MainTab.PHONES -> R.string.nav_phones
     MainTab.ACCOUNT -> R.string.nav_account
+    MainTab.SETTINGS -> R.string.nav_settings
 }
 
 @Composable

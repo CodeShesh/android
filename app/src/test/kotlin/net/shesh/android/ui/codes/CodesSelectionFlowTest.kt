@@ -149,4 +149,19 @@ class CodesSelectionFlowTest : CodesAppTest() {
         assertSelectionLeft()
         row(GITHUB).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
     }
+
+    @Test
+    fun withoutAnAccountALongPressHidesTheTabsAndLeavingSelectionBringsThemBack() {
+        open(FakeScenario.LOCAL)
+        tabBar().assertExists()
+
+        longPress(GITHUB)
+
+        selectionTitle(1).assertExists()
+        tabBar().assertDoesNotExist()
+
+        barAction(R.string.codes_bulk_done).press()
+
+        assertSelectionLeft()
+    }
 }

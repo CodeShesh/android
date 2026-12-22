@@ -39,7 +39,7 @@ class CodesViewModelTest {
     fun leavingTheAccountDropsItsPhones() {
         val core = unlockedFakeCore(FakeScenario.LINKED)
         val viewModel = viewModelOver(core)
-        viewModel.startSelecting()
+        viewModel.startSelecting(core.code(GITHUB).id)
         viewModel.loadPhones()
         main.settle()
         assertTrue(viewModel.state.value.phones.isNotEmpty())
@@ -139,7 +139,9 @@ class CodesViewModelTest {
         val viewModel = viewModelOver(core)
         viewModel.onQueryChange(GOOGLE)
         main.settle()
-        viewModel.startSelecting()
+        val hidden = core.code(GITHUB).id
+        viewModel.startSelecting(hidden)
+        assertEquals(setOf(hidden), viewModel.state.value.selected)
         viewModel.selectAll()
         assertEquals(setOf(core.code(GOOGLE).id), viewModel.state.value.selected)
     }
@@ -176,7 +178,7 @@ class CodesViewModelTest {
     fun bulkDeleteAsksToConfirmAndSkipsSharedCodes() {
         val core = unlockedFakeCore(FakeScenario.ORGANIZATION)
         val viewModel = viewModelOver(core)
-        viewModel.startSelecting()
+        viewModel.startSelecting(core.code(GOOGLE).id)
         viewModel.selectAll()
         viewModel.requestBulk(BulkAction.DELETE)
         main.settle()
@@ -268,10 +270,16 @@ class CodesViewModelTest {
     fun noSingleCodeIsOfferedForNoneOrSeveralSelectedCodes() {
         val core = unlockedFakeCore()
         val viewModel = viewModelOver(core)
-        viewModel.startSelecting()
+        val github = core.code(GITHUB).id
+        viewModel.startSelecting(github)
         main.settle()
+        assertNotNull(viewModel.state.value.selectedCode)
+        viewModel.toggleSelected(github)
+        main.settle()
+        assertTrue(viewModel.state.value.selecting)
+        assertEquals(emptySet<String>(), viewModel.state.value.selected)
         assertNull(viewModel.state.value.selectedCode)
-        viewModel.toggleSelected(core.code(GITHUB).id)
+        viewModel.toggleSelected(github)
         viewModel.toggleSelected(core.code(GOOGLE).id)
         main.settle()
         assertNull(viewModel.state.value.selectedCode)

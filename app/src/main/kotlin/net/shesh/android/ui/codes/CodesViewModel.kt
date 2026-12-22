@@ -155,9 +155,7 @@ class CodesViewModel(
 
     fun clearCopied() = local.update { it.copy(copiedCodeId = null) }
 
-    fun startSelecting(codeId: String? = null) = local.update {
-        it.copy(selecting = true, selected = codeId?.let(::setOf) ?: emptySet())
-    }
+    fun startSelecting(codeId: String) = local.update { it.copy(selecting = true, selected = setOf(codeId)) }
 
     fun toggleSelected(codeId: String) = local.update {
         it.copy(selected = if (codeId in it.selected) it.selected - codeId else it.selected + codeId)

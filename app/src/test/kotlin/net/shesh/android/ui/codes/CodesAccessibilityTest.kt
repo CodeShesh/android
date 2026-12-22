@@ -127,22 +127,16 @@ class CodesAccessibilityTest {
     }
 
     @Test
-    fun headerIconButtonsHaveDescriptions() {
+    fun theFolderAndAddIconButtonsHaveDescriptions() {
         show(codesStateFrom(unlockedFakeCore()))
-        listOf(
-            R.string.codes_lock_vault,
-            R.string.codes_select_mode,
-            R.string.codes_settings,
-            R.string.codes_manage_folders,
-            R.string.codes_add,
-        ).forEach { compose.onNodeWithContentDescription(text(it)).assert(hasClickAction()) }
+        listOf(R.string.codes_manage_folders, R.string.codes_add).forEach { compose.onNodeWithContentDescription(text(it)).assert(hasClickAction()) }
     }
 
     @Test
     fun everyClickableElementHasALabel() {
         show(codesStateFrom(unlockedFakeCore(FakeScenario.ORGANIZATION)))
         val clickable = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-        assertTrue("expected the header buttons, filters and cards", clickable.size >= MIN_CLICKABLE)
+        assertTrue("expected the filters, cards and add button", clickable.size >= MIN_CLICKABLE)
         assertEquals(emptyList<Any>(), unlabeledClickables())
     }
 

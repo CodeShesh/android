@@ -32,11 +32,17 @@ import net.shesh.android.settings.CrashConsent
 import net.shesh.android.settings.DEFAULT_CLIPBOARD_CLEAR_SECONDS
 import net.shesh.android.settings.LanguageChoice
 import net.shesh.android.settings.ThemeChoice
+import net.shesh.android.ui.components.Banner
+import net.shesh.android.ui.components.BannerTone
+import net.shesh.android.ui.components.DangerButton
+import net.shesh.android.ui.components.DialogIconTone
 import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.PrimaryButton
+import net.shesh.android.ui.components.SecondaryButton
 import net.shesh.android.ui.components.SettingRow
 import net.shesh.android.ui.components.SettingSwitchRow
+import net.shesh.android.ui.components.SettingTone
 import net.shesh.android.ui.components.SheetHeadRow
 import net.shesh.android.ui.components.SheshBottomSheet
 import net.shesh.android.ui.components.SheshDialog
@@ -174,6 +180,62 @@ private fun DataTopic(
             title = stringResource(R.string.codes_manage_folders),
             onClick = actions.onFolders,
             description = stringResource(R.string.settings_folders_desc),
+        )
+    }
+    if (state.link == null) {
+        DeleteAppDataGroup(exportForbidden = exportForbidden, onExport = actions.onExport, onDeleteAppData = actions.onDeleteAppData)
+    }
+}
+
+private enum class DeleteAppDataDialog { ASKING, REFUSED }
+
+@Composable
+private fun DeleteAppDataGroup(
+    exportForbidden: Boolean,
+    onExport: () -> Unit,
+    onDeleteAppData: () -> Boolean,
+) {
+    var dialog by rememberSaveable { mutableStateOf<DeleteAppDataDialog?>(null) }
+    GroupedSurface {
+        SettingRow(
+            title = stringResource(R.string.settings_delete_app_data),
+            onClick = { dialog = DeleteAppDataDialog.ASKING },
+            description = stringResource(R.string.settings_delete_app_data_desc),
+            tone = SettingTone.DANGER,
+        )
+    }
+    val shown = dialog ?: return
+    SheshDialog(
+        onDismissRequest = { dialog = null },
+        title = stringResource(R.string.settings_delete_app_data_title),
+        text = stringResource(R.string.settings_delete_app_data_text),
+        icon = SheshIcons.Trash,
+        iconTone = DialogIconTone.DANGER,
+        content = {
+            if (shown == DeleteAppDataDialog.REFUSED) {
+                Banner(
+                    text = stringResource(R.string.settings_delete_app_data_failed),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    tone = BannerTone.ERROR,
+                )
+            }
+            SecondaryButton(
+                text = stringResource(R.string.settings_delete_app_data_export),
+                onClick = {
+                    dialog = null
+                    onExport()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !exportForbidden,
+                icon = SheshIcons.Download,
+            )
+        },
+    ) {
+        GhostButton(text = stringResource(R.string.common_cancel), onClick = { dialog = null }, modifier = Modifier.weight(1f))
+        DangerButton(
+            text = stringResource(R.string.settings_delete_app_data_confirm),
+            onClick = { dialog = if (onDeleteAppData()) null else DeleteAppDataDialog.REFUSED },
+            modifier = Modifier.weight(1f),
         )
     }
 }

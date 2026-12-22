@@ -23,6 +23,7 @@
 - מראה חדש לכל האפליקציה, אחיד עם התוכנה לשולחן העבודה ועם התוסף לדפדפן: רקע אפור, משטחים מעוגלים בלי מסגרות, וטבעת ספירה לאחור ליד כל קוד.
 - לחיצה ארוכה על קוד בוחרת אותו ומציגה את הפעולות בסרגל בתחתית המסך, גם לכמה קודים יחד. תפריט שלוש הנקודות שבכל שורה הוסר.
 - ההגדרות מסודרות לפי נושאים, וכל נושא נפתח בעמוד משלו.
+- בתחתית המסך יש עכשיו שלוש לשוניות, קודים, חשבון והגדרות, גם בלי חשבון. הטלפונים ונעילת הכספת עברו לתוך ההגדרות.
 - מסך הנעילה חודש, והכפתור בו נקרא עכשיו "כניסה".
 - גם במסך הפתיחה ובמסך ההתחברות אפשר עכשיו להחליף שפה וערכת נושא.
 - הטקסטים באפליקציה אחידים עכשיו עם התוכנה לשולחן העבודה ועם התוסף לדפדפן.
@@ -32,6 +33,7 @@
 - A new look for the whole app, shared with the desktop app and the browser extension: a grey page, rounded surfaces without frames, and a countdown ring beside each code.
 - A long press on a code selects it and shows the actions in a bar at the bottom of the screen, for several codes at once too. The three-dot menu on each row is gone.
 - Settings are arranged by topic, and each topic opens on its own page.
+- The bottom of the screen now has three tabs, Codes, Account and Settings, also without an account. Phones and locking the vault moved into Settings.
 - The lock screen has a new layout.
 - The welcome and connect screens now let you change the language and the theme.
 - The app's texts now match the desktop app and the browser extension.

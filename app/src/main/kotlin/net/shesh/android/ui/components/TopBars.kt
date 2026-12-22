@@ -51,15 +51,14 @@ fun LogoMark(
 }
 
 @Composable
-private fun BackControl(label: String?, labelShown: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun BackControl(label: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = SheshTheme.colors
-    val shownLabel = label.takeIf { labelShown }
-    val description = label ?: stringResource(R.string.common_back)
+    val description = stringResource(R.string.common_back)
     Row(
         modifier = modifier
             .clip(SheshTheme.shapes.search)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (shownLabel == null) contentDescription = description }
+            .semantics { if (label == null) contentDescription = description }
             .heightIn(min = NavigationBarHeight)
             .widthIn(min = SheshTheme.spacing.touchTarget)
             .padding(start = 6.dp, end = 8.dp),
@@ -67,9 +66,9 @@ private fun BackControl(label: String?, labelShown: Boolean, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(imageVector = SheshIcons.Back, contentDescription = null, modifier = Modifier.size(BackGlyph), tint = colors.accentText)
-        if (shownLabel != null) {
+        if (label != null) {
             Text(
-                text = shownLabel,
+                text = label,
                 style = SheshTheme.type.backLabel,
                 color = colors.accentText,
                 maxLines = 1,
@@ -84,7 +83,6 @@ fun NavigationHeader(
     title: String,
     modifier: Modifier = Modifier,
     backLabel: String? = null,
-    backLabelShown: Boolean = true,
     onBack: (() -> Unit)? = null,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
@@ -105,7 +103,7 @@ fun NavigationHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                BackControl(label = backLabel, labelShown = backLabelShown, onClick = onBack, modifier = Modifier.weight(1f, fill = false))
+                BackControl(label = backLabel, onClick = onBack, modifier = Modifier.weight(1f, fill = false))
             } else {
                 Spacer(modifier = Modifier.weight(1f))
             }

@@ -59,13 +59,6 @@ object SheshIcons {
             "M 16.5 3.5 a 2.121 2.121 0 0 1 3 3 L 7 19 l -4 1 l 1 -4 Z",
         )
     }
-    val SelectMultiple: ImageVector by lazy {
-        strokeIcon(
-            "SelectMultiple",
-            "M 9 11 l 3 3 L 22 4",
-            "M 21 12 v 7 a 2 2 0 0 1 -2 2 H 5 a 2 2 0 0 1 -2 -2 V 5 a 2 2 0 0 1 2 -2 h 11",
-        )
-    }
     val Settings: ImageVector by lazy {
         strokeIcon(
             "Settings",

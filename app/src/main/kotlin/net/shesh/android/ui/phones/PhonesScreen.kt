@@ -7,12 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -81,6 +78,7 @@ import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
 data class PhonesActions(
+    val onBack: () -> Unit,
     val onEditCodes: (Phone) -> Unit,
     val onCodesModeChange: (PhoneCodesMode) -> Unit,
     val onToggleCode: (String) -> Unit,
@@ -120,11 +118,6 @@ fun PhonesScreen(
     val dialog = state.dialog
     val notLinked = state.errorCode == NOT_LINKED_ERROR
     val loadError = state.errorCode?.takeIf { !notLinked && dialog == PhoneDialog.None }
-    val bottomInset = if (notLinked) {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    } else {
-        0.dp
-    }
 
     Column(
         modifier = modifier
@@ -133,7 +126,8 @@ fun PhonesScreen(
     ) {
         NavigationHeader(
             title = stringResource(R.string.phones_title),
-            modifier = Modifier.padding(top = spacing.md),
+            backLabel = stringResource(R.string.settings_title),
+            onBack = actions.onBack,
             subtitle = stringResource(R.string.phones_subtitle),
         )
         Column(
@@ -141,7 +135,7 @@ fun PhonesScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = spacing.groupMargin, end = spacing.groupMargin, top = spacing.md, bottom = spacing.xxl + bottomInset),
+                .padding(start = spacing.groupMargin, end = spacing.groupMargin, top = spacing.md, bottom = spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             when {

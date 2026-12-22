@@ -5,6 +5,8 @@ import net.shesh.android.settings.ThemeChoice
 fun recordingSettingsActions(
     onConnect: () -> Unit = {},
     onAccount: () -> Unit = {},
+    onPhones: () -> Unit = {},
+    onLock: () -> Unit = {},
     onTopic: (SettingsTopic) -> Unit = {},
     onExport: () -> Unit = {},
     onScreenCaptureChange: (Boolean) -> Unit = {},
@@ -17,6 +19,8 @@ fun recordingSettingsActions(
 ) = SettingsActions(
     onConnect = onConnect,
     onAccount = onAccount,
+    onPhones = onPhones,
+    onLock = onLock,
     onTopic = onTopic,
     onImport = {},
     onExport = onExport,

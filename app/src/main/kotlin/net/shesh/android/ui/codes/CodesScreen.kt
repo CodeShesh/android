@@ -9,16 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -97,7 +92,6 @@ data class CodesActions(
     val onToggleSelected: (CodeRow) -> Unit,
     val onSelectAll: () -> Unit,
     val onStopSelecting: () -> Unit,
-    val onStartSelecting: () -> Unit,
     val onBulk: (BulkAction, String?) -> Unit,
     val onConfirmBulk: () -> Unit,
     val onCancelBulk: () -> Unit,
@@ -110,8 +104,6 @@ data class CodesActions(
     val onSetCollectionsHidden: (Boolean) -> Unit,
     val onManageFolders: () -> Unit,
     val onRefresh: () -> Unit,
-    val onLock: () -> Unit,
-    val onSettings: () -> Unit,
     val onReconnect: () -> Unit,
     val onConnect: () -> Unit,
     val onRetryLocked: () -> Unit,
@@ -120,15 +112,16 @@ data class CodesActions(
 )
 
 private const val INLINE_CARD_MIN_WIDTH = 400f
-private const val LARGE_TEXT_SCALE = 1.3f
 private const val NOTES_MAX_SHARE = 0.4f
 private const val FOLDER_KEY = "folder:"
 private const val COLLECTION_KEY = "collection:"
 private const val EMPTY_QUERY = ""
-private val HeaderStartEdge = 16.dp
-private val HeaderEndEdge = 4.dp
+private val HeaderEdge = 16.dp
+private val HeaderMinHeight = 48.dp
+private val HeaderButtonGap = 12.dp
 private val SearchEdge = 16.dp
 private val FilterStartEdge = 8.dp
+private val FilterEndEdge = 4.dp
 private val ListTopEdge = 4.dp
 private val ListItemGap = 8.dp
 private val AddButtonEdge = 16.dp
@@ -137,7 +130,6 @@ private val AddButtonClearance = 96.dp
 private val SelectionListClearance = 16.dp
 private val ToastLift = 16.dp
 private val StatusMinHeight = 26.dp
-private val LocalHeaderInlineMinWidth = 360.dp
 private val StatusMark = 6.dp
 private val StatusSpinner = 10.dp
 private val HintGlyph = 13.dp
@@ -170,11 +162,6 @@ fun CodesScreen(
         if (nothingSelected) bulkMenu = null
     }
 
-    val navigationInset = if (state.linked || state.selecting) {
-        0.dp
-    } else {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    }
     val locked = state.codesLock != CodesLock.NONE
     val addButtonShown = !state.selecting && !locked
     val bulkResult = state.bulkResult
@@ -191,7 +178,6 @@ fun CodesScreen(
     ) {
         val fontScale = LocalDensity.current.fontScale
         val stacked = maxWidth.value / fontScale < INLINE_CARD_MIN_WIDTH
-        val stackedHeader = fontScale > LARGE_TEXT_SCALE || (!state.linked && maxWidth < LocalHeaderInlineMinWidth)
         val notesMaxHeight = maxHeight * NOTES_MAX_SHARE
         Column(modifier = Modifier.fillMaxSize()) {
             if (state.selecting) {
@@ -204,7 +190,7 @@ fun CodesScreen(
                     onSelectAll = actions.onSelectAll,
                 )
             } else {
-                CodesHeader(state = state, actions = actions, stacked = stackedHeader)
+                CodesHeader(state = state, actions = actions)
             }
             SearchRow(state = state, actions = actions)
             FilterRow(state = state, actions = actions)
@@ -218,14 +204,13 @@ fun CodesScreen(
                         lock = state.codesLock,
                         busy = state.busy,
                         onRetry = actions.onRetryLocked,
-                        bottomPadding = navigationInset,
                     )
                 } else {
                     CodesList(
                         state = state,
                         actions = actions,
                         stacked = stacked,
-                        bottomPadding = navigationInset + if (state.selecting) SelectionListClearance else AddButtonClearance,
+                        bottomPadding = if (state.selecting) SelectionListClearance else AddButtonClearance,
                     )
                 }
                 if (addButtonShown) {
@@ -234,7 +219,7 @@ fun CodesScreen(
                         onClick = actions.onAdd,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = AddButtonEdge, bottom = AddButtonLift + navigationInset),
+                            .padding(start = AddButtonEdge, bottom = AddButtonLift),
                     )
                 }
                 SheshToastHost(
@@ -247,7 +232,7 @@ fun CodesScreen(
                         .padding(
                             start = 24.dp,
                             end = 24.dp,
-                            bottom = navigationInset + if (addButtonShown) AddButtonClearance else ToastLift,
+                            bottom = if (addButtonShown) AddButtonClearance else ToastLift,
                         ),
                 )
             }
@@ -288,20 +273,18 @@ fun CodesScreen(
 private fun CodesHeader(
     state: CodesUiState,
     actions: CodesActions,
-    stacked: Boolean,
 ) {
-    val edges = Modifier
-        .fillMaxWidth()
-        .padding(start = HeaderStartEdge, end = HeaderEndEdge, top = 8.dp, bottom = 2.dp)
-    if (stacked) {
-        Column(modifier = edges) {
-            HeaderBrand(state = state, actions = actions)
-            HeaderTools(actions = actions, modifier = Modifier.align(Alignment.End))
-        }
-    } else {
-        Row(modifier = edges, verticalAlignment = Alignment.CenterVertically) {
-            HeaderBrand(state = state, actions = actions, modifier = Modifier.weight(1f))
-            HeaderTools(actions = actions)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = HeaderEdge, end = HeaderEdge, top = 8.dp, bottom = 2.dp)
+            .heightIn(min = HeaderMinHeight),
+        horizontalArrangement = Arrangement.spacedBy(HeaderButtonGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HeaderBrand(state = state, actions = actions, modifier = Modifier.weight(1f))
+        if (!state.linked) {
+            PillButton(text = stringResource(R.string.sync_connect), onClick = actions.onConnect, filled = true, prominent = true)
         }
     }
 }
@@ -337,30 +320,6 @@ private fun HeaderBrand(
 }
 
 @Composable
-private fun HeaderTools(
-    actions: CodesActions,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        SheshIconButton(
-            icon = SheshIcons.Lock,
-            contentDescription = stringResource(R.string.codes_lock_vault),
-            onClick = actions.onLock,
-        )
-        SheshIconButton(
-            icon = SheshIcons.SelectMultiple,
-            contentDescription = stringResource(R.string.codes_select_mode),
-            onClick = actions.onStartSelecting,
-        )
-        SheshIconButton(
-            icon = SheshIcons.Settings,
-            contentDescription = stringResource(R.string.codes_settings),
-            onClick = actions.onSettings,
-        )
-    }
-}
-
-@Composable
 private fun StatusLine(
     text: String,
     color: Color,
@@ -391,19 +350,15 @@ private fun StatusDot(color: Color) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LocalVaultLine(onConnect: () -> Unit) {
     val colors = SheshTheme.colors
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        StatusLine(
-            text = stringResource(R.string.sync_local),
-            color = colors.ink2,
-            onClick = onConnect,
-            mark = { StatusDot(color = colors.ink3) },
-        )
-        PillButton(text = stringResource(R.string.sync_connect), onClick = onConnect, filled = true, prominent = true)
-    }
+    StatusLine(
+        text = stringResource(R.string.sync_local),
+        color = colors.ink2,
+        onClick = onConnect,
+        mark = { StatusDot(color = colors.ink3) },
+    )
 }
 
 @Composable
@@ -480,7 +435,7 @@ private fun FilterRow(
     actions: CodesActions,
 ) {
     Row(
-        modifier = Modifier.padding(start = FilterStartEdge, end = HeaderEndEdge, top = 2.dp),
+        modifier = Modifier.padding(start = FilterStartEdge, end = FilterEndEdge, top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LazyRow(
@@ -701,14 +656,12 @@ private fun LockedWall(
     lock: CodesLock,
     busy: Boolean,
     onRetry: () -> Unit,
-    bottomPadding: Dp,
 ) {
     val denied = lock == CodesLock.ACCOUNT_NOT_ACTIVE
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = bottomPadding),
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
     ) {
         EmptyState(
