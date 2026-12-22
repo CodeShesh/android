@@ -149,6 +149,18 @@ private fun CodeUnderLine(nextCode: String?, copiedLabel: String?) {
     }
 }
 
+@Composable
+private fun WarningTag(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = SheshTheme.type.rowTag,
+        color = SheshTheme.colors.urgent,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CodeRowFrame(
@@ -243,19 +255,12 @@ internal fun CodeRowFrame(
                             }
                             if (organizationTag != null) {
                                 PillTag(text = organizationTag, modifier = Modifier.widthIn(max = TagMaxWidth), icon = SheshIcons.Building)
-                            }
-                            if (warningTag != null) {
-                                Text(
-                                    text = warningTag,
-                                    modifier = Modifier.widthIn(max = TagMaxWidth),
-                                    style = type.rowTag,
-                                    color = colors.urgent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            } else if (warningTag != null) {
+                                WarningTag(text = warningTag, modifier = Modifier.widthIn(max = TagMaxWidth))
                             }
                         }
                     }
+                    if (organizationTag != null && warningTag != null) WarningTag(text = warningTag)
                     collectionNames.forEach { name ->
                         PillTag(text = name, icon = SheshIcons.Folder, muted = true)
                     }
