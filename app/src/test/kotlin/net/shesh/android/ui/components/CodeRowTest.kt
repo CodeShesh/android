@@ -251,6 +251,7 @@ class CodeRowTest {
         val iconAndItsGap = with(compose.density) { (TAG_ICON + TAG_ICON_GAP).toPx() } + PIXEL_TOLERANCE
         val textStart = boundsOfText(WARNING).left - boundsOfText(SHORT_ACCOUNT).left
         assertTrue(boundsOfText(WARNING).top >= boundsOfText(SHORT_ACCOUNT).bottom)
+        assertEquals(1, layoutOfText(WARNING).lineCount)
         assertTrue("marker text starts $textStart px after the account", textStart in icon..iconAndItsGap)
     }
 
@@ -296,7 +297,7 @@ class CodeRowTest {
             }
         }
 
-        assertTrue(layoutOfText(HEBREW_WARNING).lineCount > 1)
+        assertEquals(2, layoutOfText(HEBREW_WARNING).lineCount)
         assertFalse(isCut(HEBREW_WARNING))
         assertTrue(boundsOfText(HEBREW_WARNING).top >= boundsOfText(SHORT_ACCOUNT).bottom)
     }

@@ -37,11 +37,15 @@ class CodesSyncErrorMarkerTest {
 
     private fun boundsOf(text: String): Rect = textOfTheRow(text).fetchSemanticsNode().boundsInRoot
 
-    private fun isCut(text: String): Boolean {
+    private fun layoutOf(text: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
         val node = textOfTheRow(text).fetchSemanticsNode()
         compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) }
-        val layout = results.single()
+        return results.single()
+    }
+
+    private fun isCut(text: String): Boolean {
+        val layout = layoutOf(text)
         return (0 until layout.lineCount).any(layout::isLineEllipsized) ||
             layout.getLineEnd(layout.lineCount - 1) < layout.layoutInput.text.length
     }
@@ -54,6 +58,7 @@ class CodesSyncErrorMarkerTest {
             SheshTheme(dark = false) { CodesScreen(state = state, actions = recordingCodesActions()) }
         }
         assertFalse(isCut(marker))
+        assertEquals(1, layoutOf(marker).lineCount)
         assertTrue(boundsOf(marker).top >= boundsOf(ACCOUNT_OF_THE_CODE).bottom)
     }
 
