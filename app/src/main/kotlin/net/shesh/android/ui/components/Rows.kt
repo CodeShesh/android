@@ -197,8 +197,13 @@ fun SettingRow(
     showChevron: Boolean = onClick != null && tone == SettingTone.PLAIN,
     enabled: Boolean = true,
     chevronIcon: ImageVector = SheshIcons.ChevronForward,
+    onClickLabel: String? = null,
 ) {
-    val click = if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier
+    val click = if (onClick != null) {
+        Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier
+    }
     SettingRowLayout(
         title = title,
         description = description,
