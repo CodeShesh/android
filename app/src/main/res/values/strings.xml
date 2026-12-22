@@ -98,7 +98,6 @@
     <string name="add_import">Import codes</string>
     <string name="add_import_desc">Bring codes over from another authenticator app or from a backup file</string>
     <string name="a11y_code_value">Code %1$s</string>
-    <string name="a11y_code_menu">More actions for %1$s</string>
     <plurals name="codes_bulk_selected">
         <item quantity="one">1 selected</item>
         <item quantity="other">%1$d selected</item>

@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -292,6 +293,9 @@ private fun MainContent(
         Routes.CODES -> MainTab.CODES
         else -> null
     }
+    val selectingCodes = backStack?.takeIf { route == Routes.CODES }?.let { codesEntry ->
+        codesViewModel(container, codesEntry).state.collectAsStateWithLifecycle().value.selecting
+    } == true
 
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -306,8 +310,8 @@ private fun MainContent(
                 if (shown && route != null && route != Routes.CONNECT) nav.navigate(Routes.CONNECT)
             }
             NavHost(navController = nav, startDestination = Routes.CODES) {
-                composable(Routes.CODES) {
-                    val vm = viewModel { CodesViewModel(container.core, container.accountSync, container.preferences) }
+                composable(Routes.CODES) { entry ->
+                    val vm = codesViewModel(container, entry)
                     val state by vm.state.collectAsStateWithLifecycle()
                     CodesScreen(
                         state = state,
@@ -325,6 +329,21 @@ private fun MainContent(
                                     CardAction.SELECT -> vm.startSelecting(row.code.id)
                                     CardAction.EDIT, CardAction.ASSIGN_PHONES -> nav.navigate(Routes.edit(row.code.id))
                                     CardAction.DELETE -> vm.requestBulk(BulkAction.DELETE, ids = listOf(row.code.id))
+                                }
+                            },
+                            onCopySelected = {
+                                val selected = vm.state.value.selectedCode
+                                val digits = selected?.value?.current
+                                if (selected != null && digits != null) {
+                                    clipboard.copy(digits)
+                                    vm.onCopied(selected.code.id)
+                                    vm.stopSelecting()
+                                }
+                            },
+                            onEditSelected = {
+                                vm.state.value.selectedCode?.let { selected ->
+                                    vm.stopSelecting()
+                                    nav.navigate(Routes.edit(selected.code.id))
                                 }
                             },
                             onLongPress = { vm.startSelecting(it.code.id) },
@@ -615,7 +634,7 @@ private fun MainContent(
                 }
             }
         }
-        if (linked && tab != null) {
+        if (linked && tab != null && !selectingCodes) {
             MainBottomBar(
                 selected = tab,
                 onSelect = { selected ->
@@ -687,6 +706,10 @@ private fun MainContent(
         InfoDialog(text = stringResource(ErrorText.of(code)), onDismiss = { addError = null }, icon = SheshIcons.AlertTriangle)
     }
 }
+
+@Composable
+private fun codesViewModel(container: AppContainer, codesEntry: ViewModelStoreOwner): CodesViewModel =
+    viewModel(viewModelStoreOwner = codesEntry) { CodesViewModel(container.core, container.accountSync, container.preferences) }
 
 @Composable
 private fun ShownScreen(container: AppContainer, screen: AnalyticsScreen) {

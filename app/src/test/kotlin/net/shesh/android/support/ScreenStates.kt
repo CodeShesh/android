@@ -40,6 +40,8 @@ fun codesStateFrom(core: FakeCore, labels: Set<String>? = null): CodesUiState {
 fun recordingCodesActions(onCardAction: (CodeRow, CardAction) -> Unit = { _, _ -> }) = CodesActions(
     onCopy = {},
     onCardAction = onCardAction,
+    onCopySelected = {},
+    onEditSelected = {},
     onLongPress = {},
     onToggleSelected = {},
     onSelectAll = {},

@@ -98,7 +98,6 @@
     <string name="add_import">ייבוא קודים</string>
     <string name="add_import_desc">העברת קודים מאפליקציית אימות אחרת או מקובץ גיבוי</string>
     <string name="a11y_code_value">קוד %1$s</string>
-    <string name="a11y_code_menu">פעולות נוספות עבור %1$s</string>
     <plurals name="codes_bulk_selected">
         <item quantity="one">נבחר פריט אחד</item>
         <item quantity="two">נבחרו %1$d פריטים</item>

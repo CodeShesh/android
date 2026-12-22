@@ -58,6 +58,7 @@ data class CodesUiState(
     val searchOpen: Boolean = false,
     val selecting: Boolean = false,
     val selected: Set<String> = emptySet(),
+    val selectedCode: CodeRow? = null,
     val linked: Boolean = false,
     val needsReauth: Boolean = false,
     val syncStatus: SyncStatus = SyncStatus.IDLE,
@@ -97,15 +98,18 @@ class CodesViewModel(
         val visible = codes
             .filter { matches(it, ui.filter) }
             .filter { ui.query.isBlank() || it.label.contains(ui.query, true) || it.account.contains(ui.query, true) }
+        val rowOf = { code: Code ->
+            CodeRow(
+                code = code,
+                value = vals[code.id],
+                actions = actionsFor(code, linked),
+                collectionNames = if (hidden) emptyList() else code.collectionIds.mapNotNull(collectionNames::get),
+            )
+        }
+        val onlySelectedId = ui.selected.singleOrNull()
         ui.copy(
-            rows = visible.map { code ->
-                CodeRow(
-                    code = code,
-                    value = vals[code.id],
-                    actions = actionsFor(code, linked),
-                    collectionNames = if (hidden) emptyList() else code.collectionIds.mapNotNull(collectionNames::get),
-                )
-            },
+            rows = visible.map(rowOf),
+            selectedCode = codes.firstOrNull { it.id == onlySelectedId }?.let(rowOf),
             folders = snapshot?.folders.orEmpty(),
             collections = if (hidden) emptyList() else snapshot?.collections.orEmpty(),
             collectionsHidden = hidden,
