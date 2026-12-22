@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -80,6 +81,15 @@ class SettingsTopicsTest {
             SETTINGS_OF.getValue(shown).forEach { compose.onNodeWithText(text(it)).performScrollTo().assertIsDisplayed() }
             (SETTINGS_OF - shown).values.flatten().forEach { compose.onNodeWithText(text(it)).assertDoesNotExist() }
         }
+    }
+
+    @Test
+    fun theRootsBackControlShowsNoLabelAndIsStillNamedCodes() {
+        var backs = 0
+        showRoot(actions = recordingSettingsActions(onBack = { backs++ }))
+        compose.onNodeWithText(text(R.string.nav_codes)).assertDoesNotExist()
+        compose.onNode(hasContentDescription(text(R.string.nav_codes)) and hasClickAction()).performClick()
+        assertEquals(1, backs)
     }
 
     @Test

@@ -88,8 +88,11 @@ class StringCatalogTest {
     }
 
     @Test
-    fun englishSaysConnectAndNeverSignIn() {
-        assertEquals(emptyList<String>(), handWrittenTexts(english).filter { SIGN_IN.containsMatchIn(it) })
+    fun englishSaysSignInOnlyAboutAnotherServiceInTheDeleteConfirmations() {
+        val keysThatSaySignIn = english.filterKeys { it != GENERATED_FILE }.values.flatMap { entries ->
+            entries.filterValues { entry -> entry.quantities.values.any(SIGN_IN::containsMatchIn) }.keys
+        }
+        assertEquals(DELETE_CONFIRMATIONS_ABOUT_SIGNING_IN_TO_ANOTHER_SERVICE, keysThatSaySignIn.toSet())
     }
 
     @Test
@@ -175,6 +178,13 @@ class StringCatalogTest {
         val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z%])""")
         val BARE_PRODUCT_NAME = Regex("(?<!Code )Shesh")
         val SIGN_IN = Regex("sign.in", RegexOption.IGNORE_CASE)
+        val DELETE_CONFIRMATIONS_ABOUT_SIGNING_IN_TO_ANOTHER_SERVICE = setOf(
+            "codes_bulk_delete_confirm",
+            "codes_bulk_delete_confirm_synced",
+            "codes_bulk_delete_confirm_mixed",
+            "edit_delete_confirm",
+            "edit_delete_confirm_synced",
+        )
         val DASH_LIKE: Set<Char> = (0x2010..0x2015).map { it.toChar() }.toSet() +
             setOf('\u2212', '\uFE58', '\uFE63', '\uFF0D')
     }

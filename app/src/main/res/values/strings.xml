@@ -106,12 +106,16 @@
         <item quantity="other">%1$d selected</item>
     </plurals>
     <plurals name="codes_bulk_delete_confirm">
-        <item quantity="one">Delete the selected code? This cannot be undone.</item>
-        <item quantity="other">Delete %1$d selected codes? This cannot be undone.</item>
+        <item quantity="one">Delete the selected code? The service will still ask for a verification code when you sign in, so make sure you have another way in first. This cannot be undone.</item>
+        <item quantity="other">Delete %1$d selected codes? These services will still ask for a verification code when you sign in, so make sure you have another way in to each of them first. This cannot be undone.</item>
     </plurals>
     <plurals name="codes_bulk_delete_confirm_synced">
-        <item quantity="one">Delete the selected code? You can restore it from the trash on the Code Shesh website for 30 days.</item>
-        <item quantity="other">Delete %1$d selected codes? Codes that are synced to your account can be restored from the trash on the Code Shesh website for 30 days.</item>
+        <item quantity="one">Delete the selected code? The service will still ask for a verification code when you sign in, so make sure you have another way in first. You can restore the code from the trash on the Code Shesh website for 30 days.</item>
+        <item quantity="other">Delete %1$d selected codes? These services will still ask for a verification code when you sign in, so make sure you have another way in to each of them first. Codes that are synced to your account can be restored from the trash on the Code Shesh website for 30 days.</item>
+    </plurals>
+    <plurals name="codes_bulk_delete_confirm_mixed">
+        <item quantity="one">Delete %1$d selected codes? These services will still ask for a verification code when you sign in, so make sure you have another way in to each of them first. Codes that are synced to your account can be restored from the trash on the Code Shesh website for 30 days. The other codes cannot be restored.</item>
+        <item quantity="other">Delete %1$d selected codes? These services will still ask for a verification code when you sign in, so make sure you have another way in to each of them first. Codes that are synced to your account can be restored from the trash on the Code Shesh website for 30 days. The other codes cannot be restored.</item>
     </plurals>
     <plurals name="codes_bulk_delete_done">
         <item quantity="one">1 code deleted</item>

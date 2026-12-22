@@ -172,7 +172,7 @@ class CodesAccessibilityTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun theLocalLineAndItsConnectTextHaveFullTouchTargets() {
+    fun theLocalLineAndItsConnectButtonHaveFullTouchTargets() {
         show(codesStateFrom(unlockedFakeCore()))
         assertFullTouchTarget(R.string.sync_local)
         assertFullTouchTarget(R.string.sync_connect)

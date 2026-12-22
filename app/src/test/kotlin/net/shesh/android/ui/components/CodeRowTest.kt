@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -48,6 +49,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -82,6 +84,7 @@ class CodeRowTest {
         onLongClick: (() -> Unit)? = null,
         account: String = ACCOUNT,
         organizationTag: String? = null,
+        warningTag: String? = null,
     ) {
         CodeRow(
             label = label,
@@ -98,6 +101,7 @@ class CodeRowTest {
             selected = selected,
             copiedLabel = copiedLabel,
             organizationTag = organizationTag,
+            warningTag = warningTag,
         )
     }
 
@@ -110,6 +114,9 @@ class CodeRowTest {
 
     private fun widthOfText(text: String): Int =
         compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode().size.width
+
+    private fun boundsOfText(text: String): Rect =
+        compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
     private fun isCut(text: String): Boolean {
         val results = mutableListOf<TextLayoutResult>()
@@ -235,6 +242,41 @@ class CodeRowTest {
     }
 
     @Test
+    fun aSyncErrorMarkerLeavesTheRestOfTheLineToALongAccount() {
+        show { Row(label = LONG, stacked = true, account = LONG_ACCOUNT, warningTag = WARNING) }
+
+        assertFalse(isCut(WARNING))
+        assertTrue(isCut(LONG_ACCOUNT))
+        assertTrue(widthOfText(LONG_ACCOUNT) > widthOfText(LONG) / 2)
+    }
+
+    @Test
+    fun theSyncErrorMarkerBesideAnAccountHasRoomForItsIconBeforeItsText() {
+        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, warningTag = WARNING) }
+
+        val gapAndIcon = with(compose.density) { (ACCOUNT_TAG_GAP + TAG_ICON).toPx() }
+        assertTrue(boundsOfText(WARNING).left - boundsOfText(SHORT_ACCOUNT).right >= gapAndIcon)
+    }
+
+    @Test
+    fun theSyncErrorMarkerOnItsOwnLineHasRoomForItsIconBeforeItsText() {
+        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, organizationTag = SHORT_TAG, warningTag = WARNING) }
+
+        val icon = with(compose.density) { TAG_ICON.toPx() }
+        assertTrue(boundsOfText(WARNING).top >= boundsOfText(SHORT_ACCOUNT).bottom)
+        assertTrue(boundsOfText(WARNING).left - boundsOfText(SHORT_ACCOUNT).left >= icon)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theSyncErrorMarkerIsShownWholeBesideAShortAccountAtDoubleFontSizeOnAWidePhone() {
+        show(fontScale = 2f) { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, warningTag = WARNING) }
+
+        assertFalse(isCut(WARNING))
+        assertFalse(isCut(SHORT_ACCOUNT))
+    }
+
+    @Test
     fun longNameKeepsTheRowHeightAtDoubleFontSize() {
         show(LayoutDirection.Rtl, fontScale = 2f) {
             Row(label = SHORT, stacked = true)
@@ -295,6 +337,7 @@ class CodeRowTest {
         const val LONG_ACCOUNT = "a.very.long.account.name.that.cannot.fit@example.com"
         const val SHORT_TAG = "Acme"
         const val LONG_TAG = "Northwind International Holdings and Partners"
+        const val WARNING = "Sync error"
         const val DIGITS = "123456"
         const val NEXT_DIGITS = "654321"
         const val SECONDS_LEFT = 20
@@ -306,5 +349,7 @@ class CodeRowTest {
         const val POP_DIRECTIONAL_ISOLATE = '\u2069'
         val ROW_MIN_HEIGHT = 68.dp
         val NARROW = 40.dp
+        val ACCOUNT_TAG_GAP = 8.dp
+        val TAG_ICON = 12.dp
     }
 }

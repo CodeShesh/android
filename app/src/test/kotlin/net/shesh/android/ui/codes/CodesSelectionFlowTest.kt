@@ -97,6 +97,38 @@ class CodesSelectionFlowTest : CodesAppTest() {
     }
 
     @Test
+    fun deletingSeveralSyncedCodesAsksWithTheTrashText() {
+        open(FakeScenario.LINKED)
+        longPress(GITHUB)
+        row(GOOGLE).press()
+
+        barAction(R.string.codes_bulk_delete).press()
+
+        compose.onNodeWithText(plural(R.plurals.codes_bulk_delete_confirm_synced, 2)).assertExists()
+    }
+
+    @Test
+    fun deletingASyncedCodeWithACodeOnlyOnThisPhoneSaysTheOtherCodesCannotBeRestored() {
+        open(FakeScenario.LINKED)
+        longPress(GITHUB)
+        row(ROUTER).press()
+
+        barAction(R.string.codes_bulk_delete).press()
+
+        compose.onNodeWithText(plural(R.plurals.codes_bulk_delete_confirm_mixed, 2)).assertExists()
+    }
+
+    @Test
+    fun deletingACodeOnlyOnThisPhoneAsksWithTheTextThatCannotBeUndone() {
+        open(FakeScenario.LINKED)
+        longPress(ROUTER)
+
+        barAction(R.string.codes_bulk_delete).press()
+
+        compose.onNodeWithText(plural(R.plurals.codes_bulk_delete_confirm, 1)).assertExists()
+    }
+
+    @Test
     fun aSecondSelectedCodeLeavesFoldersPhonesAndDelete() {
         open(FakeScenario.LINKED)
         longPress(GITHUB)

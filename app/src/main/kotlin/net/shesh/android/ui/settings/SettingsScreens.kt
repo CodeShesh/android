@@ -115,6 +115,7 @@ internal fun SettingsPage(
     backLabel: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    backLabelShown: Boolean = true,
     errorCode: String? = null,
     onDismissError: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -126,7 +127,7 @@ internal fun SettingsPage(
             .background(SheshTheme.colors.page)
             .navigationBarsPadding(),
     ) {
-        NavigationHeader(title = title, backLabel = backLabel, onBack = onBack)
+        NavigationHeader(title = title, backLabel = backLabel, backLabelShown = backLabelShown, onBack = onBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -216,6 +217,7 @@ fun SettingsScreen(
         backLabel = stringResource(R.string.nav_codes),
         onBack = actions.onBack,
         modifier = modifier,
+        backLabelShown = false,
         errorCode = state.errorCode,
         onDismissError = actions.onDismissError,
     ) {

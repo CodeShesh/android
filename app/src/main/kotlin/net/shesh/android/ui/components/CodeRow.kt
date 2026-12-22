@@ -149,13 +149,7 @@ private fun CodeUnderLine(nextCode: String?, copiedLabel: String?) {
 
 @Composable
 private fun WarningTag(text: String) {
-    Text(
-        text = text,
-        style = SheshTheme.type.rowTag,
-        color = SheshTheme.colors.urgent,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+    PillTag(text = text, icon = SheshIcons.AlertTriangle, tone = TagTone.URGENT)
 }
 
 @Composable
@@ -280,7 +274,7 @@ fun CodeRow(
                     )
                     if (organizationTag != null && warningTag != null) WarningTag(text = warningTag)
                     collectionNames.forEach { name ->
-                        PillTag(text = name, icon = SheshIcons.Folder, muted = true)
+                        PillTag(text = name, icon = SheshIcons.Folder, tone = TagTone.MUTED)
                     }
                 }
                 if (!stacked) {

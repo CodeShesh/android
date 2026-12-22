@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,6 +74,7 @@ import net.shesh.android.ui.components.MenuHeader
 import net.shesh.android.ui.components.MenuItem
 import net.shesh.android.ui.components.NoteBlock
 import net.shesh.android.ui.components.OptionRow
+import net.shesh.android.ui.components.PillButton
 import net.shesh.android.ui.components.SearchField
 import net.shesh.android.ui.components.SelectionTopBar
 import net.shesh.android.ui.components.SheetHeadRow
@@ -134,6 +137,7 @@ private val AddButtonClearance = 96.dp
 private val SelectionListClearance = 16.dp
 private val ToastLift = 16.dp
 private val StatusMinHeight = 26.dp
+private val LocalHeaderInlineMinWidth = 360.dp
 private val StatusMark = 6.dp
 private val StatusSpinner = 10.dp
 private val HintGlyph = 13.dp
@@ -187,7 +191,7 @@ fun CodesScreen(
     ) {
         val fontScale = LocalDensity.current.fontScale
         val stacked = maxWidth.value / fontScale < INLINE_CARD_MIN_WIDTH
-        val largeText = fontScale > LARGE_TEXT_SCALE
+        val stackedHeader = fontScale > LARGE_TEXT_SCALE || (!state.linked && maxWidth < LocalHeaderInlineMinWidth)
         val notesMaxHeight = maxHeight * NOTES_MAX_SHARE
         Column(modifier = Modifier.fillMaxSize()) {
             if (state.selecting) {
@@ -200,7 +204,7 @@ fun CodesScreen(
                     onSelectAll = actions.onSelectAll,
                 )
             } else {
-                CodesHeader(state = state, actions = actions, largeText = largeText)
+                CodesHeader(state = state, actions = actions, stacked = stackedHeader)
             }
             SearchRow(state = state, actions = actions)
             FilterRow(state = state, actions = actions)
@@ -284,12 +288,12 @@ fun CodesScreen(
 private fun CodesHeader(
     state: CodesUiState,
     actions: CodesActions,
-    largeText: Boolean,
+    stacked: Boolean,
 ) {
     val edges = Modifier
         .fillMaxWidth()
         .padding(start = HeaderStartEdge, end = HeaderEndEdge, top = 8.dp, bottom = 2.dp)
-    if (largeText) {
+    if (stacked) {
         Column(modifier = edges) {
             HeaderBrand(state = state, actions = actions)
             HeaderTools(actions = actions, modifier = Modifier.align(Alignment.End))
@@ -387,18 +391,18 @@ private fun StatusDot(color: Color) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LocalVaultLine(onConnect: () -> Unit) {
     val colors = SheshTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         StatusLine(
             text = stringResource(R.string.sync_local),
             color = colors.ink2,
             onClick = onConnect,
-            modifier = Modifier.weight(1f, fill = false),
             mark = { StatusDot(color = colors.ink3) },
         )
-        StatusLine(text = stringResource(R.string.sync_connect), color = colors.accentText, onClick = onConnect)
+        PillButton(text = stringResource(R.string.sync_connect), onClick = onConnect, filled = true, prominent = true)
     }
 }
 
@@ -919,7 +923,11 @@ private fun BulkConfirmDialog(
         } else {
             ConfirmDialog(
                 text = pluralStringResource(
-                    if (preview.syncedToTrash > 0) R.plurals.codes_bulk_delete_confirm_synced else R.plurals.codes_bulk_delete_confirm,
+                    when {
+                        preview.syncedToTrash == 0 -> R.plurals.codes_bulk_delete_confirm
+                        preview.localDeletedForGood == 0 -> R.plurals.codes_bulk_delete_confirm_synced
+                        else -> R.plurals.codes_bulk_delete_confirm_mixed
+                    },
                     preview.changed,
                     preview.changed,
                 ),

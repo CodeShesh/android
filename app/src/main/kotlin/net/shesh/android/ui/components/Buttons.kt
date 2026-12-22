@@ -39,6 +39,7 @@ private val GlyphButtonVisual = 38.dp
 private val SmallGlyphButtonVisual = 32.dp
 private val GlyphSize = 22.dp
 private val SmallGlyphSize = 19.dp
+private val ProminentPillHeight = 40.dp
 
 @Composable
 private fun ButtonContent(
@@ -275,20 +276,30 @@ fun PillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
+    prominent: Boolean = false,
 ) {
     val colors = SheshTheme.colors
+    val type = SheshTheme.type
     TouchTarget(onClick = onClick, modifier = modifier) { source ->
         Box(
             modifier = Modifier
                 .clip(SheshTheme.shapes.pill)
                 .background(if (filled) colors.accent else colors.accentTint)
                 .indication(source, LocalIndication.current)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .then(
+                    if (prominent) {
+                        Modifier
+                            .heightIn(min = ProminentPillHeight)
+                            .padding(horizontal = 18.dp)
+                    } else {
+                        Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = text,
-                style = SheshTheme.type.buttonMini,
+                style = if (prominent) type.textButtonStrong else type.buttonMini,
                 color = if (filled) colors.onAccent else colors.accentText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

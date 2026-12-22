@@ -79,15 +79,21 @@ fun FilterPill(
     }
 }
 
+enum class TagTone { ACCENT, MUTED, URGENT }
+
 @Composable
 fun PillTag(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    muted: Boolean = false,
+    tone: TagTone = TagTone.ACCENT,
 ) {
     val colors = SheshTheme.colors
-    val contentColor = if (muted) colors.ink2 else colors.accentText
+    val contentColor = when (tone) {
+        TagTone.ACCENT -> colors.accentText
+        TagTone.MUTED -> colors.ink2
+        TagTone.URGENT -> colors.urgent
+    }
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(3.dp),

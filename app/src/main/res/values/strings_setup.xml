@@ -79,8 +79,8 @@
     <string name="edit_phone_primary">Primary</string>
     <string name="edit_save">Save</string>
     <string name="edit_delete">Delete</string>
-    <string name="edit_delete_confirm">Delete the code for %1$s?</string>
-    <string name="edit_delete_confirm_synced">Delete the code for %1$s? You can restore it from the trash on the Code Shesh website for 30 days.</string>
+    <string name="edit_delete_confirm">Delete the code for %1$s? The service will still ask for a verification code when you sign in, so make sure you have another way in first. This cannot be undone.</string>
+    <string name="edit_delete_confirm_synced">Delete the code for %1$s? The service will still ask for a verification code when you sign in, so make sure you have another way in first. You can restore the code from the trash on the Code Shesh website for 30 days.</string>
     <string name="edit_shared_notice">This code belongs to %1$s. Its name, its logo and its secret are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
     <string name="edit_shared_notice_generic">This code belongs to your organization. Its name, its logo and its secret are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
     <string name="edit_reveal">Reveal secret key</string>
