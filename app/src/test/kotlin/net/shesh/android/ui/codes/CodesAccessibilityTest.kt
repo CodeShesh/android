@@ -36,6 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class CodesAccessibilityTest {
@@ -65,6 +66,13 @@ class CodesAccessibilityTest {
         val visibleText = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }
         description.isBlank() && visibleText.isBlank() && SemanticsActions.SetText !in config
     }.map { it.config }
+
+    private fun assertFullTouchTarget(textId: Int) {
+        val minimum = with(compose.density) { TOUCH_TARGET.toPx() } - PIXEL_TOLERANCE
+        val touchBounds = compose.onNode(hasText(text(textId)) and hasClickAction()).fetchSemanticsNode().touchBoundsInRoot
+        assertTrue("touch height ${touchBounds.height} of ${text(textId)}", touchBounds.height >= minimum)
+        assertTrue("touch width ${touchBounds.width} of ${text(textId)}", touchBounds.width >= minimum)
+    }
 
     private fun showOneSelectedCodeOfALinkedVault() {
         val core = unlockedFakeCore(FakeScenario.LINKED)
@@ -139,6 +147,7 @@ class CodesAccessibilityTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun everySelectionActionIsALabelledButtonWithAFullTouchTarget() {
         showOneSelectedCodeOfALinkedVault()
         assertEquals(ENGLISH_COPY, text(R.string.menu_copy_code))
@@ -147,10 +156,26 @@ class CodesAccessibilityTest {
 
     @Test
     @Config(qualifiers = "iw")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun everySelectionActionIsALabelledButtonWithAFullTouchTargetInHebrew() {
         showOneSelectedCodeOfALinkedVault()
         assertEquals(HEBREW_COPY, text(R.string.menu_copy_code))
         assertEverySelectionActionIsALabelledButtonWithAFullTouchTarget()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theSyncLineOfAConnectedVaultHasAFullTouchTarget() {
+        show(codesStateFrom(unlockedFakeCore(FakeScenario.LINKED)))
+        assertFullTouchTarget(R.string.sync_synced)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theLocalLineAndItsConnectTextHaveFullTouchTargets() {
+        show(codesStateFrom(unlockedFakeCore()))
+        assertFullTouchTarget(R.string.sync_local)
+        assertFullTouchTarget(R.string.sync_connect)
     }
 
     private companion object {
@@ -159,6 +184,7 @@ class CodesAccessibilityTest {
         const val MIN_CLICKABLE = 8
         const val ENGLISH_COPY = "Copy code"
         const val HEBREW_COPY = "העתקת קוד"
+        const val PIXEL_TOLERANCE = 0.5f
         val TOUCH_TARGET = 48.dp
     }
 }
