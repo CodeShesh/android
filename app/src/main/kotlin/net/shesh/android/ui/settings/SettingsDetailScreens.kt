@@ -292,7 +292,7 @@ fun AboutScreen(
 ) {
     val colors = SheshTheme.colors
     SettingsPage(
-        title = stringResource(R.string.about_title),
+        title = stringResource(R.string.settings_about),
         backLabel = stringResource(R.string.settings_section_about),
         onBack = onBack,
         modifier = modifier,

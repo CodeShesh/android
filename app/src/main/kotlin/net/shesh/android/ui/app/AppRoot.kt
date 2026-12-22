@@ -43,17 +43,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.shesh.android.AppContainer
+import net.shesh.android.R
 import net.shesh.android.account.LinkState
 import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.AnalyticsScreen
@@ -166,7 +165,7 @@ fun AppRoot(container: AppContainer) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(SheshTheme.colors.bgPrimary)
+                    .background(SheshTheme.colors.page)
                     .windowInsetsPadding(WindowInsets.statusBars),
             ) {
                 when {
@@ -517,6 +516,7 @@ private fun MainContent(
                     val state by vm.state.collectAsStateWithLifecycle()
                     FoldersScreen(
                         state = state,
+                        backLabel = parentLabel(nav),
                         actions = FoldersActions(
                             onCreate = vm::startCreate,
                             onRename = vm::startRename,
@@ -551,6 +551,7 @@ private fun MainContent(
                     val openImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), readPicked)
                     ImportScreen(
                         state = state,
+                        backLabel = parentLabel(nav),
                         actions = ImportActions(
                             onSource = vm::chooseSource,
                             onPickFile = { openFile.launch(arrayOf(PlatformKeys.MIME_ANY)) },
@@ -585,6 +586,7 @@ private fun MainContent(
                     LaunchedEffect(state.file) { vm.startSaving()?.let(save::launch) }
                     ExportScreen(
                         state = state,
+                        backLabel = parentLabel(nav),
                         actions = ExportActions(
                             onFormatChange = vm::onFormatChange,
                             onAcknowledgedChange = vm::onAcknowledgedChange,
@@ -710,6 +712,18 @@ private fun MainContent(
 @Composable
 private fun codesViewModel(container: AppContainer, codesEntry: ViewModelStoreOwner): CodesViewModel =
     viewModel(viewModelStoreOwner = codesEntry) { CodesViewModel(container.core, container.accountSync, container.preferences) }
+
+@Composable
+private fun parentLabel(nav: NavHostController): String {
+    val parent = remember { nav.previousBackStackEntry?.destination?.route }
+    return stringResource(
+        when (parent) {
+            Routes.CODES -> R.string.nav_codes
+            Routes.SETTINGS_TOPIC_PATTERN -> R.string.settings_section_data
+            else -> R.string.common_back
+        },
+    )
+}
 
 @Composable
 private fun ShownScreen(container: AppContainer, screen: AnalyticsScreen) {
