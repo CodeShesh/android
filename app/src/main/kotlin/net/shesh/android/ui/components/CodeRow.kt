@@ -299,6 +299,7 @@ fun CodeRow(
     selected: Boolean = false,
     copiedLabel: String? = null,
     organizationTag: String? = null,
+    collectionNames: List<String> = emptyList(),
     warningTag: String? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
@@ -320,7 +321,7 @@ fun CodeRow(
         copiedLabel = copiedLabel,
         organizationTag = organizationTag,
         warningTag = warningTag,
-        collectionNames = emptyList(),
+        collectionNames = collectionNames,
         accessibilityActions = accessibilityActions,
         containerShape = RectangleShape,
         containerColor = Color.Transparent,
