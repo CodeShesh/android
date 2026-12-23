@@ -48,15 +48,15 @@ data class BrandInitials(val letters: List<String>, val rightToLeft: Boolean) {
 
 fun brandInitials(label: String): BrandInitials {
     val name = label.filterNot { it in BIDI_CONTROLS }
-    val words = wordsOf(name)
+    val words = wordsOf(name).map(::lettersAndDigitsOf).filter { it.isNotEmpty() }
     val letters = when (words.size) {
         0 -> listOf(MISSING_INITIAL)
-        1 -> firstGraphemes(words[0], 2)
-        else -> firstGraphemes(words[0], 1) + firstGraphemes(words[1], 1)
+        1 -> words[0].take(2)
+        else -> listOf(words[0].first(), words[1].first())
     }
     return BrandInitials(
         letters = letters.map(::upperCaseByCodePoint),
-        rightToLeft = words.isNotEmpty() && !Bidi(name, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight(),
+        rightToLeft = !Bidi(letters.joinToString(""), Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight(),
     )
 }
 
@@ -75,18 +75,19 @@ private fun wordsOf(name: String): List<String> {
     return words
 }
 
-private fun firstGraphemes(word: String, count: Int): List<String> {
+private fun lettersAndDigitsOf(word: String): List<String> {
     val breaker = BreakIterator.getCharacterInstance()
     breaker.setText(word)
-    val graphemes = mutableListOf<String>()
+    val found = mutableListOf<String>()
     var start = breaker.first()
     var end = breaker.next()
-    while (end != BreakIterator.DONE && graphemes.size < count) {
-        graphemes += word.substring(start, end)
+    while (end != BreakIterator.DONE) {
+        val grapheme = word.substring(start, end)
+        if (grapheme.codePoints().anyMatch(Character::isLetterOrDigit)) found += grapheme
         start = end
         end = breaker.next()
     }
-    return graphemes
+    return found
 }
 
 private fun upperCaseByCodePoint(text: String): String = buildString {

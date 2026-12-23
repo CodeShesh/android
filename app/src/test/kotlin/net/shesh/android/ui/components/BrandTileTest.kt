@@ -89,7 +89,7 @@ class BrandTileTest {
                 "  Blue   Harbor" to "BH",
                 "Blue\u00A0Harbor" to "BH",
                 "בנק הפועלים" to "בה",
-                "(Work) mail" to "(M",
+                "(Work) mail" to "WM",
                 "2 Bank" to "2B",
             ),
         )
@@ -111,18 +111,79 @@ class BrandTileTest {
     }
 
     @Test
-    fun aLetterWithItsMarksAndAJoinedEmojiEachCountAsOne() {
+    fun aLetterWithItsMarksCountsAsOne() {
         assertEquals(listOf(SHIN_WITH_ITS_MARKS, "\u05DC"), letters("$SHIN_WITH_ITS_MARKS\u05DC\u05D5\u05B9\u05DD"))
-        assertEquals(listOf(FAMILY, "C"), letters("$FAMILY Club"))
-        assertEquals(listOf(FAMILY, "C"), letters("${FAMILY}Club"))
-        assertEquals(listOf(FLAG, "B"), letters("$FLAG Bank"))
-        assertEquals(listOf(FLAG, "B"), letters("${FLAG}Bank"))
+    }
+
+    @Test
+    fun aWordWithoutALetterOrDigitIsSkipped() {
+        assertInitials(mapOf("Acme - Work" to "AW"))
+    }
+
+    @Test
+    fun aSignBeforeTheLetterOfAWordIsSkipped() {
+        assertInitials(mapOf("(Acme) Work" to "AW"))
+    }
+
+    @Test
+    fun signsBeforeHebrewLettersAreSkipped() {
+        assertInitials(mapOf("מפעל - (הים)" to "מה"))
+    }
+
+    @Test
+    fun aDigitCountsAsALetter() {
+        assertInitials(mapOf("#1 Bank" to "1B"))
+    }
+
+    @Test
+    fun oneWordInBracketsGivesItsFirstTwoLetters() {
+        assertInitials(mapOf("(Acme)" to "AC"))
+    }
+
+    @Test
+    fun oneWordWithASignInsideGivesItsFirstTwoLettersOrDigits() {
+        assertInitials(mapOf("A-1" to "A1"))
+    }
+
+    @Test
+    fun oneWordBesideASeparatorGivesItsFirstTwoLetters() {
+        assertInitials(mapOf("- Acme" to "AC"))
+    }
+
+    @Test
+    fun aNameOfSignsOnlyGivesAQuestionMark() {
+        assertInitials(mapOf("*** -:" to "?", "*** -" to "?"))
+    }
+
+    @Test
+    fun aNameOfEmojiOnlyGivesAQuestionMark() {
+        assertInitials(mapOf("$ROCKET $LOCK" to "?", FAMILY to "?", FLAG to "?"))
+    }
+
+    @Test
+    fun anEmojiBeforeTheNameIsSkipped() {
+        assertInitials(mapOf("$ROCKET Acme Work" to "AW", "$FLAG Bank" to "BA", "${FLAG}Bank" to "BA"))
+    }
+
+    @Test
+    fun aJoinedEmojiIsSkippedAsAWhole() {
+        assertInitials(mapOf("$FAMILY Club" to "CL", "${FAMILY}Club" to "CL"))
+    }
+
+    @Test
+    fun aLetterOutsideTheBasicPlaneIsNotCutInHalf() {
+        assertInitials(mapOf("${DESERET_LETTER}ship" to "${DESERET_LETTER}S"))
     }
 
     @Test
     fun theDirectionFollowsTheFirstStrongLetterOfTheName() {
         val expected = mapOf("1.בנק" to true, "בנק 1" to true, "Bank בנק" to false, "12345" to false, "" to false)
         assertEquals(expected, expected.mapValues { (label, _) -> brandInitials(label).rightToLeft })
+    }
+
+    @Test
+    fun aSkippedFlagDoesNotSetTheDirection() {
+        assertEquals(BrandInitials(listOf("1", "ב"), rightToLeft = true), brandInitials("$FLAG 1 בנק"))
     }
 
     @Test
@@ -194,6 +255,9 @@ class BrandTileTest {
         const val SHIN_WITH_ITS_MARKS = "\u05E9\u05C1\u05B8"
         const val FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
         const val FLAG = "\uD83C\uDDEE\uD83C\uDDF1"
+        const val ROCKET = "\uD83D\uDE80"
+        const val LOCK = "\uD83D\uDD12"
+        const val DESERET_LETTER = "\uD801\uDC00"
         const val PIXEL = 1f
         const val LOAD_LIMIT_MILLIS = 10_000L
         val WIDE_PAIRS = listOf("Wide Web" to "WW", "Mint Works" to "MW")
