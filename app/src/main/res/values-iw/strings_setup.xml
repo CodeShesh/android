@@ -56,7 +56,7 @@
     <string name="edit_logo">בחירת לוגו</string>
     <string name="edit_logo_pick">בחירת לוגו</string>
     <string name="edit_logo_auto">נבחר אוטומטית לפי שם השירות</string>
-    <string name="edit_logo_none_hint">מוצגת האות הראשונה של שם השירות</string>
+    <string name="edit_logo_none_hint">מוצגות שתי אותיות משם השירות</string>
     <string name="edit_logo_search">חיפוש לוגו...</string>
     <string name="edit_logo_no_results">לא נמצא לוגו</string>
     <string name="edit_logo_more">מציג %1$d תוצאות ראשונות. הוסיפו אותיות לחיפוש מדויק</string>

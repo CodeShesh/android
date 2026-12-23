@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.shesh.android.R
 import net.shesh.android.core.Code
@@ -102,6 +104,7 @@ private const val CHIP_NAME_SEPARATOR = ", "
 private val PhoneTile = 40.dp
 private val PhoneGlyph = 22.dp
 private val PhoneRowVertical = 11.dp
+private val PhoneNumberMinSize = 7.sp
 private val TagPosition = 18.dp
 private val LoadingSpinner = 28.dp
 private val LoadingSpinnerStroke = 3.dp
@@ -305,6 +308,10 @@ private fun PhoneHeadRow(
                     text = number,
                     style = SheshTheme.type.rowName.copy(textDirection = TextDirection.Ltr),
                     color = colors.ink,
+                    autoSize = TextAutoSize.StepBased(minFontSize = PhoneNumberMinSize, maxFontSize = SheshTheme.type.rowName.fontSize),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),

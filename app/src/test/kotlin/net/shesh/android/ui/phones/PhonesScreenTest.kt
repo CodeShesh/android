@@ -473,6 +473,49 @@ class PhonesScreenTest {
         assertChipsStayInsideTheirCard()
     }
 
+    private fun assertEveryNumberShowsWholeOnOneLine() {
+        var width by mutableStateOf(NUMBER_WIDTHS.first())
+        var number by mutableStateOf(NUMBERS.first())
+        compose.setContent {
+            WithFontScale(DOUBLE) {
+                SheshTheme(dark = false) {
+                    Column {
+                        Box(modifier = Modifier.width(width)) {
+                            PhonesScreen(state = PhonesUiState(phones = listOf(phone.copy(number = number))), actions = actions)
+                        }
+                    }
+                }
+            }
+        }
+        val problems = NUMBER_WIDTHS.flatMap { shownWidth ->
+            NUMBERS.mapNotNull { shownNumber ->
+                width = shownWidth
+                number = shownNumber
+                compose.waitForIdle()
+                val text = compose.onNodeWithText(shownNumber.ltrIsolated(), useUnmergedTree = true).fetchSemanticsNode()
+                val layout = layoutOf(text)
+                val inTheCard = isWithinTheSidesOf(placeOf(text), placeOf(allCodesSwitch))
+                "$shownNumber at $shownWidth: ${layout.lineCount} lines, cut ${isCut(layout)}, in the card $inTheCard"
+                    .takeIf { layout.lineCount != 1 || isCut(layout) || !inTheCard }
+            }
+        }
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun atTheLargestFontAPhoneNumberShowsWholeOnOneLine() {
+        assertEveryNumberShowsWholeOnOneLine()
+    }
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun atTheLargestFontAPhoneNumberShowsWholeOnOneLineInHebrew() {
+        assertEveryNumberShowsWholeOnOneLine()
+    }
+
     @Test
     fun aPersonalCodeCannotBeConfirmedWhileThePageIsLoading() {
         val pinned = phone.copy(hasPin = true)
@@ -575,6 +618,8 @@ class PhonesScreenTest {
         const val DOUBLE = 2f
         const val PIXEL = 1f
         val CHIP_WIDTHS = listOf(280.dp, 320.dp, 360.dp)
+        val NUMBER_WIDTHS = listOf(360.dp, 411.dp)
+        val NUMBERS = listOf(PHONE_NUMBER, "+1 555-555-0100", "+155555501000000")
         val TOUCH_TARGET = 48.dp
     }
 }
