@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.sp
 import net.shesh.android.ui.theme.SheshTheme
 
 private const val DISABLED_ALPHA = 0.38f
-private const val SIDE_SLOT_SHARE = 1f / 3
+private const val SIDE_SLOT_SHARE = 0.4f
 private const val TITLE_MAX_LINES = 3
 private val BarMinHeight = 52.dp
 private val BarEdge = 4.dp
@@ -79,10 +79,10 @@ internal fun BarTextAction(
 internal fun ThreeSlotBar(
     title: String,
     modifier: Modifier = Modifier,
+    titleMaxLines: Int = TITLE_MAX_LINES,
     start: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
-    val oneLineForEachWord = title.split(' ').count { it.isNotEmpty() }.coerceIn(1, TITLE_MAX_LINES)
     Layout(
         content = {
             Box { start?.invoke() }
@@ -92,7 +92,7 @@ internal fun ThreeSlotBar(
                 style = SheshTheme.type.barTitle,
                 color = SheshTheme.colors.ink,
                 autoSize = TextAutoSize.StepBased(minFontSize = BarTitleMinSize, maxFontSize = SheshTheme.type.barTitle.fontSize),
-                maxLines = oneLineForEachWord,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
@@ -104,13 +104,13 @@ internal fun ThreeSlotBar(
             .padding(horizontal = BarEdge),
     ) { measurables, constraints ->
         val width = constraints.maxWidth
-        val sideConstraints = constraints.copy(minWidth = 0, minHeight = 0, maxWidth = (width * SIDE_SLOT_SHARE).toInt())
-        val startSlot = measurables[0].measure(sideConstraints)
-        val endSlot = measurables[2].measure(sideConstraints)
-        val side = maxOf(startSlot.width, endSlot.width)
-        val titleSlot = measurables[1].measure(
-            constraints.copy(minWidth = 0, minHeight = 0, maxWidth = (width - side * 2).coerceAtLeast(0)),
-        )
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val sideLimit = (width * SIDE_SLOT_SHARE).toInt()
+        val sides = listOf(measurables[0], measurables[2])
+        val sideWrappedToItsLongestWord = sides.maxOf { it.minIntrinsicWidth(constraints.maxHeight) }.coerceAtMost(sideLimit)
+        val titleSlot = measurables[1].measure(loose.copy(maxWidth = (width - sideWrappedToItsLongestWord * 2).coerceAtLeast(0)))
+        val sideRoom = ((width - titleSlot.width) / 2).coerceAtMost(sideLimit)
+        val (startSlot, endSlot) = sides.map { it.measure(loose.copy(maxWidth = sideRoom)) }
         val height = maxOf(startSlot.height, endSlot.height, titleSlot.height, constraints.minHeight)
         layout(width, height) {
             startSlot.placeRelative(0, (height - startSlot.height) / 2)
@@ -132,6 +132,7 @@ fun SelectionTopBar(
     ThreeSlotBar(
         title = title,
         modifier = modifier,
+        titleMaxLines = title.split(' ').count { it.isNotEmpty() }.coerceIn(1, TITLE_MAX_LINES),
         start = { BarTextAction(text = doneLabel, onClick = onDone) },
         end = { BarTextAction(text = selectAllLabel, onClick = onSelectAll) },
     )

@@ -95,9 +95,13 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
         if (current.working || phone.isDisabled || !current.differs(phone)) return
         val selection = current.codesOf(phone).toSelection()
         _state.update { it.copy(saveErrors = it.saveErrors - phoneId) }
-        launchBusy({ code -> _state.update { it.copy(saveErrors = it.saveErrors + (phoneId to code)) } }) {
-            core.setPhoneCodes(phone, selection)
-            _state.update { it.withSaved(phoneId, selection) }
+        launchBusy(::setLoadError) {
+            try {
+                core.setPhoneCodes(phone, selection)
+                _state.update { it.withSaved(phoneId, selection) }
+            } catch (e: CoreException) {
+                _state.update { it.copy(saveErrors = it.saveErrors + (phoneId to e.code)) }
+            }
             refreshAfterWrite()
         }
     }

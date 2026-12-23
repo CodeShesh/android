@@ -246,7 +246,7 @@ class PhonesViewModelTest {
     }
 
     @Test
-    fun aFailedSaveKeepsTheDraftAndMarksOnlyThatPhone() {
+    fun aFailedSaveKeepsTheDraftMarksOnlyThatPhoneAndReadsThePhonesAgain() {
         val page = Page { it.take(2) }
         page.model.setAllCodes(page.first, true)
         page.tick(page.second, page.ids[4])
@@ -259,7 +259,48 @@ class PhonesViewModelTest {
         assertNull(page.state.loadError)
         assertNull(page.state.errorCode)
         assertFalse(page.state.working)
-        assertEquals(1, page.core.reads)
+        assertEquals(2, page.core.reads)
+        assertEquals(1, page.core.sent.size)
+    }
+
+    @Test
+    fun aSaveThatReachedTheAccountBeforeItsAnswerWasLostShowsAsSaved() {
+        val page = Page { it.take(2) }
+        page.model.setAllCodes(page.first, true)
+        page.core.writeAnswerIsLost = true
+        page.save(page.first)
+        assertNull(page.phone(page.first).codeIds)
+        assertTrue(page.state.drafts.isEmpty())
+        assertTrue(page.state.saveErrors.isEmpty())
+        assertNull(page.state.loadError)
+        assertFalse(page.differs(page.first))
+        assertEquals(1, page.core.sent.size)
+
+        page.model.setAllCodes(page.first, false)
+        assertTrue(page.differs(page.first))
+    }
+
+    @Test
+    fun aFailedSaveWhoseReadAlsoFailsLeavesTheLoadErrorWhenTheCardIsPutBack() {
+        val page = Page { it.take(2) }
+        page.model.setAllCodes(page.first, true)
+        page.core.writeAnswerIsLost = true
+        page.core.readFails = true
+        page.save(page.first)
+        assertEquals(setOf(page.first), page.state.drafts.keys)
+        assertEquals(mapOf(page.first to NETWORK_ERROR), page.state.saveErrors)
+        assertEquals(NETWORK_ERROR, page.state.loadError)
+
+        page.model.setAllCodes(page.first, false)
+        assertFalse(page.differs(page.first))
+        assertTrue(page.state.saveErrors.isEmpty())
+        assertEquals(NETWORK_ERROR, page.state.loadError)
+
+        page.core.readFails = false
+        page.reload()
+        assertNull(page.state.loadError)
+        assertNull(page.phone(page.first).codeIds)
+        assertEquals(1, page.core.sent.size)
     }
 
     @Test
@@ -810,6 +851,7 @@ class PhonesViewModelTest {
         var pinWrites = 0
         var pinReveals = 0
         var writeFails = false
+        var writeAnswerIsLost = false
         var readFails = false
         var infoFails = false
         var pinFails = false
@@ -829,6 +871,7 @@ class PhonesViewModelTest {
             writeGate?.await()
             if (writeFails) throw CoreException(NETWORK_ERROR)
             fake.setPhoneCodes(phone, selection)
+            if (writeAnswerIsLost) throw CoreException(NETWORK_ERROR)
         }
 
         override suspend fun accountInfo(): AccountInfo {
