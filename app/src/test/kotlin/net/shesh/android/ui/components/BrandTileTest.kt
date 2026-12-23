@@ -21,6 +21,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import net.shesh.android.support.WithFontScale
 import net.shesh.android.support.blocking
 import net.shesh.android.ui.theme.SheshTheme
@@ -47,8 +53,18 @@ class BrandTileTest {
     private var size by mutableStateOf(TILE_SIZES.first())
     private var fontScale by mutableFloatStateOf(1f)
 
+    private val assets = ApplicationProvider.getApplicationContext<Context>().assets
+
+    private class RunsOnlyItsFirstTask : CoroutineDispatcher() {
+        private val started = AtomicBoolean()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (started.compareAndSet(false, true)) block.run()
+        }
+    }
+
     @Before
-    fun loadTheCatalog() = blocking { BrandCatalogStore.load(ApplicationProvider.getApplicationContext<Context>().assets) }
+    fun loadTheCatalog() = blocking { BrandCatalogStore.load(assets) }
 
     private fun show() = compose.setContent {
         WithFontScale(fontScale) {
@@ -136,6 +152,19 @@ class BrandTileTest {
     }
 
     @Test
+    fun aLoadWhoseCallerNeverRunsAgainDoesNotHoldTheNextLoad() {
+        val store = BrandCatalogLoader()
+        CoroutineScope(RunsOnlyItsFirstTask()).launch { store.load(assets) }
+        val loadedInTime = blocking {
+            withTimeoutOrNull(LOAD_LIMIT_MILLIS) {
+                store.load(assets)
+                store.catalog.value
+            }
+        }
+        assertNotNull(loadedInTime)
+    }
+
+    @Test
     fun aKnownBrandAndAStoredBundledLogoDrawTheirMarkWithoutLetters() {
         show()
         listOf(Tile(KNOWN_BRAND), Tile(UNKNOWN_BRAND, logo = "github")).forEach { shown ->
@@ -166,6 +195,7 @@ class BrandTileTest {
         const val FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
         const val FLAG = "\uD83C\uDDEE\uD83C\uDDF1"
         const val PIXEL = 1f
+        const val LOAD_LIMIT_MILLIS = 10_000L
         val WIDE_PAIRS = listOf("Wide Web" to "WW", "Mint Works" to "MW")
         val TILE_SIZES = listOf(40.dp, 52.dp)
         val FONT_SCALES = listOf(1f, 2f)

@@ -677,6 +677,7 @@ private fun SetPinDialog(
     SheshDialog(
         onDismissRequest = actions.onDismiss,
         title = stringResource(R.string.phones_set_pin_title),
+        dismissible = !state.busy,
         text = dialog.phone.number.ltrIsolated(),
         content = {
             DialogError(code = state.errorCode)
@@ -709,6 +710,7 @@ private fun SetPinDialog(
             text = stringResource(R.string.common_cancel),
             onClick = actions.onDismiss,
             modifier = Modifier.weight(1f),
+            enabled = !state.busy,
         )
         PrimaryButton(
             text = stringResource(R.string.phones_save),
@@ -729,6 +731,7 @@ private fun RevealPinDialog(
     SheshDialog(
         onDismissRequest = actions.onDismiss,
         title = stringResource(R.string.phones_reveal_title),
+        dismissible = !state.busy,
         text = stringResource(R.string.phones_reveal_password),
         content = {
             DialogError(code = state.errorCode)
@@ -754,6 +757,7 @@ private fun RevealPinDialog(
             text = stringResource(R.string.common_close),
             onClick = actions.onDismiss,
             modifier = Modifier.weight(1f),
+            enabled = !state.busy,
         )
         PrimaryButton(
             text = stringResource(R.string.phones_reveal_show),

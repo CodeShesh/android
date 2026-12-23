@@ -386,6 +386,53 @@ class PhonesViewModelTest {
     }
 
     @Test
+    fun theSetDialogCannotBeClosedBeforeItsAnswerAndThenShowsTheRefusal() {
+        val page = Page { it.take(2) }
+        page.openSetPin(page.first)
+        val gate = CompletableDeferred<Unit>()
+        page.core.pinGate = gate
+        page.core.pinFails = true
+        page.model.confirm()
+        main.settle()
+        val waiting = page.state
+        assertTrue(waiting.busy)
+        assertTrue(waiting.dialog is PhoneDialog.SetPin)
+
+        page.model.dismiss()
+        assertEquals(waiting, page.state)
+
+        gate.complete(Unit)
+        main.settle()
+        assertEquals(waiting.copy(busy = false, errorCode = NETWORK_ERROR), page.state)
+
+        page.model.dismiss()
+        assertEquals(PhoneDialog.None, page.state.dialog)
+        assertNull(page.state.errorCode)
+    }
+
+    @Test
+    fun theRevealDialogCannotBeClosedBeforeItsAnswerAndThenShowsTheCode() {
+        val page = Page { it.take(2) }
+        page.openRevealPin(page.first)
+        val gate = CompletableDeferred<Unit>()
+        page.core.pinGate = gate
+        page.model.confirm()
+        main.settle()
+        val waiting = page.state
+        assertTrue(waiting.busy)
+        assertTrue(waiting.dialog is PhoneDialog.RevealPin)
+
+        page.model.dismiss()
+        assertEquals(waiting, page.state)
+
+        gate.complete(Unit)
+        main.settle()
+        assertFalse(page.state.busy)
+        assertEquals(PhoneDialog.None, page.state.dialog)
+        assertEquals(page.first, page.state.revealedPin?.first)
+    }
+
+    @Test
     fun aSavedPersonalCodeClosesItsDialogEvenWhenTheReadAfterItFails() {
         val page = Page { it.take(2) }
         page.openSetPin(page.first)
@@ -516,15 +563,43 @@ class PhonesViewModelTest {
     }
 
     @Test
-    fun aDraftLeftWithTheStoredCodesNoLongerDiffers() {
-        val page = Page { it.take(1) }
-        page.tick(page.first, page.ids[1])
+    fun aDraftLeftWithTheStoredCodesReturnsToTheirOrderAndNoLongerDiffers() {
+        val page = Page { it.take(2) }
+        page.model.removeCode(page.first, page.ids[0])
+        page.tick(page.first, page.ids[2], page.ids[0])
+        assertEquals(listOf(page.ids[1], page.ids[2], page.ids[0]), page.shown(page.first).codeIds)
         assertTrue(page.differs(page.first))
-        blocking { page.fake.deleteCode(page.ids[1]) }
+
+        blocking { page.fake.deleteCode(page.ids[2]) }
         page.model.setAllCodes(page.second, true)
         page.save(page.second)
-        assertEquals(page.ids.take(1), page.shown(page.first).codeIds)
+        assertEquals(page.ids.take(2), page.shown(page.first).codeIds)
         assertFalse(page.differs(page.first))
+    }
+
+    @Test
+    fun aSaveErrorGoesWhenACodeOfItsDraftLeavesTheAccount() {
+        rereads.forEach { reread ->
+            val page = pageWithARefusedDraftOfThreeCodes()
+            blocking { page.fake.deleteCode(page.ids[1]) }
+            page.reread()
+            assertEquals(listOf(page.ids[0], page.ids[2]), page.shown(page.first).codeIds)
+            assertTrue(page.differs(page.first))
+            assertTrue(page.state.saveErrors.isEmpty())
+        }
+    }
+
+    @Test
+    fun aSaveErrorStaysWithItsDraftWhenAReadChangesNothingForItsCard() {
+        rereads.forEach { reread ->
+            val page = pageWithARefusedDraftOfThreeCodes()
+            val refused = page.state
+            val readsBefore = page.core.reads
+            page.reread()
+            assertEquals(readsBefore + 1, page.core.reads)
+            assertEquals(refused.drafts, page.state.drafts)
+            assertEquals(refused.saveErrors, page.state.saveErrors)
+        }
     }
 
     @Test
@@ -590,6 +665,17 @@ class PhonesViewModelTest {
         assertEquals(blocking { page.fake.phones() }, page.state.phones)
     }
 
+    private fun pageWithARefusedDraftOfThreeCodes(): Page {
+        val page = Page { it.take(1) }
+        page.tick(page.first, page.ids[1], page.ids[2])
+        page.core.writeFails = true
+        page.save(page.first)
+        page.core.writeFails = false
+        assertEquals(PhoneCodesDraft(all = false, codeIds = page.ids.take(3)), page.state.drafts[page.first])
+        assertEquals(mapOf(page.first to NETWORK_ERROR), page.state.saveErrors)
+        return page
+    }
+
     private fun pageWithADraftASaveErrorAndALoadError(): Page {
         val page = Page { it.take(2) }
         page.model.setAllCodes(page.first, true)
@@ -640,6 +726,14 @@ class PhonesViewModelTest {
         assertFalse(differs(first))
         assertFalse(state.working)
     }
+
+    private val rereads = listOf<Page.() -> Unit>(
+        { reload() },
+        {
+            model.setAllCodes(second, true)
+            save(second)
+        },
+    )
 
     private val personalCodeDialogs = listOf<Page.() -> Unit>(
         { openSetPin(second) },
@@ -718,8 +812,10 @@ class PhonesViewModelTest {
         var writeFails = false
         var readFails = false
         var infoFails = false
+        var pinFails = false
         var writeGate: CompletableDeferred<Unit>? = null
         var readGate: CompletableDeferred<Unit>? = null
+        var pinGate: CompletableDeferred<Unit>? = null
 
         override suspend fun phones(): List<Phone> {
             reads++
@@ -742,12 +838,19 @@ class PhonesViewModelTest {
 
         override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {
             pinWrites++
+            awaitPinAnswer()
             fake.setPhonePin(phoneId, pin, accountPassword)
         }
 
         override suspend fun revealPhonePin(phoneId: String, accountPassword: String): String {
             pinReveals++
+            awaitPinAnswer()
             return fake.revealPhonePin(phoneId, accountPassword)
+        }
+
+        private suspend fun awaitPinAnswer() {
+            pinGate?.await()
+            if (pinFails) throw CoreException(NETWORK_ERROR)
         }
     }
 

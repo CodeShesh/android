@@ -37,7 +37,8 @@ import androidx.compose.ui.unit.sp
 import net.shesh.android.ui.theme.SheshTheme
 
 private const val DISABLED_ALPHA = 0.38f
-private const val SIDE_SLOT_SHARE = 0.4f
+private const val SIDE_SLOT_SHARE = 1f / 3
+private const val TITLE_MAX_LINES = 3
 private val BarMinHeight = 52.dp
 private val BarEdge = 4.dp
 private val BarActionInset = 12.dp
@@ -81,6 +82,7 @@ internal fun ThreeSlotBar(
     start: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
+    val oneLineForEachWord = title.split(' ').count { it.isNotEmpty() }.coerceIn(1, TITLE_MAX_LINES)
     Layout(
         content = {
             Box { start?.invoke() }
@@ -90,7 +92,7 @@ internal fun ThreeSlotBar(
                 style = SheshTheme.type.barTitle,
                 color = SheshTheme.colors.ink,
                 autoSize = TextAutoSize.StepBased(minFontSize = BarTitleMinSize, maxFontSize = SheshTheme.type.barTitle.fontSize),
-                maxLines = 3,
+                maxLines = oneLineForEachWord,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )

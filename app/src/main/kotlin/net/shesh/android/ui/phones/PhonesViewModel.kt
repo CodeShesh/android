@@ -119,19 +119,19 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
         )
     }
 
-    fun dismiss() = _state.update { it.copy(dialog = PhoneDialog.None, errorCode = null) }
+    fun dismiss() = _state.update { if (it.busy) it else it.withoutDialog() }
 
     fun confirm() {
         if (_state.value.working) return
         when (val d = _state.value.dialog) {
             is PhoneDialog.SetPin -> launchBusy(::setError) {
                 core.setPhonePin(d.phone.id, d.pin, d.password)
-                dismiss()
+                _state.update { it.withoutDialog() }
                 refreshAfterWrite()
             }
             is PhoneDialog.RevealPin -> launchBusy(::setError) {
                 val pin = core.revealPhonePin(d.phone.id, d.password)
-                dismiss()
+                _state.update { it.withoutDialog() }
                 _state.update { it.copy(revealedPin = d.phone.id to pin) }
                 hidePin?.cancel()
                 hidePin = viewModelScope.launch {
@@ -205,6 +205,8 @@ private fun Phone.holding(selection: PhoneSelection): Phone = when (selection) {
 private fun Phone.hasAssignmentOf(other: Phone): Boolean =
     codeIds == other.codeIds && codesNotOnThisPhone == other.codesNotOnThisPhone
 
+private fun PhonesUiState.withoutDialog() = copy(dialog = PhoneDialog.None, errorCode = null)
+
 private fun PhonesUiState.withSaved(phoneId: String, selection: PhoneSelection) = copy(
     phones = phones.map { if (it.id == phoneId) it.holding(selection) else it },
     drafts = drafts - phoneId,
@@ -222,13 +224,14 @@ private fun PhonesUiState.withRead(read: List<Phone>, codes: List<Code>): Phones
         is PhoneDialog.SetPin -> dialog.phone.id in enabled
         is PhoneDialog.RevealPin -> dialog.phone.id in enabled
     }
+    val kept = drafts.filterKeys { it in unchanged }.mapValues { (id, draft) ->
+        draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds }).inStoredOrderOf(unchanged.getValue(id))
+    }
     return copy(
         phones = read,
         accountCodes = codes,
-        drafts = drafts.filterKeys { it in unchanged }.mapValues { (id, draft) ->
-            draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds }).inStoredOrderOf(unchanged.getValue(id))
-        },
-        saveErrors = saveErrors.filterKeys { it in unchanged },
+        drafts = kept,
+        saveErrors = saveErrors.filterKeys { it in kept && kept[it] == drafts[it] },
         dialog = if (keepsDialog) dialog else PhoneDialog.None,
         errorCode = if (keepsDialog) errorCode else null,
         loadError = null,

@@ -175,6 +175,10 @@ class CodesLocalHeaderTest {
 
                 val nameCut = isCut(R.string.app_name)
                 assertTrue("$case: the status gives way before the name", nameCut || !isCut(R.string.sync_local))
+                if (shownWidth >= NARROWEST_ORDINARY && scale == 1f) {
+                    assertFalse("$case: name cut at an ordinary size", nameCut)
+                    assertFalse("$case: status cut at an ordinary size", isCut(R.string.sync_local))
+                }
                 if (shownWidth == NARROWEST && scale == LARGEST_SCALE) {
                     assertTrue("$case: the name gives way", nameCut)
                 }
@@ -232,9 +236,10 @@ class CodesLocalHeaderTest {
         const val LARGEST_SCALE = 2f
         val FONT_SCALES = listOf(0.85f, 1f, 1.3f, LARGEST_SCALE)
         val NARROWEST = 280.dp
+        val NARROWEST_ORDINARY = 360.dp
         val PHONE = 411.dp
         val WIDEST = 480.dp
-        val WIDTHS = listOf(NARROWEST, 320.dp, 360.dp, PHONE, WIDEST)
+        val WIDTHS = listOf(NARROWEST, 320.dp, NARROWEST_ORDINARY, PHONE, WIDEST)
         val HEADER_EDGE = 16.dp
         val BUTTON_GAP = 12.dp
         val FILTER_END_EDGE = 4.dp

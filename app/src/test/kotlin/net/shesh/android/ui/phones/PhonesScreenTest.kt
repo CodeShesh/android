@@ -1,6 +1,7 @@
 package net.shesh.android.ui.phones
 
 import android.content.Context
+import androidx.activity.ComponentDialog
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(AndroidJUnit4::class)
 class PhonesScreenTest {
@@ -482,6 +484,33 @@ class PhonesScreenTest {
             compose.onNode(button(confirm)).assertIsEnabled()
             change(ready.copy(loading = true))
             compose.onNode(button(confirm)).assertIsNotEnabled()
+        }
+    }
+
+    private fun pressBackInTheOpenDialog() {
+        val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+        compose.runOnUiThread { dialog.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aPersonalCodeDialogCannotBeClosedWhileItsRequestIsOnItsWay() {
+        val pinned = phone.copy(hasPin = true)
+        val setting = PhonesUiState(phones = listOf(pinned), dialog = PhoneDialog.SetPin(pinned, pin = randomPin(), password = randomPassword()))
+        val revealing = setting.copy(dialog = PhoneDialog.RevealPin(pinned, password = randomPassword()))
+        var dismissals = 0
+        show(setting, actions.copy(onDismiss = { dismissals += 1 }))
+        listOf(setting to R.string.common_cancel, revealing to R.string.common_close).forEach { (idle, close) ->
+            dismissals = 0
+            change(idle.copy(busy = true))
+            compose.onNode(button(close)).assertIsNotEnabled()
+            pressBackInTheOpenDialog()
+            assertEquals(0, dismissals)
+
+            change(idle)
+            compose.onNode(button(close)).assertIsEnabled()
+            pressBackInTheOpenDialog()
+            assertEquals(1, dismissals)
         }
     }
 

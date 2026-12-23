@@ -93,7 +93,7 @@ private fun upperCaseByCodePoint(text: String): String = buildString {
     text.codePoints().forEach { appendCodePoint(Character.toUpperCase(it)) }
 }
 
-object BrandCatalogStore {
+class BrandCatalogLoader {
     private val loaded = MutableStateFlow<BrandCatalog?>(null)
     private val loading = Mutex()
 
@@ -101,14 +101,17 @@ object BrandCatalogStore {
 
     suspend fun load(assets: AssetManager) {
         if (loaded.value != null) return
-        loading.withLock {
-            if (loaded.value != null) return
-            loaded.value = withContext(Dispatchers.IO) {
-                assets.open(BrandLogos.ASSET_PATH).reader(Charsets.UTF_8).use(BrandLogos::parse)
+        withContext(Dispatchers.IO) {
+            loading.withLock {
+                if (loaded.value == null) {
+                    loaded.value = assets.open(BrandLogos.ASSET_PATH).reader(Charsets.UTF_8).use(BrandLogos::parse)
+                }
             }
         }
     }
 }
+
+val BrandCatalogStore = BrandCatalogLoader()
 
 @Composable
 fun rememberBrandCatalog(): BrandCatalog? {
