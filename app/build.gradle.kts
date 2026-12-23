@@ -33,7 +33,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "net.shesh.android"
+        applicationId = "shesh.net"
         minSdk = 30
         targetSdk = 37
         versionCode = versionCodeOf(appVersion)

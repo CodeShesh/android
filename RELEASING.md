@@ -37,7 +37,7 @@ The first release has extra steps. Do them in this order.
 
 ### First release only
 
-1. **Create the app in Play Console** with the package name `net.shesh.android`. The package name is permanent after the first upload.
+1. **Create the app in Play Console** with the package name `shesh.net`, the `applicationId` in `app/build.gradle.kts`. The package name is permanent after the first upload. The Kotlin package `net.shesh.android` is the code namespace, not the package name, and does not change.
 2. **Use our own app signing key.** In Play App Signing, choose to use your own key and to export and upload it from a Java keystore. Play Console offers the PEPK tool and an encryption key for this. Upload the encrypted app signing key that PEPK produces, and the upload key's certificate when Play asks for it.
 3. **Hybrid signing.** Google Play can add a "quantum-ready hybrid" signature for Android 17 and later. Android treats that as a change of signing key, and once Play stops allowing the old key, a Play install on Android 17 or later can no longer take our APK as an update. Decide at app creation:
    - **A (recommended):** turn hybrid signing off for our key, if Play Console allows it, so that updates work in both directions on every Android version.
