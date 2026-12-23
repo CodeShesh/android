@@ -51,6 +51,7 @@ import net.shesh.android.R
 import net.shesh.android.core.Code
 import net.shesh.android.core.Phone
 import net.shesh.android.ui.app.ErrorText
+import net.shesh.android.ui.components.AddPillButton
 import net.shesh.android.ui.components.BadgeTone
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
@@ -60,7 +61,6 @@ import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.InlineMessage
 import net.shesh.android.ui.components.MiniBadge
-import net.shesh.android.ui.components.MiniButton
 import net.shesh.android.ui.components.NavigationHeader
 import net.shesh.android.ui.components.NoteBlock
 import net.shesh.android.ui.components.PasswordField
@@ -450,7 +450,7 @@ private fun PhoneCodesList(
                 color = SheshTheme.colors.ink2,
             )
         }
-        MiniButton(
+        AddPillButton(
             text = stringResource(R.string.phones_edit_codes),
             onClick = { actions.onEditCodes(phone.id) },
             enabled = editable,

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertAll
@@ -514,6 +515,63 @@ class PhonesScreenTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun atTheLargestFontAPhoneNumberShowsWholeOnOneLineInHebrew() {
         assertEveryNumberShowsWholeOnOneLine()
+    }
+
+    private fun assertAssignCodeStaysOnOneLineUnderTheChips() {
+        var width by mutableStateOf(NUMBER_WIDTHS.first())
+        var fontScale by mutableFloatStateOf(1f)
+        compose.setContent {
+            WithFontScale(fontScale) {
+                SheshTheme(dark = false) {
+                    Column {
+                        Box(modifier = Modifier.width(width)) {
+                            PhonesScreen(state = PhonesUiState(phones = listOf(choosingPhone), accountCodes = mailCodes), actions = actions)
+                        }
+                    }
+                }
+            }
+        }
+        val label = text(R.string.phones_edit_codes)
+        val touchTarget = with(compose.density) { TOUCH_TARGET.toPx() } - PIXEL
+        val problems = NUMBER_WIDTHS.flatMap { shownWidth ->
+            listOf(1f, DOUBLE).flatMap { scale ->
+                width = shownWidth
+                fontScale = scale
+                compose.waitForIdle()
+                val control = compose.onNode(button(R.string.phones_edit_codes)).fetchSemanticsNode()
+                val place = placeOf(control)
+                val layout = layoutOf(compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode())
+                val chipsEnd = compose
+                    .onAllNodes(hasContentDescription(text(R.string.phones_chip_remove, ""), substring = true))
+                    .fetchSemanticsNodes()
+                    .maxOf { placeOf(it).bottom }
+                val spoken = control.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                    control.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                listOfNotNull(
+                    "${layout.lineCount} lines".takeIf { layout.lineCount != 1 },
+                    "the text is cut".takeIf { isCut(layout) },
+                    "outside the card at $place".takeIf { !isWithinTheSidesOf(place, placeOf(allCodesSwitch)) },
+                    "above the end of the chips at $chipsEnd, it is at $place".takeIf { place.top < chipsEnd - PIXEL },
+                    "touch target ${place.size}".takeIf { place.width < touchTarget || place.height < touchTarget },
+                    "spoken as $spoken".takeIf { spoken != listOf(label) },
+                ).map { "$shownWidth at font scale $scale: $it" }
+            }
+        }
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun assignCodeStaysOnOneLineUnderTheChipsAndIsSpokenAsItsTextAlone() {
+        assertAssignCodeStaysOnOneLineUnderTheChips()
+    }
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun assignCodeStaysOnOneLineUnderTheChipsAndIsSpokenAsItsTextAloneInHebrew() {
+        assertAssignCodeStaysOnOneLineUnderTheChips()
     }
 
     @Test
