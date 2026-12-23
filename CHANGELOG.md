@@ -32,6 +32,7 @@
 - גם בטלפונים צרים יותר הקוד מוצג עכשיו בשורה אחת עם השם, ויורד לשורה משלו רק כשאין מקום.
 - בלי חשבון, הכפתור בראש מסך הקודים נקרא "סנכרון", ובהגדרות מופיעה אזהרה שהקודים שמורים רק בטלפון הזה.
 - קוד בלי לוגו מציג עכשיו שתי אותיות מהשם שלו.
+- האותיות של קוד בלי לוגו הן עכשיו רק אותיות או ספרות מהשם, בלי סימנים ואימוג'י.
 - בעמוד הטלפונים בוחרים לכל טלפון "כל הקודים" או קודים מסוימים, מסירים קוד בלחיצה על ה-X שלו, והשינוי נשלח רק בלחיצה על "שמירת השינויים".
 
 ### en
@@ -48,6 +49,7 @@
 - On narrower phones a code now stays on one line with its name, and moves to its own line only when there is no room.
 - Without an account, the button at the top of the codes screen says "Sync", and Settings shows a warning that your codes are stored only on this phone.
 - A code without a logo now shows two letters of its name.
+- The letters of a code without a logo are now only letters or digits from its name, without signs or emoji.
 - On the Phones page you choose "All codes" or specific codes for each phone, remove a code with its X, and the change is sent only when you press "Save changes".
 
 ## [0.1.0] - 2026-12-21
