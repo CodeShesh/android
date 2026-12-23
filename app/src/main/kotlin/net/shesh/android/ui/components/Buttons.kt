@@ -4,7 +4,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -343,13 +341,13 @@ fun AddPillButton(
     val colors = SheshTheme.colors
     val spacing = SheshTheme.spacing
     TouchTarget(onClick = onClick, modifier = modifier, enabled = enabled) { source ->
-        val pressed by source.collectIsPressedAsState()
         Row(
             modifier = Modifier
                 .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 .heightIn(min = AddPillMinHeight)
                 .clip(SheshTheme.shapes.pill)
-                .background(if (pressed) colors.fill2 else colors.fill)
+                .background(colors.fill)
+                .indication(source, LocalIndication.current)
                 .padding(horizontal = spacing.lg, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
