@@ -10,7 +10,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -29,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -40,10 +40,12 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
+import kotlin.math.roundToInt
 
 private const val RING_STEP_MILLIS = 400
 private const val RING_COLOR_MILLIS = 300
@@ -57,6 +59,11 @@ private val RingStroke = 3.dp
 private val RingText = 11.dp
 private val DoneGlyph = 16.dp
 private val AccountTagGap = 8.dp
+private val SlotGap = 12.dp
+private val StackedCodeGap = 4.dp
+private const val NAME_FLOOR_IN_FONT_SIZES = 4
+
+private enum class RowSlot { CHECK, TILE, NAME, DIGITS, UNDER, RING }
 
 @Composable
 private fun ringScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, RING_MAX_FONT_SCALE)
@@ -131,14 +138,15 @@ private fun CopiedMark(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CodeUnderLine(nextCode: String?, copiedLabel: String?) {
+private fun CodeUnderLine(nextCode: String?, copiedLabel: String?, modifier: Modifier = Modifier) {
     val colors = SheshTheme.colors
     val type = SheshTheme.type
     if (copiedLabel != null) {
-        Text(text = copiedLabel, style = type.codeNote, color = colors.ok, maxLines = 1, softWrap = false)
+        Text(text = copiedLabel, modifier = modifier, style = type.codeNote, color = colors.ok, maxLines = 1, softWrap = false)
     } else if (!nextCode.isNullOrBlank()) {
         Text(
             text = stringResource(R.string.codes_next) + NEXT_SEPARATOR + groupCode(nextCode).ltrIsolated(),
+            modifier = modifier,
             style = type.codeNext,
             color = colors.ink3,
             maxLines = 1,
@@ -199,7 +207,6 @@ fun CodeRow(
     onLongClick: (() -> Unit)? = null,
     clickLabel: String? = null,
     longClickLabel: String? = null,
-    stacked: Boolean = false,
     selecting: Boolean = false,
     selected: Boolean = false,
     copiedLabel: String? = null,
@@ -244,20 +251,13 @@ fun CodeRow(
             .padding(start = spacing.rowInset, top = 11.dp, bottom = 11.dp, end = spacing.rowInset),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics { },
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (selecting) SelectionCheck(checked = selected)
-                BrandTile(logo = logo, label = label)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        val nameFontSize = type.rowName.fontSize
+        val markerWidth = if (warningTag != null) warningTagWidth(warningTag) else 0
+        Layout(
+            content = {
+                if (selecting) SelectionCheck(checked = selected, modifier = Modifier.layoutId(RowSlot.CHECK))
+                BrandTile(logo = logo, label = label, modifier = Modifier.layoutId(RowSlot.TILE))
+                Column(modifier = Modifier.layoutId(RowSlot.NAME), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(text = label, style = type.rowName, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     AccountLine(
                         account = account,
@@ -268,22 +268,51 @@ fun CodeRow(
                         PillTag(text = name, icon = SheshIcons.Folder, tone = TagTone.MUTED)
                     }
                 }
-                if (!stacked) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        CodeDigits(code = code, urgency = urgency)
-                        CodeUnderLine(nextCode = nextCode, copiedLabel = copiedLabel)
-                    }
-                }
+                CodeDigits(code = code, urgency = urgency, modifier = Modifier.layoutId(RowSlot.DIGITS))
+                CodeUnderLine(nextCode = nextCode, copiedLabel = copiedLabel, modifier = Modifier.layoutId(RowSlot.UNDER))
                 if (copiedLabel != null) {
-                    CopiedMark()
+                    CopiedMark(modifier = Modifier.layoutId(RowSlot.RING))
                 } else {
-                    CountdownRing(secondsLeft = secondsLeft, period = period, urgency = urgency)
+                    CountdownRing(secondsLeft = secondsLeft, period = period, urgency = urgency, modifier = Modifier.layoutId(RowSlot.RING))
                 }
-            }
-            if (stacked) {
-                Column {
-                    CodeDigits(code = code, urgency = urgency)
-                    CodeUnderLine(nextCode = nextCode, copiedLabel = copiedLabel)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics { },
+        ) { measurables, constraints ->
+            val slots = measurables.associateBy { it.layoutId }
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val gap = SlotGap.roundToPx()
+            val check = slots[RowSlot.CHECK]?.measure(loose)
+            val tile = slots.getValue(RowSlot.TILE).measure(loose)
+            val ring = slots.getValue(RowSlot.RING).measure(loose)
+            val digits = slots.getValue(RowSlot.DIGITS).measure(Constraints())
+            val under = slots[RowSlot.UNDER]?.measure(Constraints())
+            val codeWidth = maxOf(digits.width, under?.width ?: 0)
+            val codeHeight = digits.height + (under?.height ?: 0)
+            val nameStart = (check?.let { it.width + gap } ?: 0) + tile.width + gap
+            val besideName = constraints.maxWidth - nameStart - gap - ring.width
+            val nameFloor = maxOf((nameFontSize.toPx() * NAME_FLOOR_IN_FONT_SIZES).roundToInt(), markerWidth)
+            val inline = besideName - codeWidth - gap >= nameFloor
+            val nameWidth = (if (inline) besideName - codeWidth - gap else besideName).coerceAtLeast(0)
+            val name = slots.getValue(RowSlot.NAME).measure(loose.copy(minWidth = nameWidth, maxWidth = nameWidth))
+            val lineHeight = listOfNotNull(check?.height, tile.height, name.height, ring.height, codeHeight.takeIf { inline }).max()
+            val height = if (inline) lineHeight else lineHeight + StackedCodeGap.roundToPx() + codeHeight
+            layout(constraints.maxWidth, height) {
+                fun centred(slotHeight: Int) = (lineHeight - slotHeight) / 2
+                check?.placeRelative(0, centred(check.height))
+                tile.placeRelative(nameStart - gap - tile.width, centred(tile.height))
+                name.placeRelative(nameStart, centred(name.height))
+                ring.placeRelative(constraints.maxWidth - ring.width, centred(ring.height))
+                if (inline) {
+                    val codeEnd = constraints.maxWidth - ring.width - gap
+                    val top = centred(codeHeight)
+                    digits.placeRelative(codeEnd - digits.width, top)
+                    under?.placeRelative(codeEnd - under.width, top + digits.height)
+                } else {
+                    val top = lineHeight + StackedCodeGap.roundToPx()
+                    digits.placeRelative(0, top)
+                    under?.placeRelative(0, top + digits.height)
                 }
             }
         }

@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -111,7 +110,6 @@ data class CodesActions(
     val onDismissError: () -> Unit,
 )
 
-private const val INLINE_CARD_MIN_WIDTH = 400f
 private const val NOTES_MAX_SHARE = 0.4f
 private const val FOLDER_KEY = "folder:"
 private const val COLLECTION_KEY = "collection:"
@@ -176,8 +174,6 @@ fun CodesScreen(
             .fillMaxSize()
             .background(colors.page),
     ) {
-        val fontScale = LocalDensity.current.fontScale
-        val stacked = maxWidth.value / fontScale < INLINE_CARD_MIN_WIDTH
         val notesMaxHeight = maxHeight * NOTES_MAX_SHARE
         Column(modifier = Modifier.fillMaxSize()) {
             if (state.selecting) {
@@ -209,7 +205,6 @@ fun CodesScreen(
                     CodesList(
                         state = state,
                         actions = actions,
-                        stacked = stacked,
                         bottomPadding = if (state.selecting) SelectionListClearance else AddButtonClearance,
                     )
                 }
@@ -489,7 +484,6 @@ private fun FilterRow(
 private fun CodesList(
     state: CodesUiState,
     actions: CodesActions,
-    stacked: Boolean,
     bottomPadding: Dp,
 ) {
     val colors = SheshTheme.colors
@@ -556,7 +550,6 @@ private fun CodesList(
                     row = row,
                     state = state,
                     actions = actions,
-                    stacked = stacked,
                     modifier = Modifier.groupedItem(index, state.rows.size, groupColor, colors.line, groupRadius, spacing.hairlineInsetCode),
                 )
             }
@@ -613,7 +606,6 @@ private fun CodeListItem(
     row: CodeRow,
     state: CodesUiState,
     actions: CodesActions,
-    stacked: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val code = row.code
@@ -640,7 +632,6 @@ private fun CodeListItem(
         onLongClick = onLongClick,
         clickLabel = stringResource(if (state.selecting) R.string.menu_select else R.string.menu_copy_code),
         longClickLabel = stringResource(R.string.menu_select),
-        stacked = stacked,
         selecting = state.selecting,
         selected = code.id in state.selected,
         copiedLabel = if (state.copiedCodeId == code.id) stringResource(R.string.codes_copied) else null,

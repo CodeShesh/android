@@ -70,7 +70,7 @@ class CodesSyncErrorMarkerTest {
 
     @Test
     @Config(qualifiers = "iw-w360dp-h640dp")
-    fun theHebrewMarkerIsWholeOnANarrowerPhoneWhereTheDigitsHaveTheirOwnLine() {
+    fun theHebrewMarkerIsWholeOnANarrowerPhone() {
         assertTheHebrewMarkerIsWholeOnItsOwnLineUnderTheAccount()
     }
 

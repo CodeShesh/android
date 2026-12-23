@@ -48,7 +48,7 @@
     <string name="edit_label_placeholder">e.g., Google, GitHub, Facebook</string>
     <string name="edit_account">Account identifier, optional (email or username)</string>
     <string name="edit_account_placeholder">e.g., name@example.com</string>
-    <string name="edit_secret">Secret key</string>
+    <string name="edit_secret">Setup key</string>
     <string name="edit_secret_hint">Paste the key the website shows when you set up two-factor authentication (a string of letters and numbers).</string>
     <string name="edit_secret_placeholder">ABCD EFGH IJKL...</string>
     <string name="edit_secret_keep_placeholder">••••••••  (Edit)</string>
@@ -81,15 +81,15 @@
     <string name="edit_delete">Delete</string>
     <string name="edit_delete_confirm">Delete the code for %1$s? The service will still ask for a verification code when you sign in, so make sure you have another way in first. This cannot be undone.</string>
     <string name="edit_delete_confirm_synced">Delete the code for %1$s? The service will still ask for a verification code when you sign in, so make sure you have another way in first. You can restore the code from the trash on the Code Shesh website for 30 days.</string>
-    <string name="edit_shared_notice">This code belongs to %1$s. Its name, its logo and its secret are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
-    <string name="edit_shared_notice_generic">This code belongs to your organization. Its name, its logo and its secret are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
-    <string name="edit_reveal">Reveal secret key</string>
-    <string name="edit_reveal_title">Reveal secret key</string>
+    <string name="edit_shared_notice">This code belongs to %1$s. Its name, its logo and its setup key are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
+    <string name="edit_shared_notice_generic">This code belongs to your organization. Its name, its logo and its setup key are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
+    <string name="edit_reveal">Reveal setup key</string>
+    <string name="edit_reveal_title">Reveal setup key</string>
     <string name="edit_reveal_text">Enter your vault password to verify:</string>
     <string name="edit_reveal_show">Reveal</string>
     <string name="edit_reveal_shortcut">Use fingerprint or screen lock</string>
-    <string name="edit_secret_label">Your secret key:</string>
-    <string name="edit_secret_hide">Hide secret key</string>
+    <string name="edit_secret_label">Your setup key:</string>
+    <string name="edit_secret_hide">Hide setup key</string>
 
     <string name="scan_permission_title">Camera access needed</string>
     <string name="scan_permission_text">To scan a QR code, Code Shesh needs to use the camera. The camera is used only for scanning.</string>

@@ -173,14 +173,13 @@ class CodesLocalHeaderTest {
                 assertTrue("$case: gap to the name", gapToButton(withoutAccount.name, button) >= px(BUTTON_GAP) - PIXEL)
                 assertTrue("$case: gap to the status", gapToButton(withoutAccount.status, button) >= px(BUTTON_GAP) - PIXEL)
 
-                if (shownWidth >= COMFORTABLE || scale <= LARGE_SCALE) {
-                    assertFalse("$case: status cut", isCut(R.string.sync_local))
-                }
+                val nameCut = isCut(R.string.app_name)
+                assertTrue("$case: the status gives way before the name", nameCut || !isCut(R.string.sync_local))
                 if (shownWidth == NARROWEST && scale == LARGEST_SCALE) {
-                    assertTrue("$case: the name gives way", isCut(R.string.app_name))
+                    assertTrue("$case: the name gives way", nameCut)
                 }
                 if (shownWidth == WIDEST && scale == 1f) {
-                    assertFalse("$case: name cut", isCut(R.string.app_name))
+                    assertFalse("$case: name cut", nameCut)
                     assertEquals("$case: name width", wholeNameWidth, withoutAccount.name.width, PIXEL)
                 }
             }
@@ -201,7 +200,7 @@ class CodesLocalHeaderTest {
     @Test
     @Config(qualifiers = "iw-w480dp-h891dp")
     fun theHeaderIsOneLineWithTheButtonWholeAndTheBrandInPlaceInHebrew() {
-        assertEquals(HEBREW_CONNECT, text(R.string.sync_connect))
+        assertEquals(HEBREW_SYNC, text(R.string.sync_connect))
         assertTrue(rightToLeft)
         assertTheHeaderKeepsItsRuleEverywhere()
     }
@@ -228,16 +227,14 @@ class CodesLocalHeaderTest {
     private companion object {
         const val SCREEN = "screen"
         const val REFERENCE = "reference"
-        const val HEBREW_CONNECT = "התחברות"
+        const val HEBREW_SYNC = "סנכרון"
         const val PIXEL = 1f
-        const val LARGE_SCALE = 1.3f
         const val LARGEST_SCALE = 2f
-        val FONT_SCALES = listOf(0.85f, 1f, LARGE_SCALE, LARGEST_SCALE)
+        val FONT_SCALES = listOf(0.85f, 1f, 1.3f, LARGEST_SCALE)
         val NARROWEST = 280.dp
-        val COMFORTABLE = 360.dp
         val PHONE = 411.dp
         val WIDEST = 480.dp
-        val WIDTHS = listOf(NARROWEST, 320.dp, COMFORTABLE, PHONE, WIDEST)
+        val WIDTHS = listOf(NARROWEST, 320.dp, 360.dp, PHONE, WIDEST)
         val HEADER_EDGE = 16.dp
         val BUTTON_GAP = 12.dp
         val FILTER_END_EDGE = 4.dp

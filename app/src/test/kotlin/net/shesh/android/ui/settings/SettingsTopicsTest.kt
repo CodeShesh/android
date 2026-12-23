@@ -5,8 +5,11 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -26,6 +29,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.shesh.android.R
@@ -36,9 +41,14 @@ import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.ltrIsolated
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class SettingsTopicsTest {
@@ -115,11 +125,11 @@ class SettingsTopicsTest {
     }
 
     @Test
-    fun withoutAnAccountTheRootShowsTheLocalRowThenTheLockThenTheTopics() {
+    fun withoutAnAccountTheRootShowsTheSyncRowThenTheLockThenTheTopics() {
         val state = SettingsUiState()
         showRoot(state)
         assertEquals(
-            listOf(listOf(text(R.string.settings_local_only)), listOf(text(R.string.codes_lock_vault)), topicTitlesInOrder()),
+            listOf(listOf(text(R.string.settings_connect_account)), listOf(text(R.string.codes_lock_vault)), topicTitlesInOrder()),
             compose.settingRowsByGroup(),
         )
         assertEquals(footerOf(state), compose.lowestTextOnThePage())
@@ -268,13 +278,68 @@ class SettingsTopicsTest {
     }
 
     @Test
-    fun aPhoneWithoutAnAccountOffersConnectingFromTheFirstRow() {
+    fun aPhoneWithoutAnAccountOffersSyncingFromItsOwnRowUnderTheWarning() {
         var connects = 0
         showRoot(actions = recordingSettingsActions(onConnect = { connects++ }))
-        compose.onNode(hasText(text(R.string.settings_local_only)) and hasClickAction())
-            .assert(hasText(text(R.string.settings_local_only_desc)))
+        compose.onNodeWithText(text(R.string.settings_local_only)).assertIsDisplayed()
+        compose.onNode(hasText(text(R.string.settings_connect_account)) and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performScrollTo()
             .performClick()
         assertEquals(1, connects)
+    }
+
+    @Test
+    fun theLocalWarningCannotBePressed() {
+        showRoot()
+        listOf(R.string.settings_local_only, R.string.settings_local_only_desc).forEach { id ->
+            compose.onAllNodes(hasText(text(id)), useUnmergedTree = true).assertCountEquals(1)
+            compose.onAllNodes(hasText(text(id)) and hasClickAction()).assertCountEquals(0)
+            compose.onAllNodes(hasText(text(id)) and hasAnyAncestor(hasClickAction()), useUnmergedTree = true).assertCountEquals(0)
+        }
+    }
+
+    private fun node(@StringRes id: Int): SemanticsNode = compose.onNodeWithText(text(id), useUnmergedTree = true).fetchSemanticsNode()
+
+    private fun placeOf(node: SemanticsNode): Rect = Rect(node.positionInRoot, node.size.toSize())
+
+    private fun rowOf(text: SemanticsNode): LayoutInfo? = text.layoutInfo.parentInfo?.parentInfo
+
+    private fun assertTheWarningStandsAboveItsActionInOneGroupAndTheTextsStartTogether(startEdge: (Rect) -> Float) {
+        showRoot()
+        val title = node(R.string.settings_local_only)
+        val description = node(R.string.settings_local_only_desc)
+        val action = node(R.string.settings_connect_account)
+        val row = placeOf(compose.onNode(hasText(text(R.string.settings_connect_account)) and hasClickAction()).fetchSemanticsNode())
+        val afterTheTile = startEdge(row) + with(compose.density) { (ROW_INSET + TOPIC_TILE).toPx() }
+
+        assertTrue(placeOf(title).bottom <= placeOf(description).top)
+        assertTrue(placeOf(description).bottom <= placeOf(action).top)
+        listOf(title, description).forEach { assertTrue("text after the tile", startEdge(placeOf(it)) > afterTheTile) }
+        assertEquals(startEdge(placeOf(title)), startEdge(placeOf(action)), PIXEL)
+        assertSame(requireNotNull(rowOf(title)?.parentInfo), rowOf(action)?.parentInfo)
+        assertNotSame(rowOf(node(R.string.codes_lock_vault))?.parentInfo, rowOf(action)?.parentInfo)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theLocalWarningStandsAboveItsActionInOneGroupAndTheTextsStartTogether() {
+        assertTheWarningStandsAboveItsActionInOneGroupAndTheTextsStartTogether(startEdge = { it.left })
+    }
+
+    @Test
+    @Config(qualifiers = "iw")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theLocalWarningStandsAboveItsActionInOneGroupAndTheTextsStartTogetherInHebrew() {
+        assertTheWarningStandsAboveItsActionInOneGroupAndTheTextsStartTogether(startEdge = { -it.right })
+    }
+
+    @Test
+    fun withAnAccountNothingSaysTheCodesAreOnlyOnThisPhone() {
+        showRoot(SettingsUiState(link = unlockedFakeCore(FakeScenario.LINKED).link.value))
+        listOf(R.string.settings_local_only, R.string.settings_local_only_desc, R.string.settings_connect_account).forEach { id ->
+            compose.onAllNodes(hasText(text(id)), useUnmergedTree = true).assertCountEquals(0)
+        }
     }
 
     @Test
@@ -292,6 +357,9 @@ class SettingsTopicsTest {
 
     private companion object {
         const val LOAD_ERROR = "server_unreachable"
+        const val PIXEL = 1f
+        val ROW_INSET = 16.dp
+        val TOPIC_TILE = 32.dp
 
         val TOPIC_TITLES = mapOf(
             SettingsTopic.DATA to R.string.settings_section_data,

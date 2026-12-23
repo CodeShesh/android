@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
@@ -47,7 +49,7 @@ private val RowChevron = 18.dp
 private val ValueChevron = 15.dp
 private val ValueMaxWidth = 168.dp
 
-enum class SettingTone { PLAIN, ACTION, DANGER }
+enum class SettingTone { PLAIN, ACTION, DANGER, WARNING }
 
 @Composable
 fun SectionHeader(
@@ -86,20 +88,25 @@ private fun SwitchMark(checked: Boolean) {
 }
 
 @Composable
-private fun TopicTile(icon: ImageVector, danger: Boolean) {
+private fun TopicTile(icon: ImageVector, tone: SettingTone) {
     val colors = SheshTheme.colors
+    val (tint, glyph) = when (tone) {
+        SettingTone.DANGER -> colors.urgentTint to colors.urgent
+        SettingTone.WARNING -> colors.warnTint to colors.warn
+        SettingTone.PLAIN, SettingTone.ACTION -> colors.accentTint to colors.accentText
+    }
     Box(
         modifier = Modifier
             .size(TopicTileSize)
             .clip(SheshTheme.shapes.topicTile)
-            .background(if (danger) colors.urgentTint else colors.accentTint),
+            .background(tint),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(TopicGlyph),
-            tint = if (danger) colors.urgent else colors.accentText,
+            tint = glyph,
         )
     }
 }
@@ -112,14 +119,15 @@ private fun SettingRowLayout(
     tone: SettingTone,
     enabled: Boolean,
     modifier: Modifier,
+    alignWithTopics: Boolean = false,
     trailing: @Composable RowScope.() -> Unit,
 ) {
     val colors = SheshTheme.colors
     val spacing = SheshTheme.spacing
     val type = SheshTheme.type
-    val topic = leadingIcon != null
+    val topic = leadingIcon != null || alignWithTopics
     val titleColor = when (tone) {
-        SettingTone.PLAIN -> colors.ink
+        SettingTone.PLAIN, SettingTone.WARNING -> colors.ink
         SettingTone.ACTION -> colors.accentText
         SettingTone.DANGER -> colors.urgent
     }
@@ -130,9 +138,13 @@ private fun SettingRowLayout(
             .heightIn(min = if (topic) spacing.topicRowMinHeight else spacing.settingRowMinHeight)
             .padding(horizontal = spacing.rowInset, vertical = if (topic) 9.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (tone == SettingTone.WARNING) Alignment.Top else Alignment.CenterVertically,
     ) {
-        if (leadingIcon != null) TopicTile(icon = leadingIcon, danger = tone == SettingTone.DANGER)
+        if (leadingIcon != null) {
+            TopicTile(icon = leadingIcon, tone = tone)
+        } else if (alignWithTopics) {
+            Spacer(modifier = Modifier.width(TopicTileSize))
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = title, style = if (topic) type.topicLabel else type.settingLabel, color = titleColor)
             if (description != null) {
@@ -166,6 +178,7 @@ fun SettingRow(
     enabled: Boolean = true,
     chevronIcon: ImageVector = SheshIcons.ChevronForward,
     onClickLabel: String? = null,
+    alignWithTopics: Boolean = false,
 ) {
     val click = if (onClick != null) {
         Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
@@ -179,6 +192,7 @@ fun SettingRow(
         tone = tone,
         enabled = enabled,
         modifier = modifier.then(click),
+        alignWithTopics = alignWithTopics,
     ) {
         if (value != null || showChevron) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {

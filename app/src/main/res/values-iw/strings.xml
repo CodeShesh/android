@@ -74,7 +74,7 @@
     <string name="sync_offline">אין חיבור לשרת</string>
     <string name="sync_error">שגיאת סנכרון</string>
     <string name="sync_reauth">נדרש חיבור מחדש</string>
-    <string name="sync_connect">התחברות</string>
+    <string name="sync_connect">סנכרון</string>
     <string name="menu_copy_code">העתקת קוד</string>
     <string name="menu_select">בחירה</string>
     <string name="menu_edit">עריכה</string>
@@ -91,7 +91,7 @@
     <string name="add_paste_link">הדבקת קישור הגדרה</string>
     <string name="add_paste_link_desc">הדביקו קישור otpauth שהעתקתם</string>
     <string name="add_manual">הזנה ידנית</string>
-    <string name="add_manual_desc">הקלדת מפתח סודי ושם שירות באופן ידני</string>
+    <string name="add_manual_desc">הקלדת מפתח הגדרה ושם שירות באופן ידני</string>
     <string name="add_import">ייבוא קודים</string>
     <string name="add_import_desc">העברת קודים מאפליקציית אימות אחרת או מקובץ גיבוי</string>
     <string name="a11y_code_value">קוד %1$s</string>

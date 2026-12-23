@@ -250,6 +250,10 @@ class FakeCore(
         phones.replaceAll { it.copy(isDisabled = true) }
     }
 
+    fun changePhones(change: (Phone) -> Phone?) {
+        phones = phones.mapNotNull(change).toMutableList()
+    }
+
     fun codeValuesAt(now: Long): Map<String, CodeValue> = codes.associate { code ->
         val window = now / 1000 / code.period
         val secondsLeft = (code.period - (now / 1000 % code.period)).toInt()
@@ -686,12 +690,13 @@ class FakeCore(
 
     override suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection) {
         work()
-        val codeIds = when (selection) {
-            PhoneSelection.All -> null
-            PhoneSelection.None -> emptyList()
-            is PhoneSelection.Chosen -> selection.codeIds
+        phones.replaceAll {
+            when {
+                it.id != phone.id -> it
+                selection is PhoneSelection.Chosen -> it.copy(codeIds = selection.codeIds)
+                else -> it.copy(codeIds = null, codesNotOnThisPhone = emptyList())
+            }
         }
-        phones.replaceAll { if (it.id == phone.id) it.copy(codeIds = codeIds) else it }
     }
 
     override suspend fun changePhoneCodes(phoneId: String, add: List<String>, remove: List<String>) {

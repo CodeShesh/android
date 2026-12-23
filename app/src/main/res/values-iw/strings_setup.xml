@@ -48,7 +48,7 @@
     <string name="edit_label_placeholder">לדוגמה: Google, GitHub, Facebook</string>
     <string name="edit_account">מזהה חשבון, לא חובה (אימייל או שם משתמש)</string>
     <string name="edit_account_placeholder">לדוגמה: name@example.com</string>
-    <string name="edit_secret">מפתח סודי</string>
+    <string name="edit_secret">מפתח הגדרה</string>
     <string name="edit_secret_hint">הדביקו את המפתח שהאתר מציג בעת הגדרת אימות דו-שלבי (רצף אותיות ומספרים).</string>
     <string name="edit_secret_placeholder">ABCD EFGH IJKL...</string>
     <string name="edit_secret_keep_placeholder">••••••••  (עריכה)</string>
@@ -81,15 +81,15 @@
     <string name="edit_delete">מחיקה</string>
     <string name="edit_delete_confirm">למחוק את הקוד של %1$s? השירות ימשיך לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליו. לא ניתן לבטל את הפעולה.</string>
     <string name="edit_delete_confirm_synced">למחוק את הקוד של %1$s? השירות ימשיך לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליו. אפשר יהיה לשחזר את הקוד מסל המיחזור באתר קוד שש במשך 30 יום.</string>
-    <string name="edit_shared_notice">הקוד הזה שייך לארגון %1$s. השם, הלוגו והמפתח הסודי נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
-    <string name="edit_shared_notice_generic">הקוד הזה שייך לארגון שלכם. השם, הלוגו והמפתח הסודי נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
-    <string name="edit_reveal">הצגת המפתח הסודי</string>
-    <string name="edit_reveal_title">הצגת המפתח הסודי</string>
+    <string name="edit_shared_notice">הקוד הזה שייך לארגון %1$s. השם, הלוגו ומפתח ההגדרה נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
+    <string name="edit_shared_notice_generic">הקוד הזה שייך לארגון שלכם. השם, הלוגו ומפתח ההגדרה נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
+    <string name="edit_reveal">הצגת מפתח ההגדרה</string>
+    <string name="edit_reveal_title">הצגת מפתח ההגדרה</string>
     <string name="edit_reveal_text">הזינו את סיסמת הכספת לאימות:</string>
     <string name="edit_reveal_show">הצגה</string>
     <string name="edit_reveal_shortcut">שימוש בטביעת אצבע או בנעילת המסך</string>
-    <string name="edit_secret_label">המפתח הסודי שלכם:</string>
-    <string name="edit_secret_hide">הסתרת המפתח הסודי</string>
+    <string name="edit_secret_label">מפתח ההגדרה שלכם:</string>
+    <string name="edit_secret_hide">הסתרת מפתח ההגדרה</string>
 
     <string name="scan_permission_title">נדרשת גישה למצלמה</string>
     <string name="scan_permission_text">כדי לסרוק קוד QR, קוד שש צריך להשתמש במצלמה. המצלמה משמשת לסריקה בלבד.</string>

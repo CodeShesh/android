@@ -74,7 +74,7 @@
     <string name="sync_offline">No server connection</string>
     <string name="sync_error">Sync error</string>
     <string name="sync_reauth">Reconnect needed</string>
-    <string name="sync_connect">Connect</string>
+    <string name="sync_connect">Sync</string>
     <string name="menu_copy_code">Copy code</string>
     <string name="menu_select">Select</string>
     <string name="menu_edit">Edit</string>
@@ -91,7 +91,7 @@
     <string name="add_paste_link">Paste a setup link</string>
     <string name="add_paste_link_desc">Paste an otpauth link that you copied</string>
     <string name="add_manual">Enter manually</string>
-    <string name="add_manual_desc">Type the secret key and the service name yourself</string>
+    <string name="add_manual_desc">Type the setup key and the service name yourself</string>
     <string name="add_import">Import codes</string>
     <string name="add_import_desc">Bring codes over from another authenticator app or from a backup file</string>
     <string name="a11y_code_value">Code %1$s</string>

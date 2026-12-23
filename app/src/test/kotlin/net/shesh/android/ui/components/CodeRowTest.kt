@@ -77,7 +77,7 @@ class CodeRowTest {
         selecting: Boolean = false,
         selected: Boolean = false,
         copiedLabel: String? = null,
-        stacked: Boolean = false,
+        code: String = DIGITS,
         secondsLeft: Int = SECONDS_LEFT,
         onClick: () -> Unit = {},
         onLongClick: (() -> Unit)? = null,
@@ -89,19 +89,29 @@ class CodeRowTest {
             label = label,
             account = account,
             logo = null,
-            code = DIGITS,
+            code = code,
             nextCode = NEXT_DIGITS,
             secondsLeft = secondsLeft,
             period = PERIOD,
             onClick = onClick,
             onLongClick = onLongClick,
-            stacked = stacked,
             selecting = selecting,
             selected = selected,
             copiedLabel = copiedLabel,
             organizationTag = organizationTag,
             warningTag = warningTag,
         )
+    }
+
+    @Composable
+    private fun NarrowRow(
+        account: String,
+        organizationTag: String? = null,
+        warningTag: String? = null,
+    ) {
+        Box(modifier = Modifier.width(NARROW_PHONE_LIST)) {
+            Row(label = LONG, code = LONG_DIGITS, account = account, organizationTag = organizationTag, warningTag = warningTag)
+        }
     }
 
     private fun row(label: String): SemanticsNodeInteraction =
@@ -129,6 +139,13 @@ class CodeRowTest {
         return (0 until layout.lineCount).any(layout::isLineEllipsized) ||
             layout.getLineEnd(layout.lineCount - 1) < layout.layoutInput.text.length
     }
+
+    private fun assertTheDigitsStandUnder(digits: String, vararg texts: String) = texts.forEach { text ->
+        assertTrue("digits under $text", boundsOfText(groupCode(digits)).top >= boundsOfText(text).bottom)
+    }
+
+    private fun assertTheDigitsStandBeside(digits: String, label: String) =
+        assertTrue("digits beside $label", boundsOfText(groupCode(digits)).top < boundsOfText(label).bottom)
 
     private fun digitsLayout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
@@ -220,8 +237,9 @@ class CodeRowTest {
 
     @Test
     fun aShortTagLeavesTheRestOfTheLineToALongAccount() {
-        show { Row(label = LONG, stacked = true, account = LONG_ACCOUNT, organizationTag = SHORT_TAG) }
+        show { NarrowRow(account = LONG_ACCOUNT, organizationTag = SHORT_TAG) }
 
+        assertTheDigitsStandUnder(LONG_DIGITS, LONG, LONG_ACCOUNT, SHORT_TAG)
         assertFalse(isCut(SHORT_TAG))
         assertTrue(isCut(LONG_ACCOUNT))
         assertTrue(widthOfText(LONG_ACCOUNT) > widthOfText(LONG) / 2)
@@ -229,8 +247,9 @@ class CodeRowTest {
 
     @Test
     fun aLongTagAndALongAccountEachGetAtMostHalfTheLine() {
-        show { Row(label = LONG, stacked = true, account = LONG_ACCOUNT, organizationTag = LONG_TAG) }
+        show { NarrowRow(account = LONG_ACCOUNT, organizationTag = LONG_TAG) }
 
+        assertTheDigitsStandUnder(LONG_DIGITS, LONG, LONG_ACCOUNT, LONG_TAG)
         val half = widthOfText(LONG) / 2
         assertTrue(isCut(LONG_TAG))
         assertTrue(isCut(LONG_ACCOUNT))
@@ -240,8 +259,9 @@ class CodeRowTest {
 
     @Test
     fun aShortTagAndAShortAccountAreBothShownWhole() {
-        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, organizationTag = SHORT_TAG) }
+        show { NarrowRow(account = SHORT_ACCOUNT, organizationTag = SHORT_TAG) }
 
+        assertTheDigitsStandUnder(LONG_DIGITS, LONG, SHORT_ACCOUNT, SHORT_TAG)
         assertFalse(isCut(SHORT_TAG))
         assertFalse(isCut(SHORT_ACCOUNT))
     }
@@ -257,15 +277,17 @@ class CodeRowTest {
 
     @Test
     fun theSyncErrorMarkerHasItsOwnLineUnderTheAccount() {
-        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, warningTag = WARNING) }
+        show { NarrowRow(account = SHORT_ACCOUNT, warningTag = WARNING) }
 
+        assertTheDigitsStandUnder(LONG_DIGITS, LONG, SHORT_ACCOUNT, WARNING)
         assertTheSyncErrorMarkerHasItsOwnLineUnderTheAccountAndStartsWithItsIcon()
     }
 
     @Test
     fun theSyncErrorMarkerHasItsOwnLineUnderTheAccountAndTheOrganizationTag() {
-        show { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, organizationTag = SHORT_TAG, warningTag = WARNING) }
+        show { NarrowRow(account = SHORT_ACCOUNT, organizationTag = SHORT_TAG, warningTag = WARNING) }
 
+        assertTheDigitsStandUnder(LONG_DIGITS, LONG, SHORT_TAG, WARNING)
         assertTheSyncErrorMarkerHasItsOwnLineUnderTheAccountAndStartsWithItsIcon()
         val tag = boundsOfText(SHORT_TAG)
         val account = boundsOfText(SHORT_ACCOUNT)
@@ -275,16 +297,18 @@ class CodeRowTest {
 
     @Test
     fun theSyncErrorMarkerTakesNoRoomFromALongAccount() {
-        show { Row(label = LONG, stacked = true, account = LONG_ACCOUNT, warningTag = WARNING) }
+        show { NarrowRow(account = LONG_ACCOUNT, warningTag = WARNING) }
 
+        assertTheDigitsStandUnder(LONG_DIGITS, LONG, LONG_ACCOUNT, WARNING)
         assertFalse(isCut(WARNING))
         assertTrue(widthOfText(LONG_ACCOUNT) >= widthOfText(LONG) - PIXEL_TOLERANCE)
     }
 
     @Test
     fun theSyncErrorMarkerIsShownWholeAtDoubleFontSize() {
-        show(fontScale = 2f) { Row(label = LONG, stacked = true, account = SHORT_ACCOUNT, warningTag = WARNING) }
+        show(fontScale = 2f) { Row(label = LONG, account = SHORT_ACCOUNT, warningTag = WARNING) }
 
+        assertTheDigitsStandUnder(DIGITS, LONG, SHORT_ACCOUNT, WARNING)
         assertFalse(isCut(WARNING))
         assertFalse(isCut(SHORT_ACCOUNT))
     }
@@ -293,10 +317,11 @@ class CodeRowTest {
     fun theSyncErrorMarkerContinuesOnASecondLineWhereItsColumnIsTooNarrowForIt() {
         show(direction = LayoutDirection.Rtl, fontScale = 2f) {
             Box(Modifier.width(NARROW_PHONE_LIST)) {
-                Row(label = LONG, stacked = true, selecting = true, account = SHORT_ACCOUNT, warningTag = HEBREW_WARNING)
+                Row(label = LONG, selecting = true, account = SHORT_ACCOUNT, warningTag = HEBREW_WARNING)
             }
         }
 
+        assertTheDigitsStandUnder(DIGITS, LONG, SHORT_ACCOUNT, HEBREW_WARNING)
         assertEquals(2, layoutOfText(HEBREW_WARNING).lineCount)
         assertFalse(isCut(HEBREW_WARNING))
         assertTrue(boundsOfText(HEBREW_WARNING).top >= boundsOfText(SHORT_ACCOUNT).bottom)
@@ -305,9 +330,11 @@ class CodeRowTest {
     @Test
     fun longNameKeepsTheRowHeightAtDoubleFontSize() {
         show(LayoutDirection.Rtl, fontScale = 2f) {
-            Row(label = SHORT, stacked = true)
-            Row(label = LONG, stacked = true)
+            Row(label = SHORT)
+            Row(label = LONG, code = OTHER_DIGITS)
         }
+        assertTheDigitsStandUnder(DIGITS, SHORT)
+        assertTheDigitsStandUnder(OTHER_DIGITS, LONG)
         assertEquals(heightOf(SHORT), heightOf(LONG))
     }
 
@@ -315,8 +342,10 @@ class CodeRowTest {
     fun stackedRowGivesTheDigitsTheirOwnLine() {
         show(LayoutDirection.Rtl) {
             Row(label = SHORT)
-            Row(label = LONG, stacked = true)
+            NarrowRow(account = SHORT_ACCOUNT)
         }
+        assertTheDigitsStandBeside(DIGITS, SHORT)
+        assertTheDigitsStandUnder(LONG_DIGITS, LONG, SHORT_ACCOUNT)
         assertTrue(heightOf(LONG) > heightOf(SHORT))
     }
 
@@ -366,6 +395,8 @@ class CodeRowTest {
         const val WARNING = "Sync error"
         const val HEBREW_WARNING = "שגיאת סנכרון"
         const val DIGITS = "123456"
+        const val OTHER_DIGITS = "246810"
+        const val LONG_DIGITS = "12345678"
         const val NEXT_DIGITS = "654321"
         const val SECONDS_LEFT = 20
         const val PERIOD = 30

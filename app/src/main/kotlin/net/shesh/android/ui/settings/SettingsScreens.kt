@@ -46,6 +46,7 @@ import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.NavigationHeader
 import net.shesh.android.ui.components.NoteBlock
 import net.shesh.android.ui.components.SettingRow
+import net.shesh.android.ui.components.SettingTone
 import net.shesh.android.ui.components.ltrIsolated
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
@@ -97,7 +98,6 @@ private fun SettingsTopic.icon(): ImageVector = when (this) {
 }
 
 private val AvatarSize = 44.dp
-private val AvatarGlyph = 22.dp
 private val StatusDot = 6.dp
 private val IdentityChevron = 18.dp
 
@@ -223,7 +223,7 @@ fun SettingsScreen(
                     leadingIcon = SheshIcons.Phone,
                 )
             } else {
-                LocalOnlyRow(onConnect = actions.onConnect)
+                LocalOnlyRows(onConnect = actions.onConnect)
             }
         }
         GroupedSurface {
@@ -252,7 +252,6 @@ private fun IdentityRow(
     title: String,
     clickLabel: String,
     onClick: () -> Unit,
-    titleMaxLines: Int,
     avatar: @Composable () -> Unit,
     status: @Composable () -> Unit,
 ) {
@@ -281,7 +280,7 @@ private fun IdentityRow(
                 text = title,
                 style = SheshTheme.type.rowName,
                 color = colors.ink,
-                maxLines = titleMaxLines,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             status()
@@ -306,7 +305,6 @@ private fun AccountRow(
         title = link.email.ltrIsolated(),
         clickLabel = stringResource(R.string.settings_open_account),
         onClick = onClick,
-        titleMaxLines = 1,
         avatar = {
             Text(
                 text = link.email.take(1).uppercase(),
@@ -341,28 +339,20 @@ private fun AccountRow(
 }
 
 @Composable
-private fun LocalOnlyRow(onConnect: () -> Unit) {
-    val colors = SheshTheme.colors
-    IdentityRow(
+private fun LocalOnlyRows(onConnect: () -> Unit) {
+    SettingRow(
         title = stringResource(R.string.settings_local_only),
-        clickLabel = stringResource(R.string.settings_connect_account),
+        onClick = null,
+        description = stringResource(R.string.settings_local_only_desc),
+        leadingIcon = SheshIcons.AlertTriangle,
+        tone = SettingTone.WARNING,
+    )
+    SettingRow(
+        title = stringResource(R.string.settings_connect_account),
         onClick = onConnect,
-        titleMaxLines = Int.MAX_VALUE,
-        avatar = {
-            Icon(
-                imageVector = SheshIcons.Phone,
-                contentDescription = null,
-                modifier = Modifier.size(AvatarGlyph),
-                tint = colors.accentText,
-            )
-        },
-    ) {
-        Text(
-            text = stringResource(R.string.settings_local_only_desc),
-            style = SheshTheme.type.settingDescription,
-            color = colors.ink2,
-        )
-    }
+        tone = SettingTone.ACTION,
+        alignWithTopics = true,
+    )
 }
 
 @Composable

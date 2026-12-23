@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -67,6 +65,7 @@ import net.shesh.android.ui.components.PasswordField
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.SecondaryButton
 import net.shesh.android.ui.components.SelectionCheck
+import net.shesh.android.ui.components.SettingSwitchRow
 import net.shesh.android.ui.components.SheetHeadRow
 import net.shesh.android.ui.components.SheshBottomSheet
 import net.shesh.android.ui.components.SheshDialog
@@ -79,9 +78,11 @@ import net.shesh.android.ui.theme.SheshTheme
 
 data class PhonesActions(
     val onBack: () -> Unit,
-    val onEditCodes: (Phone) -> Unit,
-    val onCodesModeChange: (PhoneCodesMode) -> Unit,
+    val onEditCodes: (String) -> Unit,
+    val onAllCodesChange: (String, Boolean) -> Unit,
+    val onRemoveCode: (String, String) -> Unit,
     val onToggleCode: (String) -> Unit,
+    val onSaveCodes: (String) -> Unit,
     val onSetPin: (Phone) -> Unit,
     val onPinChange: (String) -> Unit,
     val onRevealPin: (Phone) -> Unit,
@@ -97,12 +98,11 @@ private const val NOT_LINKED_ERROR = "not_linked"
 private const val MILLIS_PER_SECOND = 1_000L
 private const val DISABLED_PHONE_ALPHA = 0.6f
 private const val MAX_PIN_LENGTH = 12
+private const val CHIP_NAME_SEPARATOR = ", "
 private val PhoneTile = 40.dp
 private val PhoneGlyph = 22.dp
 private val PhoneRowVertical = 11.dp
 private val TagPosition = 18.dp
-private val TagTextMaxWidth = 180.dp
-private val ModeCheck = 20.dp
 private val LoadingSpinner = 28.dp
 private val LoadingSpinnerStroke = 3.dp
 private val LoadingVertical = 48.dp
@@ -116,8 +116,8 @@ fun PhonesScreen(
     val colors = SheshTheme.colors
     val spacing = SheshTheme.spacing
     val dialog = state.dialog
-    val notLinked = state.errorCode == NOT_LINKED_ERROR
-    val loadError = state.errorCode?.takeIf { !notLinked && dialog == PhoneDialog.None }
+    val notLinked = state.loadError == NOT_LINKED_ERROR
+    val loadError = state.loadError?.takeIf { !notLinked }
 
     Column(
         modifier = modifier
@@ -172,9 +172,8 @@ fun PhonesScreen(
                     state.phones.forEach { phone ->
                         PhoneGroup(
                             phone = phone,
-                            accountCodes = state.accountCodes,
-                            revealedPin = state.revealedPin?.takeIf { it.first == phone.id }?.second,
-                            editable = !state.busy && !phone.isDisabled,
+                            state = state,
+                            editable = !state.working && !phone.isDisabled,
                             actions = actions,
                         )
                     }
@@ -185,7 +184,9 @@ fun PhonesScreen(
     }
 
     when (dialog) {
-        is PhoneDialog.Codes -> PhoneCodesSheet(dialog = dialog, state = state, actions = actions)
+        is PhoneDialog.Codes -> state.phones.firstOrNull { it.id == dialog.phoneId }?.let { phone ->
+            PhoneCodesSheet(phone = phone, state = state, actions = actions)
+        }
         is PhoneDialog.SetPin -> SetPinDialog(dialog = dialog, state = state, actions = actions)
         is PhoneDialog.RevealPin -> RevealPinDialog(dialog = dialog, state = state, actions = actions)
         PhoneDialog.None -> Unit
@@ -227,17 +228,39 @@ private fun LoadErrorState(onRetry: () -> Unit) {
 @Composable
 private fun PhoneGroup(
     phone: Phone,
-    accountCodes: List<Code>,
-    revealedPin: String?,
+    state: PhonesUiState,
     editable: Boolean,
     actions: PhonesActions,
 ) {
+    val codes = state.codesOf(phone)
+    val revealedPin = state.revealedPin?.takeIf { it.first == phone.id }?.second
     GroupedSurface {
         PhoneHeadRow(phone = phone, editable = editable, actions = actions)
         if (revealedPin != null) {
             RevealedPin(pin = revealedPin, onHide = actions.onHidePin)
         }
-        PhoneCodesSummary(phone = phone, accountCodes = accountCodes, editable = editable, onEdit = { actions.onEditCodes(phone) })
+        SettingSwitchRow(
+            title = stringResource(R.string.phones_all_codes_default),
+            checked = codes.all,
+            onCheckedChange = { actions.onAllCodesChange(phone.id, it) },
+            enabled = editable,
+        )
+        if (!codes.all) {
+            PhoneCodesList(
+                phone = phone,
+                codeIds = codes.codeIds,
+                accountCodes = state.accountCodes,
+                editable = editable,
+                actions = actions,
+            )
+        }
+        if (state.differs(phone)) {
+            PhoneCodesSave(
+                errorCode = state.saveErrors[phone.id],
+                enabled = editable,
+                onSave = { actions.onSaveCodes(phone.id) },
+            )
+        }
     }
 }
 
@@ -376,72 +399,78 @@ private fun RevealedPin(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PhoneCodesSummary(
+private fun PhoneCodesList(
     phone: Phone,
+    codeIds: List<String>,
     accountCodes: List<Code>,
     editable: Boolean,
-    onEdit: () -> Unit,
+    actions: PhonesActions,
 ) {
-    val colors = SheshTheme.colors
     val spacing = SheshTheme.spacing
-    val codeIds = phone.codeIds
     val notHere = phone.codesNotOnThisPhone.size
-    val none = codeIds != null && codeIds.isEmpty() && notHere == 0
-    val chosen = !codeIds.isNullOrEmpty()
-    val showsNotHere = codeIds != null && notHere > 0
+    val unnamed = stringResource(R.string.phones_unnamed_code)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.rowInset, end = spacing.md, bottom = if (chosen || showsNotHere) spacing.lg else 0.dp),
+            .padding(start = spacing.rowInset, end = spacing.md, top = spacing.md, bottom = spacing.xs),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = spacing.settingRowMinHeight)
-                .padding(vertical = spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(
-                    when {
-                        codeIds == null -> R.string.phones_all_codes_default
-                        none -> R.string.phones_no_codes_associated
-                        else -> R.string.phones_chosen_codes
-                    },
-                ),
-                modifier = Modifier.weight(1f),
-                style = SheshTheme.type.settingLabel,
-                color = if (none) colors.ink2 else colors.ink,
-            )
-            MiniButton(
-                text = stringResource(R.string.phones_edit_codes),
-                onClick = onEdit,
-                enabled = editable,
-            )
-        }
-        if (chosen) {
-            val unnamed = stringResource(R.string.phones_unnamed_code)
+        if (codeIds.isNotEmpty()) {
             FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(end = spacing.md),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                codeIds.orEmpty().forEachIndexed { index, id ->
+                codeIds.forEachIndexed { index, id ->
                     val code = accountCodes.firstOrNull { it.id == id }
-                    CodeTag(
+                    CodeChip(
                         position = index + 1,
                         label = code?.label?.ifBlank { unnamed } ?: unnamed,
                         account = code?.account.orEmpty(),
+                        enabled = editable,
+                        onRemove = { actions.onRemoveCode(phone.id, id) },
                     )
                 }
             }
         }
-        if (showsNotHere) {
+        if (notHere > 0) {
             CodesNotHereNote(count = notHere)
+        } else if (codeIds.isEmpty()) {
+            Text(
+                text = stringResource(R.string.phones_no_codes_associated),
+                modifier = Modifier.padding(top = spacing.xs),
+                style = SheshTheme.type.settingLabel,
+                color = SheshTheme.colors.ink2,
+            )
         }
+        MiniButton(
+            text = stringResource(R.string.phones_edit_codes),
+            onClick = { actions.onEditCodes(phone.id) },
+            enabled = editable,
+        )
+    }
+}
+
+@Composable
+private fun PhoneCodesSave(
+    errorCode: String?,
+    enabled: Boolean,
+    onSave: () -> Unit,
+) {
+    val spacing = SheshTheme.spacing
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.rowInset, vertical = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        DialogError(code = errorCode)
+        PrimaryButton(
+            text = stringResource(R.string.phones_save_changes),
+            onClick = onSave,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
     }
 }
 
@@ -456,19 +485,22 @@ private fun CodesNotHereNote(count: Int) {
 }
 
 @Composable
-private fun CodeTag(
+private fun CodeChip(
     position: Int,
     label: String,
     account: String,
+    enabled: Boolean,
+    onRemove: () -> Unit,
 ) {
     val colors = SheshTheme.colors
     val spacing = SheshTheme.spacing
     val type = SheshTheme.type
+    val name = listOf(label, account).filter { it.isNotEmpty() }.joinToString(CHIP_NAME_SEPARATOR)
     Row(
         modifier = Modifier
             .clip(SheshTheme.shapes.search)
             .background(colors.fill)
-            .padding(start = spacing.sm, end = spacing.lg, top = spacing.xs, bottom = spacing.xs),
+            .padding(start = spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -483,7 +515,7 @@ private fun CodeTag(
         ) {
             Text(text = position.toString(), style = type.miniBadge, color = colors.onAccent, maxLines = 1)
         }
-        Column(modifier = Modifier.widthIn(max = TagTextMaxWidth)) {
+        Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = label,
                 style = type.rowAccount.copy(fontWeight = FontWeight.SemiBold),
@@ -501,6 +533,13 @@ private fun CodeTag(
                 )
             }
         }
+        SheshIconButton(
+            icon = SheshIcons.Close,
+            contentDescription = stringResource(R.string.phones_chip_remove, name),
+            onClick = onRemove,
+            enabled = enabled,
+            round = true,
+        )
     }
 }
 
@@ -526,7 +565,7 @@ private fun DialogError(code: String?) {
 
 @Composable
 private fun PhoneCodesSheet(
-    dialog: PhoneDialog.Codes,
+    phone: Phone,
     state: PhonesUiState,
     actions: PhonesActions,
 ) {
@@ -534,10 +573,12 @@ private fun PhoneCodesSheet(
     val spacing = SheshTheme.spacing
     val type = SheshTheme.type
     val unnamed = stringResource(R.string.phones_unnamed_code)
+    val chosen = state.codesOf(phone).codeIds
+    val notHere = phone.codesNotOnThisPhone.size
     SheshBottomSheet(onDismissRequest = actions.onDismiss) {
         SheetHeadRow(
-            title = stringResource(R.string.phones_codes_title, dialog.phone.number.ltrIsolated()),
-            cancelLabel = stringResource(R.string.common_cancel),
+            title = stringResource(R.string.phones_codes_title, phone.number.ltrIsolated()),
+            cancelLabel = stringResource(R.string.common_close),
             onCancel = actions.onDismiss,
         )
         Text(
@@ -549,104 +590,37 @@ private fun PhoneCodesSheet(
             color = colors.ink2,
             textAlign = TextAlign.Center,
         )
-        GroupedSurface(modifier = Modifier.selectableGroup()) {
-            ModeOption(
-                title = stringResource(R.string.phones_all_codes_default),
-                selected = dialog.mode == PhoneCodesMode.ALL,
-                onSelect = { actions.onCodesModeChange(PhoneCodesMode.ALL) },
-            )
-            ModeOption(
-                title = stringResource(R.string.phones_mode_chosen),
-                selected = dialog.mode == PhoneCodesMode.CHOSEN,
-                onSelect = { actions.onCodesModeChange(PhoneCodesMode.CHOSEN) },
-            )
-            ModeOption(
-                title = stringResource(R.string.phones_mode_none),
-                selected = dialog.mode == PhoneCodesMode.NONE,
-                onSelect = { actions.onCodesModeChange(PhoneCodesMode.NONE) },
-            )
+        if (notHere > 0) {
+            NoteBlock(text = pluralStringResource(R.plurals.phones_codes_not_here, notHere, notHere))
         }
-        if (dialog.mode == PhoneCodesMode.CHOSEN) {
-            if (dialog.phone.codesNotOnThisPhone.isNotEmpty()) {
-                NoteBlock(
-                    text = pluralStringResource(
-                        R.plurals.phones_codes_not_here,
-                        dialog.phone.codesNotOnThisPhone.size,
-                        dialog.phone.codesNotOnThisPhone.size,
-                    ),
-                )
-            }
-            if (state.accountCodes.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.phones_no_codes_available),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = spacing.lg),
-                    style = type.emptyText,
-                    color = colors.ink2,
-                    textAlign = TextAlign.Center,
-                )
-            } else {
-                Text(
-                    text = pluralStringResource(R.plurals.phones_codes_chosen_count, dialog.chosen.size, dialog.chosen.size),
-                    modifier = Modifier.padding(start = spacing.rowInset, end = spacing.rowInset, top = spacing.md),
-                    style = type.sectionLabel,
-                    color = colors.ink2,
-                )
-                GroupedSurface {
-                    state.accountCodes.forEach { code ->
-                        CodeChoiceRow(
-                            code = code,
-                            label = code.label.ifBlank { unnamed },
-                            checked = code.id in dialog.chosen,
-                            onToggle = { actions.onToggleCode(code.id) },
-                        )
-                    }
+        if (state.accountCodes.isEmpty()) {
+            Text(
+                text = stringResource(R.string.phones_no_codes_available),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = spacing.lg),
+                style = type.emptyText,
+                color = colors.ink2,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            Text(
+                text = pluralStringResource(R.plurals.phones_codes_chosen_count, chosen.size, chosen.size),
+                modifier = Modifier.padding(start = spacing.rowInset, end = spacing.rowInset, top = spacing.md),
+                style = type.sectionLabel,
+                color = colors.ink2,
+            )
+            GroupedSurface {
+                state.accountCodes.forEach { code ->
+                    CodeChoiceRow(
+                        code = code,
+                        label = code.label.ifBlank { unnamed },
+                        checked = code.id in chosen,
+                        enabled = !state.working,
+                        onToggle = { actions.onToggleCode(code.id) },
+                    )
                 }
             }
-        }
-        DialogError(code = state.errorCode)
-        PrimaryButton(
-            text = stringResource(R.string.phones_save_changes),
-            onClick = actions.onConfirm,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = spacing.md),
-            loading = state.busy,
-        )
-    }
-}
-
-@Composable
-private fun ModeOption(
-    title: String,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    val colors = SheshTheme.colors
-    val spacing = SheshTheme.spacing
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .heightIn(min = spacing.settingRowMinHeight)
-            .padding(horizontal = spacing.rowInset, vertical = spacing.lg),
-        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            style = SheshTheme.type.settingLabel,
-            color = colors.ink,
-        )
-        if (selected) {
-            Icon(
-                imageVector = SheshIcons.Check,
-                contentDescription = null,
-                modifier = Modifier.size(ModeCheck),
-                tint = colors.accentText,
-            )
         }
     }
 }
@@ -656,6 +630,7 @@ private fun CodeChoiceRow(
     code: Code,
     label: String,
     checked: Boolean,
+    enabled: Boolean,
     onToggle: () -> Unit,
 ) {
     val colors = SheshTheme.colors
@@ -664,7 +639,7 @@ private fun CodeChoiceRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(if (checked) colors.accentTint else Color.Transparent)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
             .heightIn(min = spacing.codeRowMinHeight)
             .padding(horizontal = spacing.rowInset, vertical = PhoneRowVertical),
         horizontalArrangement = Arrangement.spacedBy(spacing.lg),
@@ -739,7 +714,7 @@ private fun SetPinDialog(
             text = stringResource(R.string.phones_save),
             onClick = actions.onConfirm,
             modifier = Modifier.weight(1f),
-            enabled = dialog.pin.isNotEmpty() && dialog.password.isNotEmpty(),
+            enabled = dialog.pin.isNotEmpty() && dialog.password.isNotEmpty() && !state.loading,
             loading = state.busy,
         )
     }
@@ -784,7 +759,7 @@ private fun RevealPinDialog(
             text = stringResource(R.string.phones_reveal_show),
             onClick = actions.onConfirm,
             modifier = Modifier.weight(1f),
-            enabled = dialog.password.isNotEmpty(),
+            enabled = dialog.password.isNotEmpty() && !state.loading,
             loading = state.busy,
         )
     }
