@@ -121,6 +121,7 @@ import net.shesh.android.ui.start.StartViewModel
 import net.shesh.android.ui.start.UnlockActions
 import net.shesh.android.ui.start.UnlockScreen
 import net.shesh.android.ui.start.WelcomeScreen
+import net.shesh.android.ui.start.shownLanguage
 import net.shesh.android.ui.theme.SheshTheme
 import net.shesh.android.ui.transfer.ContentDocuments
 import net.shesh.android.ui.transfer.ExportActions
@@ -293,6 +294,7 @@ private fun MainContent(
     val linkState by container.accountSync.linkState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val openInBrowser: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
+    val appLanguage = shownLanguage(appearance.language)
     val tab = when (route) {
         Routes.CODES -> MainTab.CODES
         Routes.ACCOUNT -> MainTab.ACCOUNT
@@ -436,7 +438,9 @@ private fun MainContent(
                             onReconnect = { nav.openConnect() },
                             onRetry = vm::load,
                             onDismissError = vm::clearError,
-                            onDeleteAccount = { openInBrowser(deleteAccountUrl(container.core.link.value?.serverUrl)) },
+                            onDeleteAccount = {
+                                openInBrowser(deleteAccountUrl(container.core.link.value?.serverUrl, appLanguage))
+                            },
                         ),
                     )
                 }
