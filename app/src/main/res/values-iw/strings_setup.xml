@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="create_title">יצירת כספת חדשה</string>
-    <string name="create_subtitle">בחרו סיסמת כספת שתצפין את כל הקודים שלכם בטלפון הזה.</string>
-    <string name="create_password_label">סיסמת כספת</string>
+    <string name="create_title">יצירת הכספת</string>
+    <string name="create_subtitle">בחרו סיסמה לכספת, שתצפין את כל הקודים שלכם בטלפון הזה.</string>
+    <string name="create_password_label">סיסמת הכספת</string>
     <string name="create_password_placeholder">לפחות 8 תווים</string>
     <string name="create_confirm_label">אימות סיסמה</string>
     <string name="create_confirm_placeholder">הקלידו שוב את הסיסמה</string>
@@ -12,9 +12,9 @@
     <string name="create_strength_strong">חזקה</string>
     <string name="create_strength_a11y">חוזק הסיסמה: %1$s</string>
     <string name="create_mismatch">הסיסמאות אינן תואמות</string>
-    <string name="create_warning">שימו לב: אם תשכחו את סיסמת הכספת לא ניתן יהיה לשחזר את הכספת. אין גיבוי בענן.</string>
-    <string name="create_submit">יצירת כספת</string>
-    <string name="create_creating">יוצר...</string>
+    <string name="create_warning">שימו לב: אם תשכחו את סיסמת הכספת, לא ניתן יהיה לשחזר את הכספת. אין גיבוי בענן.</string>
+    <string name="create_submit">יצירת הכספת</string>
+    <string name="create_creating">יוצרים...</string>
 
     <string name="welcome_title">ברוכים הבאים לקוד שש</string>
     <string name="welcome_subtitle">איך תרצו להשתמש באפליקציה?</string>
@@ -25,13 +25,13 @@
     <string name="connect_title">התחברות לחשבון</string>
     <string name="connect_subtitle">הדפדפן ייפתח לאישור החיבור לחשבון קוד שש שלכם. חזרו לאפליקציה בסיום האישור.</string>
     <string name="connect_advanced">הגדרות מתקדמות</string>
-    <string name="connect_server_label">כתובת שרת</string>
+    <string name="connect_server_label">כתובת השרת</string>
     <string name="connect_server_placeholder">https://shesh.net</string>
     <string name="connect_start">התחברות בדפדפן</string>
-    <string name="connect_waiting">ממתין לאישור בדפדפן...</string>
-    <string name="connect_waiting_hint">אשרו את החיבור בעמוד שנפתח. החזרה לכאן תתבצע אוטומטית.</string>
+    <string name="connect_waiting">ממתינים לאישור בדפדפן...</string>
+    <string name="connect_waiting_hint">אשרו את החיבור בעמוד שנפתח וחזרו לכאן.</string>
     <string name="connect_address_label">עמוד האישור</string>
-    <string name="connect_open_browser">פתיחת הדפדפן</string>
+    <string name="connect_open_browser">פתיחת העמוד שוב</string>
     <string name="connect_approved_title">החשבון חובר</string>
     <string name="connect_approved_text">הטלפון הזה מחובר עכשיו לחשבון קוד שש שלכם, והקודים מסתנכרנים.</string>
     <string name="connect_expired_title">החיבור לא אושר</string>
@@ -39,16 +39,16 @@
     <string name="connect_mismatch_title">אושר חשבון אחר</string>
     <string name="connect_unknown_title">אי אפשר לאמת את החשבון של הטלפון הזה</string>
     <string name="connect_unknown_text">אי אפשר לזהות את החשבון שהטלפון הזה מחובר אליו, ולכן חיבור מחדש לא יעבוד. נתקו את הטלפון ואז התחברו שוב.</string>
-    <string name="connect_unknown_action">ניתוק וחיבור מחדש</string>
+    <string name="connect_unknown_action">ניתוק והתחברות מחדש</string>
     <string name="connect_offline_title">אין חיבור לשרת</string>
     <string name="connect_retry">נסו שוב</string>
 
     <string name="edit_title">עריכת קוד אימות</string>
-    <string name="edit_label">שם השירות / מותג</string>
+    <string name="edit_label">שם השירות</string>
     <string name="edit_label_placeholder">לדוגמה: Google, GitHub, Facebook</string>
-    <string name="edit_account">מזהה חשבון (אימייל או שם משתמש)</string>
+    <string name="edit_account">מזהה חשבון, לא חובה (אימייל או שם משתמש)</string>
     <string name="edit_account_placeholder">לדוגמה: name@example.com</string>
-    <string name="edit_secret">מפתח סודי (Secret)</string>
+    <string name="edit_secret">מפתח הגדרה</string>
     <string name="edit_secret_hint">הדביקו את המפתח שהאתר מציג בעת הגדרת אימות דו-שלבי (רצף אותיות ומספרים).</string>
     <string name="edit_secret_placeholder">ABCD EFGH IJKL...</string>
     <string name="edit_secret_keep_placeholder">••••••••  (עריכה)</string>
@@ -56,7 +56,7 @@
     <string name="edit_logo">בחירת לוגו</string>
     <string name="edit_logo_pick">בחירת לוגו</string>
     <string name="edit_logo_auto">נבחר אוטומטית לפי שם השירות</string>
-    <string name="edit_logo_none_hint">מוצגת האות הראשונה של שם השירות</string>
+    <string name="edit_logo_none_hint">מוצגות שתי אותיות משם השירות</string>
     <string name="edit_logo_search">חיפוש לוגו...</string>
     <string name="edit_logo_no_results">לא נמצא לוגו</string>
     <string name="edit_logo_more">מציג %1$d תוצאות ראשונות. הוסיפו אותיות לחיפוש מדויק</string>
@@ -66,7 +66,7 @@
     <string name="edit_digits">ספרות</string>
     <string name="edit_period">מחזור (שניות)</string>
     <string name="edit_period_invalid">המחזור חייב להיות בין שנייה אחת ל-120 שניות</string>
-    <string name="edit_folders">הוספה לתיקיות:</string>
+    <string name="edit_folders">שיוך לתיקיות</string>
     <string name="edit_folders_none">אין תיקיות עדיין</string>
     <string name="edit_folder_add">הוספת תיקייה</string>
     <string name="edit_folder_create">יצירת תיקייה</string>
@@ -79,17 +79,17 @@
     <string name="edit_phone_primary">ראשי</string>
     <string name="edit_save">שמירה</string>
     <string name="edit_delete">מחיקה</string>
-    <string name="edit_delete_confirm">האם למחוק את הקוד של %1$s?</string>
-    <string name="edit_delete_confirm_synced">האם למחוק את הקוד של %1$s? אפשר יהיה לשחזר אותו מסל המיחזור באתר קוד שש במשך 30 יום.</string>
-    <string name="edit_shared_notice">הקוד הזה שייך ל%1$s. השם, הלוגו והמפתח הסודי נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
-    <string name="edit_shared_notice_generic">הקוד הזה שייך לארגון שלכם. השם, הלוגו והמפתח הסודי נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
-    <string name="edit_reveal">הצגת המפתח הסודי</string>
-    <string name="edit_reveal_title">הצגת מפתח סודי</string>
+    <string name="edit_delete_confirm">למחוק את הקוד של %1$s? השירות ימשיך לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליו. לא ניתן לבטל את הפעולה.</string>
+    <string name="edit_delete_confirm_synced">למחוק את הקוד של %1$s? השירות ימשיך לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליו. אפשר יהיה לשחזר את הקוד מסל המיחזור באתר קוד שש במשך 30 יום.</string>
+    <string name="edit_shared_notice">הקוד הזה שייך לארגון %1$s. השם, הלוגו ומפתח ההגדרה נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
+    <string name="edit_shared_notice_generic">הקוד הזה שייך לארגון שלכם. השם, הלוגו ומפתח ההגדרה נקבעים שם, ולכן אי אפשר לשנות אותם כאן ואי אפשר למחוק את הקוד מהאפליקציה. השיוך לתיקיות שלכם והבחירה אילו מהטלפונים שלכם יקריאו אותו נשארים בידיים שלכם.</string>
+    <string name="edit_reveal">הצגת מפתח ההגדרה</string>
+    <string name="edit_reveal_title">הצגת מפתח ההגדרה</string>
     <string name="edit_reveal_text">הזינו את סיסמת הכספת לאימות:</string>
     <string name="edit_reveal_show">הצגה</string>
     <string name="edit_reveal_shortcut">שימוש בטביעת אצבע או בנעילת המסך</string>
-    <string name="edit_secret_label">המפתח הסודי שלכם:</string>
-    <string name="edit_secret_hide">הסתרת המפתח הסודי</string>
+    <string name="edit_secret_label">מפתח ההגדרה שלכם:</string>
+    <string name="edit_secret_hide">הסתרת מפתח ההגדרה</string>
 
     <string name="scan_permission_title">נדרשת גישה למצלמה</string>
     <string name="scan_permission_text">כדי לסרוק קוד QR, קוד שש צריך להשתמש במצלמה. המצלמה משמשת לסריקה בלבד.</string>
@@ -107,10 +107,10 @@
     <string name="paste_placeholder">otpauth://totp/...</string>
     <string name="paste_from_clipboard">הדבקה מלוח ההעתקה</string>
 
-    <string name="folders_desc">צרו תיקיות, שנו את שמן או מחקו אותן. מחיקת תיקייה לא תמחק את קודי האימות שבה.</string>
+    <string name="folders_desc">צרו תיקיות, שנו את שמן או מחקו אותן. מחיקת תיקייה לא מוחקת את הקודים שבתוכה.</string>
     <string name="folders_add">הוספת תיקייה</string>
     <string name="folders_name_label">שם התיקייה</string>
-    <string name="folders_name_placeholder">שם התיקייה (אישי, עבודה)</string>
+    <string name="folders_name_placeholder">שם התיקייה (לדוגמה: עבודה)</string>
     <string name="folders_rename_title">שינוי שם התיקייה</string>
     <string name="folders_rename_a11y">שינוי השם של %1$s</string>
     <string name="folders_delete_a11y">מחיקת %1$s</string>

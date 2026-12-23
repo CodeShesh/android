@@ -1,7 +1,6 @@
 package net.shesh.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,17 +52,16 @@ fun EmptyState(
                 .padding(bottom = 4.dp)
                 .size(EmptyIconTile)
                 .clip(iconShape)
-                .background(colors.accentBg)
-                .border(1.dp, colors.accentBorder, iconShape),
+                .background(colors.accentTint),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(EmptyIconGlyph), tint = colors.accentLight)
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(EmptyIconGlyph), tint = colors.accentText)
         }
         Text(
             text = title,
             modifier = Modifier.semantics { heading() },
             style = SheshTheme.type.emptyTitle,
-            color = colors.textPrimary,
+            color = colors.ink,
             textAlign = TextAlign.Center,
         )
         if (description != null) {
@@ -71,7 +69,7 @@ fun EmptyState(
                 text = description,
                 modifier = Modifier.widthIn(max = EmptyTextMaxWidth),
                 style = SheshTheme.type.emptyText,
-                color = colors.textMuted,
+                color = colors.ink2,
                 textAlign = TextAlign.Center,
             )
         }
@@ -86,22 +84,4 @@ fun EmptyState(
             )
         }
     }
-}
-
-@Composable
-fun DashedNote(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SheshTheme.colors
-    Text(
-        text = text,
-        modifier = modifier
-            .fillMaxWidth()
-            .dashedBorder(colors.border, SheshTheme.shapes.radiusSm)
-            .padding(14.dp),
-        style = SheshTheme.type.emptyText,
-        color = colors.textMuted,
-        textAlign = TextAlign.Center,
-    )
 }

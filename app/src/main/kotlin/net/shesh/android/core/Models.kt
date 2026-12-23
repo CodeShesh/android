@@ -87,7 +87,6 @@ sealed interface LinkProgress {
 
 sealed interface PhoneSelection {
     data object All : PhoneSelection
-    data object None : PhoneSelection
     data class Chosen(val codeIds: List<String>) : PhoneSelection
 }
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="create_title">Create a New Vault</string>
+    <string name="create_title">Create a new vault</string>
     <string name="create_subtitle">Choose a vault password that encrypts all your codes on this phone.</string>
     <string name="create_password_label">Vault password</string>
     <string name="create_password_placeholder">At least 8 characters</string>
@@ -12,26 +12,26 @@
     <string name="create_strength_strong">Strong</string>
     <string name="create_strength_a11y">Password strength: %1$s</string>
     <string name="create_mismatch">Passwords do not match</string>
-    <string name="create_warning">Note: if you forget the vault password the vault cannot be recovered. There is no cloud backup.</string>
+    <string name="create_warning">Note: if you forget the vault password, the vault cannot be recovered. There is no cloud backup.</string>
     <string name="create_submit">Create vault</string>
     <string name="create_creating">Creating...</string>
 
     <string name="welcome_title">Welcome to Code Shesh</string>
     <string name="welcome_subtitle">How would you like to use the app?</string>
-    <string name="welcome_connect">Sign in to your Code Shesh account</string>
+    <string name="welcome_connect">Connect your Code Shesh account</string>
     <string name="welcome_local">Use on this phone only</string>
-    <string name="welcome_hint">Either way, codes are stored encrypted on this phone. Signing in syncs them with Code Shesh.</string>
+    <string name="welcome_hint">Either way, codes are stored encrypted on this phone. Connecting an account syncs them with Code Shesh.</string>
 
-    <string name="connect_title">Connect Account</string>
+    <string name="connect_title">Connect account</string>
     <string name="connect_subtitle">Your browser will open to approve the connection to your Code Shesh account. Come back to the app when the approval is complete.</string>
     <string name="connect_advanced">Advanced settings</string>
     <string name="connect_server_label">Server URL</string>
     <string name="connect_server_placeholder">https://shesh.net</string>
-    <string name="connect_start">Sign in with browser</string>
+    <string name="connect_start">Connect in the browser</string>
     <string name="connect_waiting">Waiting for approval in the browser...</string>
-    <string name="connect_waiting_hint">Approve the connection on the page that opens. You\'ll return here automatically.</string>
+    <string name="connect_waiting_hint">Approve the connection on the page that opens, then return here.</string>
     <string name="connect_address_label">Approval page</string>
-    <string name="connect_open_browser">Open the browser</string>
+    <string name="connect_open_browser">Open the page again</string>
     <string name="connect_approved_title">Account connected</string>
     <string name="connect_approved_text">This phone is now connected to your Code Shesh account, and your codes are syncing.</string>
     <string name="connect_expired_title">Connection not approved</string>
@@ -39,24 +39,24 @@
     <string name="connect_mismatch_title">A different account was approved</string>
     <string name="connect_unknown_title">This phone\'s account can\'t be confirmed</string>
     <string name="connect_unknown_text">The account this phone is connected to can\'t be identified, so connecting again won\'t work. Disconnect the phone, then connect again.</string>
-    <string name="connect_unknown_action">Disconnect and connect</string>
+    <string name="connect_unknown_action">Disconnect and connect again</string>
     <string name="connect_offline_title">No server connection</string>
     <string name="connect_retry">Try again</string>
 
-    <string name="edit_title">Edit Verification Code</string>
-    <string name="edit_label">Service / brand name</string>
+    <string name="edit_title">Edit verification code</string>
+    <string name="edit_label">Service name</string>
     <string name="edit_label_placeholder">e.g., Google, GitHub, Facebook</string>
-    <string name="edit_account">Account identifier (email or username)</string>
+    <string name="edit_account">Account identifier, optional (email or username)</string>
     <string name="edit_account_placeholder">e.g., name@example.com</string>
-    <string name="edit_secret">Secret Key</string>
+    <string name="edit_secret">Setup key</string>
     <string name="edit_secret_hint">Paste the key the website shows when you set up two-factor authentication (a string of letters and numbers).</string>
     <string name="edit_secret_placeholder">ABCD EFGH IJKL...</string>
     <string name="edit_secret_keep_placeholder">••••••••  (Edit)</string>
     <string name="edit_paste">Paste</string>
     <string name="edit_logo">Choose a logo</string>
-    <string name="edit_logo_pick">Pick a logo</string>
+    <string name="edit_logo_pick">Choose a logo</string>
     <string name="edit_logo_auto">Auto-detected from the service name</string>
-    <string name="edit_logo_none_hint">The first letter of the service name is shown</string>
+    <string name="edit_logo_none_hint">Two letters of the service name are shown</string>
     <string name="edit_logo_search">Search logo...</string>
     <string name="edit_logo_no_results">No logo found</string>
     <string name="edit_logo_more">Showing the first %1$d. Type more to narrow the search</string>
@@ -66,7 +66,7 @@
     <string name="edit_digits">Digits</string>
     <string name="edit_period">Period (seconds)</string>
     <string name="edit_period_invalid">The period must be between 1 and 120 seconds</string>
-    <string name="edit_folders">Add to folders:</string>
+    <string name="edit_folders">Add to folders</string>
     <string name="edit_folders_none">No folders yet</string>
     <string name="edit_folder_add">Add folder</string>
     <string name="edit_folder_create">Create folder</string>
@@ -79,17 +79,17 @@
     <string name="edit_phone_primary">Primary</string>
     <string name="edit_save">Save</string>
     <string name="edit_delete">Delete</string>
-    <string name="edit_delete_confirm">Delete the code for %1$s?</string>
-    <string name="edit_delete_confirm_synced">Delete the code for %1$s? You can restore it from the trash on the Code Shesh website for 30 days.</string>
-    <string name="edit_shared_notice">This code belongs to %1$s. Its name, its logo and its secret are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
-    <string name="edit_shared_notice_generic">This code belongs to your organization. Its name, its logo and its secret are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
-    <string name="edit_reveal">Reveal secret key</string>
-    <string name="edit_reveal_title">Reveal Secret Key</string>
-    <string name="edit_reveal_text">Enter vault password to verify:</string>
+    <string name="edit_delete_confirm">Delete the code for %1$s? The service will still ask for a verification code when you sign in, so make sure you have another way in first. This cannot be undone.</string>
+    <string name="edit_delete_confirm_synced">Delete the code for %1$s? The service will still ask for a verification code when you sign in, so make sure you have another way in first. You can restore the code from the trash on the Code Shesh website for 30 days.</string>
+    <string name="edit_shared_notice">This code belongs to %1$s. Its name, its logo and its setup key are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
+    <string name="edit_shared_notice_generic">This code belongs to your organization. Its name, its logo and its setup key are set there, so they cannot be changed here and the code cannot be deleted from this app. Filing it in your own folders and choosing which of your phones reads it out are still yours.</string>
+    <string name="edit_reveal">Reveal setup key</string>
+    <string name="edit_reveal_title">Reveal setup key</string>
+    <string name="edit_reveal_text">Enter your vault password to verify:</string>
     <string name="edit_reveal_show">Reveal</string>
     <string name="edit_reveal_shortcut">Use fingerprint or screen lock</string>
-    <string name="edit_secret_label">Your secret key:</string>
-    <string name="edit_secret_hide">Hide secret key</string>
+    <string name="edit_secret_label">Your setup key:</string>
+    <string name="edit_secret_hide">Hide setup key</string>
 
     <string name="scan_permission_title">Camera access needed</string>
     <string name="scan_permission_text">To scan a QR code, Code Shesh needs to use the camera. The camera is used only for scanning.</string>
@@ -108,9 +108,9 @@
     <string name="paste_from_clipboard">Paste from clipboard</string>
 
     <string name="folders_desc">Create, rename or delete folders. Deleting a folder does not delete the codes inside it.</string>
-    <string name="folders_add">Add Folder</string>
+    <string name="folders_add">Add folder</string>
     <string name="folders_name_label">Folder name</string>
-    <string name="folders_name_placeholder">Folder name (e.g. Work)</string>
+    <string name="folders_name_placeholder">Folder name (e.g., Work)</string>
     <string name="folders_rename_title">Rename folder</string>
     <string name="folders_rename_a11y">Rename %1$s</string>
     <string name="folders_delete_a11y">Delete %1$s</string>

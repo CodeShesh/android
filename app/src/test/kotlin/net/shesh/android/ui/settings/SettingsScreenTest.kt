@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
@@ -21,6 +22,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.shesh.android.R
 import net.shesh.android.core.LinkInfo
+import net.shesh.android.core.fake.FakeScenario
+import net.shesh.android.support.unlockedFakeCore
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.theme.SheshTheme
 import org.junit.Assert.assertEquals
@@ -39,9 +42,10 @@ class SettingsScreenTest {
     fun theSecuritySectionOffersScreenCaptureSwitchedOff() {
         val requests = mutableListOf<Boolean>()
         compose.setContent {
-            SheshTheme(dark = false) { SettingsScreen(state = SettingsUiState(), actions = actions(requests::add)) }
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(topic = SettingsTopic.SECURITY, state = SettingsUiState(), actions = actions(requests::add))
+            }
         }
-        compose.onNodeWithText(context.getString(R.string.settings_section_security)).performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.settings_screen_capture))
             .performScrollTo()
             .assertIsOff()
@@ -53,10 +57,13 @@ class SettingsScreenTest {
     fun anUnsavedScreenCaptureSettingWarnsUnderTheSwitch() {
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(screenCaptureNotSaved = true), actions = actions(onScreenCaptureChange = {}))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.SECURITY,
+                    state = SettingsUiState(screenCaptureNotSaved = true),
+                    actions = actions(onScreenCaptureChange = {}),
+                )
             }
         }
-        compose.onNodeWithText(context.getString(R.string.settings_section_security)).performScrollTo().performClick()
         val warning = context.getString(R.string.settings_screen_capture_not_saved)
         compose.onNodeWithText(warning).performScrollTo().assertIsDisplayed()
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
@@ -68,7 +75,8 @@ class SettingsScreenTest {
         val calls = mutableListOf<String>()
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(
+                SettingsTopicScreen(
+                    topic = SettingsTopic.SECURITY,
                     state = SettingsUiState(screenCaptureConfirmOpen = true),
                     actions = actions(
                         onScreenCaptureChange = {},
@@ -88,7 +96,9 @@ class SettingsScreenTest {
     @Test
     fun noConfirmationShowsUntilAsked() {
         compose.setContent {
-            SheshTheme(dark = false) { SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {})) }
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(topic = SettingsTopic.SECURITY, state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}))
+            }
         }
         compose.onNodeWithText(context.getString(R.string.settings_screen_capture_confirm_title)).assertDoesNotExist()
     }
@@ -96,7 +106,9 @@ class SettingsScreenTest {
     @Test
     fun aPhoneWithoutAnAccountOffersDeletingAppDataInsteadOfTheAccount() {
         compose.setContent {
-            SheshTheme(dark = false) { SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {})) }
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(topic = SettingsTopic.DATA, state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}))
+            }
         }
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.account_delete)).assertDoesNotExist()
@@ -107,7 +119,11 @@ class SettingsScreenTest {
         var wipes = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(),
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }),
+                )
             }
         }
         openDeleteAppData()
@@ -124,7 +140,8 @@ class SettingsScreenTest {
         var exports = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
                     state = SettingsUiState(),
                     actions = actions(onScreenCaptureChange = {}, onExport = { exports++ }, onDeleteAppData = { wipes++; true }),
                 )
@@ -142,7 +159,11 @@ class SettingsScreenTest {
         var wipes = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(),
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { wipes++; true }),
+                )
             }
         }
         openDeleteAppData()
@@ -157,7 +178,8 @@ class SettingsScreenTest {
         var dismissedErrors = 0
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
                     state = SettingsUiState(errorCode = LOAD_ERROR),
                     actions = actions(onScreenCaptureChange = {}, onDismissError = { dismissedErrors++ }, onDeleteAppData = { wipes++; false }),
                 )
@@ -186,7 +208,11 @@ class SettingsScreenTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(),
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }),
+                )
             }
         }
         openDeleteAppData()
@@ -201,7 +227,11 @@ class SettingsScreenTest {
         var state by mutableStateOf(SettingsUiState())
         compose.setContent {
             SheshTheme(dark = false) {
-                SettingsScreen(state = state, actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }))
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = state,
+                    actions = actions(onScreenCaptureChange = {}, onDeleteAppData = { false }),
+                )
             }
         }
         val failed = context.getString(R.string.settings_delete_app_data_failed)
@@ -219,6 +249,63 @@ class SettingsScreenTest {
         compose.onNodeWithText(failed).assertDoesNotExist()
     }
 
+    @Test
+    fun exportingFirstStaysBlockedWhenTheOrganizationForbidsExport() {
+        var exports = 0
+        val policy = unlockedFakeCore(FakeScenario.ORGANIZATION_EXPORT_FORBIDDEN).policy.value
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(policy = policy),
+                    actions = actions(onScreenCaptureChange = {}, onExport = { exports++ }),
+                )
+            }
+        }
+        openDeleteAppData()
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_export)).assertIsNotEnabled().performClick()
+        assertEquals(0, exports)
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theRootWithoutAnAccountOffersNoDeletingOfAppData() {
+        compose.setContent {
+            SheshTheme(dark = false) { SettingsScreen(state = SettingsUiState(), actions = actions(onScreenCaptureChange = {})) }
+        }
+        compose.onNodeWithText(context.getString(R.string.settings_local_only)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theDataTopicWithAnAccountEndsWithFolderManagement() {
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(
+                    topic = SettingsTopic.DATA,
+                    state = SettingsUiState(link = LINKED),
+                    actions = actions(onScreenCaptureChange = {}),
+                )
+            }
+        }
+        assertEquals(DATA_GROUPS_WITH_AN_ACCOUNT.map(::texts), compose.settingRowsByGroup())
+        compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAnAccountDeletingAppDataClosesTheDataTopicBelowFolderManagement() {
+        compose.setContent {
+            SheshTheme(dark = false) {
+                SettingsTopicScreen(topic = SettingsTopic.DATA, state = SettingsUiState(), actions = actions(onScreenCaptureChange = {}))
+            }
+        }
+        val delete = listOf(R.string.settings_delete_app_data)
+        assertEquals((DATA_GROUPS_WITH_AN_ACCOUNT + listOf(delete)).map(::texts), compose.settingRowsByGroup())
+        assertEquals(context.getString(R.string.settings_delete_app_data), compose.lowestTextOnThePage())
+    }
+
+    private fun texts(ids: List<Int>): List<String> = ids.map { context.getString(it) }
+
     private fun openDeleteAppData() {
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data)).performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.settings_delete_app_data_title)).assertIsDisplayed()
@@ -231,28 +318,11 @@ class SettingsScreenTest {
         onExport: () -> Unit = {},
         onDismissError: () -> Unit = {},
         onDeleteAppData: () -> Boolean = { true },
-    ) = SettingsActions(
-        onConnect = {},
-        onAccount = {},
-        onImport = {},
+    ) = recordingSettingsActions(
         onExport = onExport,
-        onFolders = {},
-        onChangePassword = {},
-        onShortcutChange = {},
-        onConfirmShortcut = {},
-        onCancelShortcut = {},
-        onAutoLockChange = {},
-        onClipboardClearChange = {},
         onScreenCaptureChange = onScreenCaptureChange,
         onConfirmScreenCapture = onConfirmScreenCapture,
         onCancelScreenCapture = onCancelScreenCapture,
-        onThemeChange = {},
-        onLanguageChange = {},
-        onAnalyticsChange = {},
-        onCrashReportsChange = {},
-        onPolicy = {},
-        onAbout = {},
-        onBack = {},
         onDeleteAppData = onDeleteAppData,
         onDismissError = onDismissError,
     )
@@ -261,6 +331,10 @@ class SettingsScreenTest {
         const val ALLOW = "allow"
         const val CANCEL = "cancel"
         const val LOAD_ERROR = "server_unreachable"
+        val DATA_GROUPS_WITH_AN_ACCOUNT = listOf(
+            listOf(R.string.settings_export, R.string.settings_import),
+            listOf(R.string.codes_manage_folders),
+        )
         val LINKED = LinkInfo("someone@example.com", null, null, needsReauth = false, lastSyncAt = null)
     }
 }

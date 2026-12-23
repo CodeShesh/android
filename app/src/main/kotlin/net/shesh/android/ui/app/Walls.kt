@@ -1,7 +1,6 @@
 package net.shesh.android.ui.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -37,10 +35,9 @@ import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.start.AuthBackground
 import net.shesh.android.ui.theme.SheshTheme
 
-private val WallCardMaxWidth = 340.dp
-private val WallCardElevation = 24.dp
-private val WallIconTile = 56.dp
+private val WallIconTile = 64.dp
 private val WallIconGlyph = 28.dp
+private val WallEdgeVertical = 32.dp
 
 @Composable
 fun UpdateRequiredWall(
@@ -50,61 +47,58 @@ fun UpdateRequiredWall(
     modifier: Modifier = Modifier,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.card
+    val spacing = SheshTheme.spacing
     AuthBackground(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = spacing.authEdge, vertical = WallEdgeVertical),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = WallCardMaxWidth)
-                    .fillMaxWidth()
-                    .shadow(WallCardElevation, shape, clip = false, ambientColor = colors.shadow, spotColor = colors.shadow)
-                    .clip(shape)
-                    .background(colors.bgSecondary)
-                    .border(1.dp, colors.border, shape)
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .widthIn(max = spacing.contentMaxWidth)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
                         .size(WallIconTile)
                         .clip(SheshTheme.shapes.dialogIcon)
-                        .background(colors.dangerBg),
+                        .background(colors.urgentTint),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = SheshIcons.AlertTriangle,
                         contentDescription = null,
                         modifier = Modifier.size(WallIconGlyph),
-                        tint = colors.danger,
+                        tint = colors.urgent,
                     )
                 }
                 Text(
                     text = stringResource(R.string.wall_update_title),
-                    modifier = Modifier.semantics { heading() },
-                    style = SheshTheme.type.dialogTitle,
-                    color = colors.textPrimary,
+                    modifier = Modifier
+                        .padding(top = spacing.xs)
+                        .semantics { heading() },
+                    style = SheshTheme.type.authHeading,
+                    color = colors.ink,
                     textAlign = TextAlign.Center,
                 )
                 Text(
                     text = stringResource(R.string.wall_update_text),
-                    style = SheshTheme.type.dialogText,
-                    color = colors.textSecondary,
+                    style = SheshTheme.type.authText,
+                    color = colors.ink2,
                     textAlign = TextAlign.Center,
                 )
                 PrimaryButton(
                     text = stringResource(R.string.common_close),
                     onClick = onClose,
                     modifier = Modifier
-                        .padding(top = 4.dp)
+                        .padding(top = spacing.lg)
                         .fillMaxWidth(),
                 )
                 if (onDisconnect != null) {
@@ -114,7 +108,6 @@ fun UpdateRequiredWall(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !disconnecting,
                         loading = disconnecting,
-                        icon = SheshIcons.Power,
                     )
                 }
             }
@@ -148,8 +141,8 @@ fun CrashConsentDialog(onSend: () -> Unit, onDontSend: () -> Unit) {
         content = {
             Text(
                 text = stringResource(R.string.wall_crash_remembered),
-                style = SheshTheme.type.hint,
-                color = SheshTheme.colors.textMuted,
+                style = SheshTheme.type.settingDescription,
+                color = SheshTheme.colors.ink2,
                 textAlign = TextAlign.Center,
             )
         },

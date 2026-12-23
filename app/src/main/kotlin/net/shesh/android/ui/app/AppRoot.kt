@@ -15,7 +15,11 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,24 +38,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.shesh.android.AppContainer
+import net.shesh.android.R
 import net.shesh.android.account.LinkState
 import net.shesh.android.core.AnalyticsEvent
 import net.shesh.android.core.AnalyticsScreen
@@ -64,7 +69,8 @@ import net.shesh.android.core.VaultState
 import net.shesh.android.navigation.PlatformKeys
 import net.shesh.android.navigation.Routes
 import net.shesh.android.navigation.deleteAccountUrl
-import net.shesh.android.navigation.openAccountToDisconnect
+import net.shesh.android.navigation.navigateTab
+import net.shesh.android.navigation.openConnect
 import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.account.AccountActions
 import net.shesh.android.ui.account.AccountScreen
@@ -79,15 +85,13 @@ import net.shesh.android.ui.codes.CodesScreen
 import net.shesh.android.ui.codes.CodesViewModel
 import net.shesh.android.ui.components.InfoDialog
 import net.shesh.android.ui.components.LocalScreenCaptureAllowed
-import net.shesh.android.ui.edit.CodeEditActions
-import net.shesh.android.ui.edit.CodeEditScreen
-import net.shesh.android.ui.edit.CodeEditViewModel
 import net.shesh.android.ui.edit.PasteLinkActions
 import net.shesh.android.ui.edit.PasteLinkSheet
 import net.shesh.android.ui.edit.QrCameraPreview
 import net.shesh.android.ui.edit.ScanActions
 import net.shesh.android.ui.edit.ScanScreen
 import net.shesh.android.ui.edit.ScanState
+import net.shesh.android.ui.edit.codeEditDestination
 import net.shesh.android.ui.folders.FoldersActions
 import net.shesh.android.ui.folders.FoldersScreen
 import net.shesh.android.ui.folders.FoldersViewModel
@@ -103,6 +107,8 @@ import net.shesh.android.ui.settings.LicencesScreen
 import net.shesh.android.ui.settings.PolicyScreen
 import net.shesh.android.ui.settings.SettingsActions
 import net.shesh.android.ui.settings.SettingsScreen
+import net.shesh.android.ui.settings.SettingsTopic
+import net.shesh.android.ui.settings.SettingsTopicScreen
 import net.shesh.android.ui.settings.SettingsViewModel
 import net.shesh.android.ui.start.AppearancePickers
 import net.shesh.android.ui.start.ConnectActions
@@ -164,7 +170,7 @@ fun AppRoot(container: AppContainer) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(SheshTheme.colors.bgPrimary)
+                    .background(SheshTheme.colors.page)
                     .windowInsetsPadding(WindowInsets.statusBars),
             ) {
                 when {
@@ -198,7 +204,7 @@ fun AppRoot(container: AppContainer) {
                     )
                     else -> {
                         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                            MainContent(container, appVm, settingsVm, startVm, showWelcome, app.linked, authenticate)
+                            MainContent(container, appVm, settingsVm, startVm, appearance, showWelcome, app.linked, authenticate)
                         }
                     }
                 }
@@ -236,6 +242,7 @@ private fun MainContent(
     appVm: AppViewModel,
     settingsVm: SettingsViewModel,
     startVm: StartViewModel,
+    appearance: AppearancePickers,
     showWelcome: Boolean,
     linked: Boolean,
     authenticate: Authenticate,
@@ -275,6 +282,7 @@ private fun MainContent(
                 startVm.finishWelcome()
             },
             onUseLocally = startVm::finishWelcome,
+            appearance = appearance,
         )
         return
     }
@@ -286,27 +294,32 @@ private fun MainContent(
     val uriHandler = LocalUriHandler.current
     val openInBrowser: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
     val tab = when (route) {
-        Routes.PHONES -> MainTab.PHONES
-        Routes.ACCOUNT -> MainTab.ACCOUNT
         Routes.CODES -> MainTab.CODES
+        Routes.ACCOUNT -> MainTab.ACCOUNT
+        Routes.SETTINGS, Routes.SETTINGS_TOPIC_PATTERN, Routes.PHONES -> MainTab.SETTINGS
         else -> null
     }
+    val selectingCodes = backStack?.takeIf { route == Routes.CODES }?.let { codesEntry ->
+        codesViewModel(container, codesEntry).state.collectAsStateWithLifecycle().value.selecting
+    } == true
+    val barShown = tab != null && !selectingCodes
+    val barInset = if (barShown) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier
 
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f).then(barInset)) {
             LaunchedEffect(connectAfterWelcome) {
                 if (connectAfterWelcome) {
                     connectAfterWelcome = false
-                    nav.navigate(Routes.CONNECT)
+                    nav.openConnect()
                 }
             }
             LaunchedEffect(linkState, route) {
                 val shown = linkState is LinkState.Waiting || linkState is LinkState.Ended
-                if (shown && route != null && route != Routes.CONNECT) nav.navigate(Routes.CONNECT)
+                if (shown && route != null && route != Routes.CONNECT) nav.openConnect()
             }
             NavHost(navController = nav, startDestination = Routes.CODES) {
-                composable(Routes.CODES) {
-                    val vm = viewModel { CodesViewModel(container.core, container.accountSync, container.preferences) }
+                composable(Routes.CODES) { entry ->
+                    val vm = codesViewModel(container, entry)
                     val state by vm.state.collectAsStateWithLifecycle()
                     CodesScreen(
                         state = state,
@@ -326,11 +339,25 @@ private fun MainContent(
                                     CardAction.DELETE -> vm.requestBulk(BulkAction.DELETE, ids = listOf(row.code.id))
                                 }
                             },
+                            onCopySelected = {
+                                val selected = vm.state.value.selectedCode
+                                val digits = selected?.value?.current
+                                if (selected != null && digits != null) {
+                                    clipboard.copy(digits)
+                                    vm.onCopied(selected.code.id)
+                                    vm.stopSelecting()
+                                }
+                            },
+                            onEditSelected = {
+                                vm.state.value.selectedCode?.let { selected ->
+                                    vm.stopSelecting()
+                                    nav.navigate(Routes.edit(selected.code.id))
+                                }
+                            },
                             onLongPress = { vm.startSelecting(it.code.id) },
                             onToggleSelected = { vm.toggleSelected(it.code.id) },
                             onSelectAll = vm::selectAll,
                             onStopSelecting = vm::stopSelecting,
-                            onStartSelecting = { vm.startSelecting() },
                             onBulk = { action, target -> vm.requestBulk(action, target) },
                             onConfirmBulk = vm::confirmBulk,
                             onCancelBulk = vm::cancelBulk,
@@ -346,10 +373,8 @@ private fun MainContent(
                             onSetCollectionsHidden = vm::setCollectionsHidden,
                             onManageFolders = { nav.navigate(Routes.FOLDERS) },
                             onRefresh = vm::refresh,
-                            onLock = appVm::lock,
-                            onSettings = { nav.navigate(Routes.SETTINGS) },
-                            onReconnect = { nav.navigate(Routes.CONNECT) },
-                            onConnect = { nav.navigate(Routes.CONNECT) },
+                            onReconnect = { nav.openConnect() },
+                            onConnect = { nav.openConnect() },
                             onRetryLocked = vm::refresh,
                             onDismissCopied = vm::clearCopied,
                             onDismissError = vm::clearError,
@@ -363,10 +388,13 @@ private fun MainContent(
                     PhonesScreen(
                         state = state,
                         actions = PhonesActions(
-                            onConnect = { nav.navigate(Routes.CONNECT) },
+                            onBack = { nav.popBackStack() },
+                            onConnect = { nav.openConnect() },
                             onEditCodes = vm::editCodes,
-                            onCodesModeChange = vm::onCodesModeChange,
+                            onAllCodesChange = vm::setAllCodes,
+                            onRemoveCode = vm::removeCode,
                             onToggleCode = vm::toggleCode,
+                            onSaveCodes = vm::saveCodes,
                             onSetPin = vm::startSetPin,
                             onPinChange = vm::onPinChange,
                             onRevealPin = vm::startRevealPin,
@@ -402,10 +430,10 @@ private fun MainContent(
                                 val connect = state.connectAfterDisconnect
                                 vm.clearDisconnectResult()
                                 nav.navigate(Routes.CODES) { popUpTo(Routes.CODES) { inclusive = true } }
-                                if (connect) nav.navigate(Routes.CONNECT)
+                                if (connect) nav.openConnect()
                             },
                             onPolicy = { nav.navigate(Routes.POLICY) },
-                            onReconnect = { nav.navigate(Routes.CONNECT) },
+                            onReconnect = { nav.openConnect() },
                             onRetry = vm::load,
                             onDismissError = vm::clearError,
                             onDeleteAccount = { openInBrowser(deleteAccountUrl(container.core.link.value?.serverUrl)) },
@@ -417,6 +445,7 @@ private fun MainContent(
                     val state by vm.state.collectAsStateWithLifecycle()
                     ConnectScreen(
                         state = state,
+                        appearance = appearance,
                         actions = ConnectActions(
                             onServerUrlChange = vm::onServerUrlChange,
                             onToggleAdvanced = vm::toggleAdvanced,
@@ -439,66 +468,12 @@ private fun MainContent(
                             onDisconnectAndConnect = {
                                 vm.reset()
                                 disconnectThenConnect = true
-                                nav.openAccountToDisconnect()
+                                nav.navigateTab(Routes.ACCOUNT)
                             },
                         ),
                     )
                 }
-                composable(
-                    route = Routes.EDIT_PATTERN,
-                    arguments = listOf(navArgument(Routes.ARG_CODE_ID) { type = NavType.StringType; defaultValue = "" }),
-                ) { entry ->
-                    val codeId = entry.arguments?.getString(Routes.ARG_CODE_ID).orEmpty().ifEmpty { null }
-                    val vm = viewModel {
-                        CodeEditViewModel(container.core, container.accountSync).apply {
-                            load(codeId)
-                            if (codeId == null) {
-                                when (val item = handoff.take()) {
-                                    is CodeHandoff.Item.Link -> fillFromLink(item.text)
-                                    is CodeHandoff.Item.Fields -> fillFromScan(item.link)
-                                    else -> Unit
-                                }
-                            }
-                        }
-                    }
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(state.saved) { if (state.saved) nav.popBackStack() }
-                    CodeEditScreen(
-                        state = state,
-                        actions = CodeEditActions(
-                            onLabelChange = vm::onLabelChange,
-                            onAccountChange = vm::onAccountChange,
-                            onSecretChange = vm::onSecretChange,
-                            onPasteSecret = { clipboard.readText()?.let(vm::onSecretChange) },
-                            onAlgorithmChange = vm::onAlgorithmChange,
-                            onDigitsChange = vm::onDigitsChange,
-                            onPeriodChange = vm::onPeriodChange,
-                            onToggleAdvanced = vm::toggleAdvanced,
-                            onOpenLogoPicker = vm::openLogoPicker,
-                            onCloseLogoPicker = vm::closeLogoPicker,
-                            onLogoChange = vm::onLogoChange,
-                            onToggleFolder = vm::toggleFolder,
-                            onStartNewFolder = vm::startNewFolder,
-                            onNewFolderNameChange = vm::onNewFolderNameChange,
-                            onCreateFolder = vm::createFolder,
-                            onCancelNewFolder = vm::cancelNewFolder,
-                            onTogglePhone = vm::togglePhone,
-                            onSyncForPhones = vm::syncThenLoadPhones,
-                            onSave = vm::save,
-                            onRequestDelete = vm::requestDelete,
-                            onConfirmDelete = vm::confirmDelete,
-                            onCancelDelete = vm::cancelDelete,
-                            onRequestReveal = vm::requestReveal,
-                            onReauthPasswordChange = vm::onReauthPasswordChange,
-                            onReauthWithPassword = vm::reauthWithPassword,
-                            onReauthWithShortcut = { vm.reauthWithShortcut(authenticate) },
-                            onCancelReauth = vm::cancelReauth,
-                            onHideSecret = vm::hideSecret,
-                            onDismissError = vm::clearError,
-                            onBack = { nav.popBackStack() },
-                        ),
-                    )
-                }
+                codeEditDestination(container, authenticate) { nav.popBackStack() }
                 composable(Routes.SCAN) { entry ->
                     val scanScope = rememberCoroutineScope()
                     var scanState by remember { mutableStateOf(if (cameraAllowed(context)) ScanState.SCANNING else ScanState.NEEDS_PERMISSION) }
@@ -551,6 +526,7 @@ private fun MainContent(
                     val state by vm.state.collectAsStateWithLifecycle()
                     FoldersScreen(
                         state = state,
+                        backLabel = parentLabel(nav),
                         actions = FoldersActions(
                             onCreate = vm::startCreate,
                             onRename = vm::startRename,
@@ -585,6 +561,7 @@ private fun MainContent(
                     val openImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), readPicked)
                     ImportScreen(
                         state = state,
+                        parentLabel = parentLabel(nav),
                         actions = ImportActions(
                             onSource = vm::chooseSource,
                             onPickFile = { openFile.launch(arrayOf(PlatformKeys.MIME_ANY)) },
@@ -619,6 +596,7 @@ private fun MainContent(
                     LaunchedEffect(state.file) { vm.startSaving()?.let(save::launch) }
                     ExportScreen(
                         state = state,
+                        backLabel = parentLabel(nav),
                         actions = ExportActions(
                             onFormatChange = vm::onFormatChange,
                             onAcknowledgedChange = vm::onAcknowledgedChange,
@@ -631,38 +609,7 @@ private fun MainContent(
                         ),
                     )
                 }
-                composable(Routes.SETTINGS) {
-                    val state by settingsVm.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(Unit) { settingsVm.load() }
-                    SettingsScreen(
-                        state = state,
-                        actions = SettingsActions(
-                            onDismissError = settingsVm::clearError,
-                            onConnect = { nav.navigate(Routes.CONNECT) },
-                            onAccount = { nav.navigateTab(Routes.ACCOUNT) },
-                            onImport = { nav.navigate(Routes.IMPORT) },
-                            onExport = { nav.navigate(Routes.EXPORT) },
-                            onFolders = { nav.navigate(Routes.FOLDERS) },
-                            onChangePassword = { nav.navigate(Routes.CHANGE_PASSWORD) },
-                            onShortcutChange = settingsVm::requestShortcut,
-                            onConfirmShortcut = settingsVm::confirmShortcut,
-                            onCancelShortcut = settingsVm::cancelShortcut,
-                            onAutoLockChange = settingsVm::setAutoLock,
-                            onClipboardClearChange = settingsVm::setClipboardClear,
-                            onScreenCaptureChange = settingsVm::requestScreenCapture,
-                            onConfirmScreenCapture = settingsVm::confirmScreenCapture,
-                            onCancelScreenCapture = settingsVm::cancelScreenCapture,
-                            onThemeChange = settingsVm::setTheme,
-                            onLanguageChange = settingsVm::setLanguage,
-                            onAnalyticsChange = settingsVm::setAnalytics,
-                            onCrashReportsChange = settingsVm::setCrashReports,
-                            onPolicy = { nav.navigate(Routes.POLICY) },
-                            onAbout = { nav.navigate(Routes.ABOUT) },
-                            onDeleteAppData = container::deleteAppData,
-                            onBack = { nav.popBackStack() },
-                        ),
-                    )
-                }
+                settingsPages(nav, settingsVm, container, onLock = appVm::lock)
                 composable(Routes.CHANGE_PASSWORD) {
                     val vm = viewModel { ChangePasswordViewModel(container.core) }
                     val state by vm.state.collectAsStateWithLifecycle()
@@ -682,7 +629,8 @@ private fun MainContent(
                 }
                 composable(Routes.POLICY) {
                     val state by settingsVm.state.collectAsStateWithLifecycle()
-                    PolicyScreen(state = state, onBack = { nav.popBackStack() })
+                    val openedFromAccount = remember { nav.previousBackStackEntry?.destination?.route == Routes.ACCOUNT }
+                    PolicyScreen(state = state, openedFromAccount = openedFromAccount, onBack = { nav.popBackStack() })
                 }
                 composable(Routes.ABOUT) {
                     val state by settingsVm.state.collectAsStateWithLifecycle()
@@ -698,17 +646,19 @@ private fun MainContent(
                 }
             }
         }
-        if (linked && tab != null) {
+        if (tab != null && barShown) {
             MainBottomBar(
                 selected = tab,
                 onSelect = { selected ->
-                    nav.navigateTab(
-                        when (selected) {
-                            MainTab.CODES -> Routes.CODES
-                            MainTab.PHONES -> Routes.PHONES
-                            MainTab.ACCOUNT -> Routes.ACCOUNT
-                        },
-                    )
+                    val target = when (selected) {
+                        MainTab.CODES -> Routes.CODES
+                        MainTab.ACCOUNT -> Routes.ACCOUNT
+                        MainTab.SETTINGS -> Routes.SETTINGS
+                    }
+                    when {
+                        selected == MainTab.ACCOUNT && !linked -> nav.openConnect()
+                        route != target -> nav.navigateTab(target)
+                    }
                 },
             )
         }
@@ -772,17 +722,79 @@ private fun MainContent(
 }
 
 @Composable
+private fun codesViewModel(container: AppContainer, codesEntry: ViewModelStoreOwner): CodesViewModel =
+    viewModel(viewModelStoreOwner = codesEntry) { CodesViewModel(container.core, container.accountSync, container.preferences) }
+
+@Composable
+private fun parentLabel(nav: NavHostController): String {
+    val parent = remember { nav.previousBackStackEntry?.destination?.route }
+    return stringResource(
+        when (parent) {
+            Routes.CODES -> R.string.nav_codes
+            Routes.SETTINGS_TOPIC_PATTERN -> R.string.settings_section_data
+            else -> R.string.common_back
+        },
+    )
+}
+
+@Composable
 private fun ShownScreen(container: AppContainer, screen: AnalyticsScreen) {
     LaunchedEffect(screen) { container.core.showScreen(screen) }
 }
 
-private fun analyticsScreenOf(route: String?): AnalyticsScreen = when (route) {
+internal fun analyticsScreenOf(route: String?): AnalyticsScreen = when (route) {
     Routes.PHONES -> AnalyticsScreen.PHONES
     Routes.ACCOUNT -> AnalyticsScreen.ACCOUNT
     Routes.CONNECT -> AnalyticsScreen.CONNECT
     Routes.EDIT_PATTERN, Routes.SCAN -> AnalyticsScreen.EDIT
-    Routes.IMPORT, Routes.EXPORT, Routes.SETTINGS, Routes.CHANGE_PASSWORD, Routes.POLICY, Routes.ABOUT, Routes.LICENCES -> AnalyticsScreen.SETTINGS
+    Routes.IMPORT, Routes.EXPORT, Routes.SETTINGS, Routes.SETTINGS_TOPIC_PATTERN, Routes.CHANGE_PASSWORD, Routes.POLICY, Routes.ABOUT, Routes.LICENCES -> AnalyticsScreen.SETTINGS
     else -> AnalyticsScreen.MAIN
+}
+
+internal fun NavGraphBuilder.settingsPages(
+    nav: NavHostController,
+    settingsVm: SettingsViewModel,
+    container: AppContainer,
+    onLock: () -> Unit,
+) {
+    val actions = SettingsActions(
+        onDismissError = settingsVm::clearError,
+        onConnect = { nav.openConnect() },
+        onAccount = { nav.navigateTab(Routes.ACCOUNT) },
+        onPhones = { nav.navigate(Routes.PHONES) { launchSingleTop = true } },
+        onLock = onLock,
+        onTopic = { nav.navigate(Routes.settingsTopic(it.name)) },
+        onImport = { nav.navigate(Routes.IMPORT) },
+        onExport = { nav.navigate(Routes.EXPORT) },
+        onFolders = { nav.navigate(Routes.FOLDERS) },
+        onChangePassword = { nav.navigate(Routes.CHANGE_PASSWORD) },
+        onShortcutChange = settingsVm::requestShortcut,
+        onConfirmShortcut = settingsVm::confirmShortcut,
+        onCancelShortcut = settingsVm::cancelShortcut,
+        onAutoLockChange = settingsVm::setAutoLock,
+        onClipboardClearChange = settingsVm::setClipboardClear,
+        onScreenCaptureChange = settingsVm::requestScreenCapture,
+        onConfirmScreenCapture = settingsVm::confirmScreenCapture,
+        onCancelScreenCapture = settingsVm::cancelScreenCapture,
+        onThemeChange = settingsVm::setTheme,
+        onLanguageChange = settingsVm::setLanguage,
+        onAnalyticsChange = settingsVm::setAnalytics,
+        onCrashReportsChange = settingsVm::setCrashReports,
+        onPolicy = { nav.navigate(Routes.POLICY) },
+        onAbout = { nav.navigate(Routes.ABOUT) },
+        onDeleteAppData = container::deleteAppData,
+        onBack = { nav.popBackStack() },
+    )
+    composable(Routes.SETTINGS) {
+        val state by settingsVm.state.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { settingsVm.load() }
+        SettingsScreen(state = state, actions = actions)
+    }
+    composable(Routes.SETTINGS_TOPIC_PATTERN) { entry ->
+        val state by settingsVm.state.collectAsStateWithLifecycle()
+        val topic = SettingsTopic.valueOf(requireNotNull(entry.arguments?.getString(Routes.ARG_TOPIC)))
+        SettingsTopicScreen(topic = topic, state = state, actions = actions)
+    }
 }
 
 private fun openScan(
@@ -801,12 +813,6 @@ private fun openScan(
             nav.navigate(Routes.IMPORT, options)
         }
     }
-}
-
-private fun NavHostController.navigateTab(route: String) = navigate(route) {
-    popUpTo(Routes.CODES) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
 }
 
 private fun cameraAllowed(context: Context): Boolean =

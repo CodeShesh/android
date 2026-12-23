@@ -27,7 +27,7 @@ private const val TRACK_ALPHA = 0.4f
 @Composable
 fun Spinner(
     modifier: Modifier = Modifier,
-    color: Color = SheshTheme.colors.accentLight,
+    color: Color = SheshTheme.colors.accentText,
     trackColor: Color = color.copy(alpha = TRACK_ALPHA),
     size: Dp = 16.dp,
     strokeWidth: Dp = 2.dp,

@@ -1,8 +1,8 @@
 package net.shesh.android.ui.folders
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
 import net.shesh.android.core.Folder
@@ -39,10 +40,13 @@ import net.shesh.android.ui.components.DangerButton
 import net.shesh.android.ui.components.DialogIconTone
 import net.shesh.android.ui.components.EmptyState
 import net.shesh.android.ui.components.GhostButton
+import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.InlineMessage
+import net.shesh.android.ui.components.NavigationHeader
 import net.shesh.android.ui.components.PlainIconButton
 import net.shesh.android.ui.components.PrimaryButton
-import net.shesh.android.ui.components.ScreenHeader
+import net.shesh.android.ui.components.SettingRow
+import net.shesh.android.ui.components.SettingTone
 import net.shesh.android.ui.components.SheshDialog
 import net.shesh.android.ui.components.SheshIconButton
 import net.shesh.android.ui.components.SheshTextField
@@ -60,6 +64,7 @@ data class FoldersActions(
     val onBack: () -> Unit,
 )
 
+private val FolderTileSize = 32.dp
 private val FolderGlyphSize = 18.dp
 
 @Composable
@@ -67,16 +72,21 @@ fun FoldersScreen(
     state: FoldersUiState,
     actions: FoldersActions,
     modifier: Modifier = Modifier,
+    backLabel: String = stringResource(R.string.common_back),
 ) {
     val colors = SheshTheme.colors
     val spacing = SheshTheme.spacing
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.bgPrimary)
+            .background(colors.page)
             .navigationBarsPadding(),
     ) {
-        ScreenHeader(title = stringResource(R.string.codes_manage_folders), onBack = actions.onBack) {
+        NavigationHeader(
+            title = stringResource(R.string.codes_manage_folders),
+            backLabel = backLabel,
+            onBack = actions.onBack,
+        ) {
             if (state.folders.isNotEmpty()) {
                 SheshIconButton(
                     icon = SheshIcons.FolderPlus,
@@ -90,8 +100,8 @@ fun FoldersScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = spacing.screenEdge, end = spacing.screenEdge, top = 18.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
+                .padding(start = spacing.groupMargin, end = spacing.groupMargin, top = spacing.md, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             if (state.folders.isEmpty()) {
                 EmptyState(
@@ -105,21 +115,21 @@ fun FoldersScreen(
             } else {
                 Text(
                     text = stringResource(R.string.folders_desc),
-                    modifier = Modifier.padding(bottom = spacing.md),
+                    modifier = Modifier.padding(horizontal = spacing.rowInset),
                     style = SheshTheme.type.bodySmall,
-                    color = colors.textSecondary,
+                    color = colors.ink2,
                 )
-                state.folders.forEach { row ->
-                    FolderItem(row = row, onRename = actions.onRename, onDelete = actions.onDelete)
+                GroupedSurface(hairlineInset = spacing.hairlineInsetTopic) {
+                    state.folders.forEach { row ->
+                        FolderItem(row = row, onRename = actions.onRename, onDelete = actions.onDelete)
+                    }
+                    SettingRow(
+                        title = stringResource(R.string.folders_add),
+                        onClick = actions.onCreate,
+                        leadingIcon = SheshIcons.FolderPlus,
+                        tone = SettingTone.ACTION,
+                    )
                 }
-                PrimaryButton(
-                    text = stringResource(R.string.folders_add),
-                    onClick = actions.onCreate,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = spacing.md),
-                    icon = SheshIcons.FolderPlus,
-                )
             }
         }
     }
@@ -150,53 +160,64 @@ private fun FolderItem(
     onDelete: (Folder) -> Unit,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.control
+    val spacing = SheshTheme.spacing
     val spokenName = row.folder.name.bidiIsolated()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(colors.bgCard)
-            .border(1.dp, colors.border, shape)
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(start = SheshTheme.spacing.lg, end = SheshTheme.spacing.xs, top = SheshTheme.spacing.xs, bottom = SheshTheme.spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(SheshTheme.spacing.md),
+            .heightIn(min = spacing.topicRowMinHeight)
+            .padding(start = spacing.rowInset, end = spacing.xs, top = spacing.xs, bottom = spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = SheshIcons.Folder,
-            contentDescription = null,
-            modifier = Modifier.size(FolderGlyphSize),
-            tint = colors.accentLight,
-        )
+        Box(
+            modifier = Modifier
+                .size(FolderTileSize)
+                .clip(SheshTheme.shapes.topicTile)
+                .background(colors.accentTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = SheshIcons.Folder,
+                contentDescription = null,
+                modifier = Modifier.size(FolderGlyphSize),
+                tint = colors.accentText,
+            )
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = SheshTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(SheshTheme.spacing.xxs),
+                .padding(vertical = spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
-            Text(text = row.folder.name, style = SheshTheme.type.rowTitle, color = colors.textPrimary)
+            Text(
+                text = row.folder.name,
+                style = SheshTheme.type.topicLabel,
+                color = colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 text = if (row.codeCount == 0) {
                     stringResource(R.string.folders_no_codes)
                 } else {
                     pluralStringResource(R.plurals.folders_code_count, row.codeCount, row.codeCount)
                 },
-                style = SheshTheme.type.rowText,
-                color = colors.textMuted,
+                style = SheshTheme.type.settingDescription,
+                color = colors.ink2,
             )
         }
         PlainIconButton(
             icon = SheshIcons.Edit,
             contentDescription = stringResource(R.string.folders_rename_a11y, spokenName),
             onClick = { onRename(row.folder) },
-            tint = colors.textSecondary,
+            tint = colors.ink2,
         )
         PlainIconButton(
             icon = SheshIcons.Trash,
             contentDescription = stringResource(R.string.folders_delete_a11y, spokenName),
             onClick = { onDelete(row.folder) },
-            tint = colors.danger,
+            tint = colors.urgent,
         )
     }
 }
@@ -225,9 +246,9 @@ private fun FolderNameDialog(
         title = title,
         content = {
             Text(
-                text = stringResource(R.string.folders_name_label).uppercase(),
-                style = SheshTheme.type.fieldLabel,
-                color = SheshTheme.colors.textMuted,
+                text = stringResource(R.string.folders_name_label),
+                style = SheshTheme.type.sectionLabel,
+                color = SheshTheme.colors.ink2,
             )
             SheshTextField(
                 value = name,

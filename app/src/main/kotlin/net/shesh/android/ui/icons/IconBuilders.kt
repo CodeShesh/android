@@ -11,13 +11,12 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 private const val ICON_VIEWPORT = 24f
-private const val LOGO_VIEWPORT = 256f
-private const val LOGO_GLYPH_SHIFT = -26f
+private const val LOGO_MARK_WIDTH = 172f
+private const val LOGO_MARK_HEIGHT = 198f
+private const val LOGO_MARK_LEFT = -68f
+private const val LOGO_MARK_TOP = -28f
 private const val LOGO_GLYPH_TOP = 32f
 private const val LOGO_GLYPH_BOTTOM = 222f
-
-private const val LOGO_TILE_PATH =
-    "M 44 0 h 168 a 44 44 0 0 1 44 44 v 168 a 44 44 0 0 1 -44 44 h -168 a 44 44 0 0 1 -44 -44 v -168 a 44 44 0 0 1 44 -44 Z"
 
 private const val LOGO_GLYPH_PATH =
     "M 162 32 C 132 32 105 50 92 76 C 80 100 76 122 76 144 C 76 192 110 222 154 222 " +
@@ -33,7 +32,7 @@ internal fun strokeIcon(
     name: String,
     vararg paths: String,
     autoMirror: Boolean = false,
-    strokeWidth: Float = 2f,
+    strokeWidth: Float = 1.8f,
 ): ImageVector {
     val builder = ImageVector.Builder(
         name = name,
@@ -56,16 +55,17 @@ internal fun strokeIcon(
     return builder.build()
 }
 
-val SheshLogo: ImageVector by lazy {
+const val LOGO_MARK_ASPECT = LOGO_MARK_WIDTH / LOGO_MARK_HEIGHT
+
+val SheshLogoMark: ImageVector by lazy {
     ImageVector.Builder(
-        name = "SheshLogo",
-        defaultWidth = LOGO_VIEWPORT.dp,
-        defaultHeight = LOGO_VIEWPORT.dp,
-        viewportWidth = LOGO_VIEWPORT,
-        viewportHeight = LOGO_VIEWPORT,
+        name = "SheshLogoMark",
+        defaultWidth = LOGO_MARK_WIDTH.dp,
+        defaultHeight = LOGO_MARK_HEIGHT.dp,
+        viewportWidth = LOGO_MARK_WIDTH,
+        viewportHeight = LOGO_MARK_HEIGHT,
     ).apply {
-        addPath(pathData = addPathNodes(LOGO_TILE_PATH), fill = SolidColor(Color.White))
-        addGroup(translationX = LOGO_GLYPH_SHIFT)
+        addGroup(translationX = LOGO_MARK_LEFT, translationY = LOGO_MARK_TOP)
         addPath(
             pathData = addPathNodes(LOGO_GLYPH_PATH),
             pathFillType = PathFillType.EvenOdd,

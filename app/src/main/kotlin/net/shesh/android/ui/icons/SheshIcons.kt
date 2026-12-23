@@ -59,13 +59,6 @@ object SheshIcons {
             "M 16.5 3.5 a 2.121 2.121 0 0 1 3 3 L 7 19 l -4 1 l 1 -4 Z",
         )
     }
-    val SelectMultiple: ImageVector by lazy {
-        strokeIcon(
-            "SelectMultiple",
-            "M 9 11 l 3 3 L 22 4",
-            "M 21 12 v 7 a 2 2 0 0 1 -2 2 H 5 a 2 2 0 0 1 -2 -2 V 5 a 2 2 0 0 1 2 -2 h 11",
-        )
-    }
     val Settings: ImageVector by lazy {
         strokeIcon(
             "Settings",
@@ -145,12 +138,6 @@ object SheshIcons {
             "Phone",
             "M 7 2 h 10 a 2 2 0 0 1 2 2 v 16 a 2 2 0 0 1 -2 2 h -10 a 2 2 0 0 1 -2 -2 v -16 a 2 2 0 0 1 2 -2 Z",
             "M 12 18 h 0.01",
-        )
-    }
-    val PhoneCall: ImageVector by lazy {
-        strokeIcon(
-            "PhoneCall",
-            "M 22 16.92 v 3 a 2 2 0 0 1 -2.18 2 a 19.79 19.79 0 0 1 -8.63 -3.07 a 19.5 19.5 0 0 1 -6 -6 a 19.79 19.79 0 0 1 -3.07 -8.67 A 2 2 0 0 1 4.11 2 h 3 a 2 2 0 0 1 2 1.72 c 0.13 0.96 0.36 1.9 0.7 2.81 a 2 2 0 0 1 -0.45 2.11 L 8.09 9.91 a 16 16 0 0 0 6 6 l 1.27 -1.27 a 2 2 0 0 1 2.11 -0.45 c 0.9 0.34 1.85 0.57 2.81 0.7 A 2 2 0 0 1 22 16.92 Z",
         )
     }
     val Trash: ImageVector by lazy {
@@ -272,13 +259,6 @@ object SheshIcons {
             "M 8 12 h 8",
         )
     }
-    val Mail: ImageVector by lazy {
-        strokeIcon(
-            "Mail",
-            "M 4 4 h 16 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -16 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 Z",
-            "m 22 7 l -8.97 5.7 a 1.94 1.94 0 0 1 -2.06 0 L 2 7",
-        )
-    }
     val Info: ImageVector by lazy {
         strokeIcon(
             "Info",
@@ -337,6 +317,34 @@ object SheshIcons {
             "M 11 5 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
             "M 11 12 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
             "M 11 19 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z",
+        )
+    }
+    val Key: ImageVector by lazy {
+        strokeIcon(
+            "Key",
+            "M 2 18 v 3 c 0 0.6 0.4 1 1 1 h 4 v -3 h 3 v -3 h 2 l 1.4 -1.4 a 6.5 6.5 0 1 0 -4 -4 Z",
+            "M 15.9 7.5 a 0.6 0.6 0 1 0 1.2 0 a 0.6 0.6 0 1 0 -1.2 0 Z",
+        )
+    }
+    val Fingerprint: ImageVector by lazy {
+        strokeIcon(
+            "Fingerprint",
+            "M 12 10 a 2 2 0 0 0 -2 2 c 0 1.02 -0.1 2.51 -0.26 4",
+            "M 14 13.12 c 0 2.38 0 6.38 -1 8.88",
+            "M 17.29 21.02 c 0.12 -0.6 0.43 -2.3 0.5 -3.02",
+            "M 2 12 a 10 10 0 0 1 18 -6",
+            "M 2 16 h 0.01",
+            "M 21.8 16 c 0.2 -2 0.131 -5.354 0 -6",
+            "M 5 19.5 C 5.5 18 6 15 6 12 a 6 6 0 0 1 0.34 -2",
+            "M 8.65 22 c 0.21 -0.66 0.45 -1.32 0.57 -2",
+            "M 9 6.8 a 6 6 0 0 1 9 5.2 v 2",
+        )
+    }
+    val UpDown: ImageVector by lazy {
+        strokeIcon(
+            "UpDown",
+            "M 7 15 l 5 5 l 5 -5",
+            "M 7 9 l 5 -5 l 5 5",
         )
     }
 }

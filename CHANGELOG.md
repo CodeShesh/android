@@ -20,7 +20,33 @@
 
 ### he
 
+- מראה חדש לכל האפליקציה, אחיד עם התוכנה לשולחן העבודה ועם התוסף לדפדפן: רקע אפור, משטחים מעוגלים בלי מסגרות, וטבעת ספירה לאחור ליד כל קוד.
+- לחיצה ארוכה על קוד בוחרת אותו ומציגה את הפעולות בסרגל בתחתית המסך, גם לכמה קודים יחד. תפריט שלוש הנקודות שבכל שורה הוסר.
+- ההגדרות מסודרות לפי נושאים, וכל נושא נפתח בעמוד משלו.
+- בתחתית המסך יש עכשיו שלוש לשוניות, קודים, חשבון והגדרות, גם בלי חשבון. הטלפונים ונעילת הכספת עברו לתוך ההגדרות.
+- מסך הנעילה חודש, והכפתור בו נקרא עכשיו "כניסה".
+- גם במסך הפתיחה ובמסך ההתחברות אפשר עכשיו להחליף שפה וערכת נושא.
+- הטקסטים באפליקציה אחידים עכשיו עם התוכנה לשולחן העבודה ועם התוסף לדפדפן.
+- המפתח שהאתר נותן בהגדרת אימות דו-שלבי נקרא עכשיו "מפתח הגדרה", והקוד שמקישים בשיחה נקרא "קוד אישי לשיחה".
+- גם בטלפונים צרים יותר הקוד מוצג עכשיו בשורה אחת עם השם, ויורד לשורה משלו רק כשאין מקום.
+- בלי חשבון, הכפתור בראש מסך הקודים נקרא "סנכרון", ובהגדרות מופיעה אזהרה שהקודים שמורים רק בטלפון הזה.
+- קוד בלי לוגו מציג עכשיו שתי אותיות מהשם שלו.
+- בעמוד הטלפונים בוחרים לכל טלפון "כל הקודים" או קודים מסוימים, מסירים קוד בלחיצה על ה-X שלו, והשינוי נשלח רק בלחיצה על "שמירת השינויים".
+
 ### en
+
+- A new look for the whole app, shared with the desktop app and the browser extension: a grey page, rounded surfaces without frames, and a countdown ring beside each code.
+- A long press on a code selects it and shows the actions in a bar at the bottom of the screen, for several codes at once too. The three-dot menu on each row is gone.
+- Settings are arranged by topic, and each topic opens on its own page.
+- The bottom of the screen now has three tabs, Codes, Account and Settings, also without an account. Phones and locking the vault moved into Settings.
+- The lock screen has a new layout.
+- The welcome and connect screens now let you change the language and the theme.
+- The app's texts now match the desktop app and the browser extension.
+- The key a website gives you when you set up two-factor authentication is now called "setup key", and the code you type during a call is called "personal call code".
+- On narrower phones a code now stays on one line with its name, and moves to its own line only when there is no room.
+- Without an account, the button at the top of the codes screen says "Sync", and Settings shows a warning that your codes are stored only on this phone.
+- A code without a logo now shows two letters of its name.
+- On the Phones page you choose "All codes" or specific codes for each phone, remove a code with its X, and the change is sent only when you press "Save changes".
 
 ## [0.1.0] - 2026-12-21
 

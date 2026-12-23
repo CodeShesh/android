@@ -58,6 +58,7 @@ data class CodesUiState(
     val searchOpen: Boolean = false,
     val selecting: Boolean = false,
     val selected: Set<String> = emptySet(),
+    val selectedCode: CodeRow? = null,
     val linked: Boolean = false,
     val needsReauth: Boolean = false,
     val syncStatus: SyncStatus = SyncStatus.IDLE,
@@ -97,15 +98,20 @@ class CodesViewModel(
         val visible = codes
             .filter { matches(it, ui.filter) }
             .filter { ui.query.isBlank() || it.label.contains(ui.query, true) || it.account.contains(ui.query, true) }
+        val rowOf = { code: Code ->
+            CodeRow(
+                code = code,
+                value = vals[code.id],
+                actions = actionsFor(code, linked),
+                collectionNames = if (hidden) emptyList() else code.collectionIds.mapNotNull(collectionNames::get),
+            )
+        }
+        val selected = ui.selected intersect codes.mapTo(mutableSetOf()) { it.id }
+        val onlySelectedId = selected.singleOrNull()
         ui.copy(
-            rows = visible.map { code ->
-                CodeRow(
-                    code = code,
-                    value = vals[code.id],
-                    actions = actionsFor(code, linked),
-                    collectionNames = if (hidden) emptyList() else code.collectionIds.mapNotNull(collectionNames::get),
-                )
-            },
+            rows = visible.map(rowOf),
+            selected = selected,
+            selectedCode = codes.firstOrNull { it.id == onlySelectedId }?.let(rowOf),
             folders = snapshot?.folders.orEmpty(),
             collections = if (hidden) emptyList() else snapshot?.collections.orEmpty(),
             collectionsHidden = hidden,
@@ -149,9 +155,7 @@ class CodesViewModel(
 
     fun clearCopied() = local.update { it.copy(copiedCodeId = null) }
 
-    fun startSelecting(codeId: String? = null) = local.update {
-        it.copy(selecting = true, selected = codeId?.let(::setOf) ?: emptySet())
-    }
+    fun startSelecting(codeId: String) = local.update { it.copy(selecting = true, selected = setOf(codeId)) }
 
     fun toggleSelected(codeId: String) = local.update {
         it.copy(selected = if (codeId in it.selected) it.selected - codeId else it.selected + codeId)
@@ -168,7 +172,7 @@ class CodesViewModel(
         local.update { it.copy(phones = phones) }
     }
 
-    fun requestBulk(action: BulkAction, targetId: String? = null, ids: List<String> = local.value.selected.toList()) =
+    fun requestBulk(action: BulkAction, targetId: String? = null, ids: List<String> = state.value.selected.toList()) =
         launchCore(::setBusy, ::setError) {
             val preview = core.bulkPreview(action, ids, targetId)
             val needsConfirm = action == BulkAction.DELETE || preview.notOnAccountSkipped > 0

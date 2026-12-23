@@ -2,21 +2,17 @@ package net.shesh.android.ui.account
 
 import android.icu.text.RelativeDateTimeFormatter
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -29,21 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import net.shesh.android.R
@@ -61,19 +53,22 @@ import net.shesh.android.ui.components.DangerButton
 import net.shesh.android.ui.components.DialogIconTone
 import net.shesh.android.ui.components.EmptyState
 import net.shesh.android.ui.components.GhostButton
+import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.InlineMessage
-import net.shesh.android.ui.components.ListRow
 import net.shesh.android.ui.components.MiniBadge
 import net.shesh.android.ui.components.MiniButton
+import net.shesh.android.ui.components.NavigationHeader
+import net.shesh.android.ui.components.NoteBlock
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.SecondaryButton
-import net.shesh.android.ui.components.SheshCard
+import net.shesh.android.ui.components.SectionHeader
+import net.shesh.android.ui.components.SettingRow
+import net.shesh.android.ui.components.SettingTone
 import net.shesh.android.ui.components.SheshDialog
 import net.shesh.android.ui.components.Spinner
-import net.shesh.android.ui.components.TabHeader
 import net.shesh.android.ui.components.bidiIsolated
+import net.shesh.android.ui.components.groupContainerColor
 import net.shesh.android.ui.components.ltrIsolated
-import net.shesh.android.ui.icons.ManageIcons
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
@@ -99,11 +94,13 @@ private const val MILLIS_PER_MINUTE = 60_000L
 private const val MINUTES_PER_HOUR = 60L
 private const val MINUTES_PER_DAY = 1_440L
 private const val UNLIMITED_BAR_ALPHA = 0.28f
-private val ProgressHeight = 7.dp
-private val RowIcon = 15.dp
-private val SectionIcon = 16.dp
-private val DeviceIconTile = 40.dp
-private val DeviceIconGlyph = 20.dp
+private val UsageBarHeight = 6.dp
+private val DeviceTile = 40.dp
+private val DeviceGlyph = 22.dp
+private val DeviceRowVertical = 11.dp
+private val LoadingSpinner = 28.dp
+private val LoadingSpinnerStroke = 3.dp
+private val LoadingVertical = 48.dp
 
 @Composable
 fun AccountScreen(
@@ -112,32 +109,29 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
     val link = state.link
     val info = state.info
     val errorCode = state.errorCode?.takeIf { it != NOT_LINKED_ERROR || link != null }
-    val bottomInset = if (link == null) {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    } else {
-        0.dp
-    }
     val retry = {
         actions.onDismissError()
         actions.onRetry()
     }
+    val canDisconnect = link != null && (info != null || state.loadErrorCode != null)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.bgPrimary),
+            .background(colors.page),
     ) {
-        TabHeader(title = stringResource(R.string.account_title), icon = SheshIcons.User)
+        NavigationHeader(title = stringResource(R.string.account_title), modifier = Modifier.padding(top = spacing.md))
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp + bottomInset),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(start = spacing.groupMargin, end = spacing.groupMargin, top = spacing.md, bottom = spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(spacing.groupGap),
         ) {
             if (link?.needsReauth == true) {
                 Banner(
@@ -157,42 +151,29 @@ fun AccountScreen(
                 )
                 info == null && state.loadErrorCode != null -> {
                     LoadErrorState(onRetry = retry)
-                    if (errorCode != null) {
-                        Banner(
-                            text = stringResource(ErrorText.of(errorCode)),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            tone = BannerTone.ERROR,
-                            onDismiss = actions.onDismissError,
-                        )
-                    }
-                    DisconnectSection(busy = state.busy, onDisconnect = actions.onDisconnect)
+                    ErrorBanner(errorCode = errorCode, onDismiss = actions.onDismissError)
                 }
                 info == null -> LoadingState()
                 else -> {
-                    if (errorCode != null) {
-                        Banner(
-                            text = stringResource(ErrorText.of(errorCode)),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            tone = BannerTone.ERROR,
-                            onDismiss = actions.onDismissError,
-                        )
-                    }
-                    IdentityCard(email = info.email, organization = info.organization ?: link.organization)
-                    if (state.policy != null) {
-                        ListRow(
-                            title = stringResource(R.string.account_policy),
-                            description = stringResource(R.string.account_policy_desc, state.policy.organization.bidiIsolated()),
-                            icon = SheshIcons.ShieldCheck,
-                            onClick = actions.onPolicy,
-                        )
-                    }
+                    ErrorBanner(errorCode = errorCode, onDismiss = actions.onDismissError)
+                    IdentityGroup(
+                        email = info.email,
+                        organization = info.organization ?: link.organization,
+                        policyOrganization = state.policy?.organization,
+                        onPolicy = actions.onPolicy,
+                    )
                     LimitsSection(info = info)
                     SyncSection(state = state, onSyncNow = actions.onSyncNow)
                     DevicesSection(devices = state.devices, busy = state.busy, onRevoke = actions.onRevoke)
-                    DisconnectSection(busy = state.busy, onDisconnect = actions.onDisconnect)
                 }
             }
-            DeleteAccountRow(organization = info?.organization ?: link?.organization, onClick = actions.onDeleteAccount)
+            ClosingGroup(
+                canDisconnect = canDisconnect,
+                busy = state.busy,
+                organization = info?.organization ?: link?.organization,
+                onDisconnect = actions.onDisconnect,
+                onDeleteAccount = actions.onDeleteAccount,
+            )
         }
     }
 
@@ -220,26 +201,39 @@ fun AccountScreen(
 }
 
 @Composable
+private fun ErrorBanner(errorCode: String?, onDismiss: () -> Unit) {
+    if (errorCode != null) {
+        Banner(
+            text = stringResource(ErrorText.of(errorCode)),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            tone = BannerTone.ERROR,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
 private fun LoadingState() {
     val label = stringResource(R.string.account_loading)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 48.dp)
+            .padding(vertical = LoadingVertical)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Spinner(size = 28.dp, strokeWidth = 3.dp)
+        Spinner(size = LoadingSpinner, strokeWidth = LoadingSpinnerStroke)
     }
 }
 
 @Composable
 private fun LoadErrorState(onRetry: () -> Unit) {
+    val spacing = SheshTheme.spacing
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = spacing.rowInset, vertical = LoadingVertical),
+        verticalArrangement = Arrangement.spacedBy(spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         InlineMessage(
@@ -251,129 +245,120 @@ private fun LoadErrorState(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun SectionTitle(
-    text: String,
-    icon: ImageVector,
+private fun Section(
+    title: String,
+    footer: String? = null,
+    content: @Composable () -> Unit,
 ) {
-    val colors = SheshTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(SectionIcon), tint = colors.accentLight)
-        Text(
-            text = text,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            style = SheshTheme.type.body.copy(fontWeight = FontWeight.Bold),
-            color = colors.textPrimary,
-        )
+    val spacing = SheshTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        SectionHeader(text = title, modifier = Modifier.padding(horizontal = spacing.rowInset))
+        content()
+        if (footer != null) {
+            Text(
+                text = footer,
+                modifier = Modifier.padding(horizontal = spacing.rowInset),
+                style = SheshTheme.type.settingDescription,
+                color = SheshTheme.colors.ink2,
+            )
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InfoRow(
+private fun DetailRow(
     label: String,
     value: String,
-    icon: ImageVector? = null,
-    valueColor: Color = SheshTheme.colors.textPrimary,
+    valueColor: Color = SheshTheme.colors.ink2,
     leftToRight: Boolean = false,
 ) {
-    val colors = SheshTheme.colors
-    FlowRow(
+    val spacing = SheshTheme.spacing
+    val type = SheshTheme.type
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = spacing.settingRowMinHeight)
+            .padding(horizontal = spacing.rowInset, vertical = spacing.lg)
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Row(
-            modifier = Modifier.padding(end = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
-            if (icon != null) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(RowIcon), tint = colors.accentLight)
-            }
             Text(
                 text = label,
-                style = SheshTheme.type.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.textSecondary,
+                modifier = Modifier.padding(end = spacing.lg),
+                style = type.settingLabel,
+                color = SheshTheme.colors.ink,
+            )
+            Text(
+                text = if (leftToRight) value.ltrIsolated() else value,
+                style = type.settingValue.copy(textDirection = if (leftToRight) TextDirection.Ltr else TextDirection.Content),
+                color = valueColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            text = if (leftToRight) value.ltrIsolated() else value,
-            style = SheshTheme.type.bodySmall.copy(
-                fontWeight = FontWeight.Bold,
-                textDirection = if (leftToRight) TextDirection.Ltr else TextDirection.Content,
-            ),
-            color = valueColor,
-        )
     }
 }
 
 @Composable
-private fun IdentityCard(
+private fun IdentityGroup(
     email: String,
     organization: String?,
+    policyOrganization: String?,
+    onPolicy: () -> Unit,
 ) {
-    SheshCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InfoRow(
-                label = stringResource(R.string.account_email),
-                value = email,
-                icon = SheshIcons.Mail,
-                leftToRight = true,
+    GroupedSurface {
+        DetailRow(label = stringResource(R.string.account_email), value = email, leftToRight = true)
+        if (organization != null) {
+            DetailRow(label = stringResource(R.string.account_organization), value = organization)
+        }
+        if (policyOrganization != null) {
+            SettingRow(
+                title = stringResource(R.string.account_policy),
+                onClick = onPolicy,
+                description = stringResource(R.string.account_policy_desc, policyOrganization.bidiIsolated()),
             )
-            if (organization != null) {
-                InfoRow(
-                    label = stringResource(R.string.account_organization),
-                    value = organization,
-                    icon = SheshIcons.Building,
-                )
-            }
         }
     }
 }
 
 @Composable
 private fun LimitsSection(info: AccountInfo) {
-    val colors = SheshTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(text = stringResource(R.string.account_limits_usage), icon = ManageIcons.BarChart)
-        LimitCard(
-            label = stringResource(R.string.account_limit_codes),
-            icon = SheshIcons.Shield,
-            iconTint = colors.accentLight,
-            used = info.codesUsed,
-            max = info.codesMax,
-            fill = colors.accentGradient,
-            overNote = info.codesMax?.takeIf { info.codesUsed > it }?.let { max ->
-                stringResource(R.string.account_limit_over, info.codesUsed, max)
-            },
-        )
-        LimitCard(
-            label = stringResource(R.string.account_limit_phones),
-            icon = SheshIcons.PhoneCall,
-            iconTint = colors.success,
-            used = info.phonesUsed,
-            max = info.phonesMax,
-            fill = SolidColor(colors.success),
-            overNote = null,
-        )
+    Section(title = stringResource(R.string.account_limits_usage)) {
+        GroupedSurface {
+            UsageRow(
+                label = stringResource(R.string.account_limit_codes),
+                used = info.codesUsed,
+                max = info.codesMax,
+                overNote = info.codesMax?.takeIf { info.codesUsed > it }?.let { max ->
+                    stringResource(R.string.account_limit_over, info.codesUsed, max)
+                },
+            )
+            UsageRow(
+                label = stringResource(R.string.account_limit_phones),
+                used = info.phonesUsed,
+                max = info.phonesMax,
+                overNote = null,
+            )
+        }
     }
 }
 
 @Composable
-private fun LimitCard(
+private fun UsageRow(
     label: String,
-    icon: ImageVector,
-    iconTint: Color,
     used: Int,
     max: Int?,
-    fill: Brush,
     overNote: String?,
 ) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
+    val type = SheshTheme.type
     val over = overNote != null
     val fraction = when {
         max == null -> 1f
@@ -385,48 +370,36 @@ private fun LimitCard(
     } else {
         stringResource(R.string.account_usage_of, used, max).ltrIsolated()
     }
-    SheshCard(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(if (over) colors.urgentTint else Color.Transparent)
+            .padding(horizontal = spacing.rowInset, vertical = spacing.lg)
             .semantics(mergeDescendants = true) {},
-        background = if (over) colors.dangerBg else colors.bgCard,
-        borderColor = if (over) colors.dangerBorder else colors.border,
-        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(RowIcon), tint = iconTint)
-                Text(
-                    text = label,
-                    modifier = Modifier.weight(1f),
-                    style = SheshTheme.type.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = value,
-                    style = SheshTheme.type.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (over) colors.danger else colors.textSecondary,
-                )
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+            Text(text = label, modifier = Modifier.weight(1f), style = type.settingLabel, color = colors.ink)
+            Text(text = value, style = type.settingValue, color = if (over) colors.urgent else colors.ink2)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(UsageBarHeight)
+                .clip(SheshTheme.shapes.pill)
+                .background(colors.fill2),
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ProgressHeight)
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .alpha(if (max == null) UNLIMITED_BAR_ALPHA else 1f)
                     .clip(SheshTheme.shapes.pill)
-                    .background(colors.track),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .fillMaxHeight()
-                        .alpha(if (max == null) UNLIMITED_BAR_ALPHA else 1f)
-                        .clip(SheshTheme.shapes.pill)
-                        .background(if (over) SolidColor(colors.danger) else fill),
-                )
-            }
-            if (overNote != null) {
-                Text(text = overNote, style = SheshTheme.type.hint, color = colors.danger)
-            }
+                    .background(if (over) colors.urgent else colors.accent),
+            )
+        }
+        if (overNote != null) {
+            Text(text = overNote, style = type.settingDescription, color = colors.urgent)
         }
     }
 }
@@ -449,38 +422,29 @@ private fun SyncSection(
         },
     )
     val statusColor = when {
-        link?.needsReauth == true -> colors.noticeWarningText
-        state.syncStatus == SyncStatus.SYNCING -> colors.accentLight
-        state.syncStatus == SyncStatus.OFFLINE -> colors.noticeWarningText
-        state.syncStatus == SyncStatus.ERROR -> colors.danger
-        else -> colors.success
+        link?.needsReauth == true -> colors.warn
+        state.syncStatus == SyncStatus.SYNCING -> colors.accentText
+        state.syncStatus == SyncStatus.OFFLINE -> colors.warn
+        state.syncStatus == SyncStatus.ERROR -> colors.urgent
+        else -> colors.ok
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(text = stringResource(R.string.account_sync_title), icon = SheshIcons.Sync)
-        SheshCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                InfoRow(label = stringResource(R.string.account_status), value = statusText, valueColor = statusColor)
-                InfoRow(
-                    label = stringResource(R.string.account_last_sync),
-                    value = link?.lastSyncAt?.let { relativeTime(it) } ?: stringResource(R.string.account_never_synced),
-                )
-            }
-        }
-        if (state.syncStatus == SyncStatus.OFFLINE) {
-            Text(
-                text = stringResource(R.string.account_offline_hint),
-                style = SheshTheme.type.hint,
-                color = colors.textMuted,
+    Section(
+        title = stringResource(R.string.account_sync_title),
+        footer = if (state.syncStatus == SyncStatus.OFFLINE) stringResource(R.string.account_offline_hint) else null,
+    ) {
+        GroupedSurface {
+            DetailRow(label = stringResource(R.string.account_status), value = statusText, valueColor = statusColor)
+            DetailRow(
+                label = stringResource(R.string.account_last_sync),
+                value = link?.lastSyncAt?.let { relativeTime(it) } ?: stringResource(R.string.account_never_synced),
+            )
+            SettingRow(
+                title = stringResource(if (syncing) R.string.sync_syncing else R.string.account_sync_now),
+                onClick = onSyncNow,
+                tone = SettingTone.ACTION,
+                enabled = !syncing && link?.needsReauth != true,
             )
         }
-        SecondaryButton(
-            text = stringResource(if (syncing) R.string.sync_syncing else R.string.account_sync_now),
-            onClick = onSyncNow,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !syncing && link?.needsReauth != true,
-            loading = syncing,
-            icon = SheshIcons.Sync,
-        )
     }
 }
 
@@ -490,119 +454,139 @@ private fun DevicesSection(
     busy: Boolean,
     onRevoke: (Device) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(text = stringResource(R.string.account_devices_title), icon = SheshIcons.Phone)
-        Text(
-            text = stringResource(R.string.account_devices_desc),
-            style = SheshTheme.type.hint,
-            color = SheshTheme.colors.textMuted,
-        )
-        if (devices.isEmpty()) {
-            Text(
-                text = stringResource(R.string.account_devices_empty),
-                style = SheshTheme.type.emptyText,
-                color = SheshTheme.colors.textMuted,
-            )
-        }
-        devices.forEach { device ->
-            DeviceCard(device = device, busy = busy, onRevoke = { onRevoke(device) })
+    val spacing = SheshTheme.spacing
+    Section(
+        title = stringResource(R.string.account_devices_title),
+        footer = stringResource(R.string.account_devices_desc),
+    ) {
+        GroupedSurface(hairlineInset = spacing.hairlineInsetCode) {
+            if (devices.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.account_devices_empty),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.rowInset, vertical = spacing.xl),
+                    style = SheshTheme.type.emptyText,
+                    color = SheshTheme.colors.ink2,
+                )
+            }
+            devices.forEach { device ->
+                DeviceRow(device = device, busy = busy, onRevoke = { onRevoke(device) })
+            }
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DeviceCard(
+private fun DeviceRow(
     device: Device,
     busy: Boolean,
     onRevoke: () -> Unit,
 ) {
     val colors = SheshTheme.colors
-    SheshCard(modifier = Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(DeviceIconTile)
-                    .clip(SheshTheme.shapes.logoTile)
-                    .background(colors.accentBg)
-                    .border(1.dp, colors.accentBorder, SheshTheme.shapes.logoTile),
-                contentAlignment = Alignment.Center,
+    val spacing = SheshTheme.spacing
+    val type = SheshTheme.type
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = spacing.codeRowMinHeight)
+            .padding(
+                start = spacing.rowInset,
+                end = if (device.isThisDevice) spacing.rowInset else spacing.md,
+                top = DeviceRowVertical,
+                bottom = DeviceRowVertical,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(DeviceTile)
+                .clip(SheshTheme.shapes.tile)
+                .background(colors.accentTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = SheshIcons.Phone,
+                contentDescription = null,
+                modifier = Modifier.size(DeviceGlyph),
+                tint = colors.accentText,
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                Icon(
-                    imageVector = SheshIcons.Phone,
-                    contentDescription = null,
-                    modifier = Modifier.size(DeviceIconGlyph),
-                    tint = colors.accentLight,
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = deviceName(device),
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        style = SheshTheme.type.rowTitle,
-                        color = colors.textPrimary,
-                    )
-                    if (device.isThisDevice) {
-                        MiniBadge(
-                            text = stringResource(R.string.account_device_this),
-                            modifier = Modifier.align(Alignment.CenterVertically),
-                        )
-                    }
-                }
-                device.appVersion?.let { version ->
-                    Text(
-                        text = stringResource(R.string.account_device_version, version.ltrIsolated()),
-                        style = SheshTheme.type.rowText,
-                        color = colors.textMuted,
-                    )
-                }
                 Text(
-                    text = device.lastSeenAt?.let { stringResource(R.string.account_device_last_seen, relativeTime(it)) }
-                        ?: stringResource(R.string.account_device_never_seen),
-                    style = SheshTheme.type.rowText,
-                    color = colors.textMuted,
+                    text = deviceName(device),
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    style = type.rowName,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (device.isThisDevice) {
+                    MiniBadge(
+                        text = stringResource(R.string.account_device_this),
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+            }
+            device.appVersion?.let { version ->
+                Text(
+                    text = stringResource(R.string.account_device_version, version.ltrIsolated()),
+                    style = type.rowAccount,
+                    color = colors.ink2,
                 )
             }
-            if (!device.isThisDevice) {
-                MiniButton(
-                    text = stringResource(R.string.account_revoke),
-                    onClick = onRevoke,
-                    enabled = !busy,
-                )
-            }
+            Text(
+                text = device.lastSeenAt?.let { stringResource(R.string.account_device_last_seen, relativeTime(it)) }
+                    ?: stringResource(R.string.account_device_never_seen),
+                style = type.rowAccount,
+                color = colors.ink2,
+            )
+        }
+        if (!device.isThisDevice) {
+            MiniButton(
+                text = stringResource(R.string.account_revoke),
+                onClick = onRevoke,
+                enabled = !busy,
+            )
         }
     }
 }
 
 @Composable
-private fun DeleteAccountRow(organization: String?, onClick: () -> Unit) {
-    ListRow(
-        title = stringResource(R.string.account_delete),
-        description = if (organization == null) {
-            stringResource(R.string.account_delete_desc)
-        } else {
-            stringResource(R.string.account_delete_org_desc, organization.bidiIsolated())
-        },
-        icon = SheshIcons.Trash,
-        onClick = onClick,
-        enabled = organization == null,
-        danger = true,
-    )
-}
-
-@Composable
-private fun DisconnectSection(busy: Boolean, onDisconnect: () -> Unit) {
-    DangerButton(
-        text = stringResource(R.string.account_disconnect),
-        onClick = onDisconnect,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !busy,
-        icon = SheshIcons.Power,
-    )
+private fun ClosingGroup(
+    canDisconnect: Boolean,
+    busy: Boolean,
+    organization: String?,
+    onDisconnect: () -> Unit,
+    onDeleteAccount: () -> Unit,
+) {
+    GroupedSurface {
+        if (canDisconnect) {
+            SettingRow(
+                title = stringResource(R.string.account_disconnect),
+                onClick = onDisconnect,
+                tone = SettingTone.DANGER,
+                enabled = !busy,
+            )
+        }
+        SettingRow(
+            title = stringResource(R.string.account_delete),
+            onClick = onDeleteAccount,
+            description = if (organization == null) {
+                stringResource(R.string.account_delete_desc)
+            } else {
+                stringResource(R.string.account_delete_org_desc, organization.bidiIsolated())
+            },
+            tone = SettingTone.DANGER,
+            enabled = organization == null,
+        )
+    }
 }
 
 @Composable
@@ -612,17 +596,16 @@ internal fun DisconnectPreviewDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val colors = SheshTheme.colors
     SheshDialog(
         onDismissRequest = onCancel,
         title = stringResource(R.string.account_disconnect_title),
         text = stringResource(R.string.account_disconnect_intro),
         content = {
             if (changed) {
-                Banner(text = stringResource(R.string.account_disconnect_changed), tone = BannerTone.WARNING)
+                NoteBlock(text = stringResource(R.string.account_disconnect_changed), tone = BannerTone.WARNING)
             }
             if (preview.pendingChanges > 0) {
-                Banner(
+                NoteBlock(
                     text = pluralStringResource(R.plurals.account_disconnect_pending, preview.pendingChanges, preview.pendingChanges),
                     tone = BannerTone.WARNING,
                 )
@@ -641,8 +624,8 @@ internal fun DisconnectPreviewDialog(
             }
             Text(
                 text = stringResource(R.string.account_disconnect_others_stay),
-                style = SheshTheme.type.hint,
-                color = colors.textMuted,
+                style = SheshTheme.type.settingDescription,
+                color = SheshTheme.colors.ink2,
             )
         },
     ) {
@@ -658,14 +641,22 @@ internal fun DisconnectPreviewDialog(
 @Composable
 private fun PreviewGroup(summary: String, codes: List<DisconnectCode>) {
     val colors = SheshTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        PreviewLine(text = summary)
+    val spacing = SheshTheme.spacing
+    val type = SheshTheme.type
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(SheshTheme.shapes.field)
+            .background(groupContainerColor())
+            .padding(horizontal = spacing.lg, vertical = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Text(text = summary, style = type.sheetDescription.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
         codes.take(PREVIEW_LABELS).forEach { code ->
             Text(
                 text = listOfNotNull(code.label, code.account).joinToString(" · ") { it.bidiIsolated() },
-                modifier = Modifier.padding(start = 13.dp),
-                style = SheshTheme.type.hint,
-                color = colors.textMuted,
+                style = type.settingDescription,
+                color = colors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -674,9 +665,8 @@ private fun PreviewGroup(summary: String, codes: List<DisconnectCode>) {
             val more = codes.size - PREVIEW_LABELS
             Text(
                 text = pluralStringResource(R.plurals.account_disconnect_more, more, more),
-                modifier = Modifier.padding(start = 13.dp),
-                style = SheshTheme.type.hint,
-                color = colors.textMuted,
+                style = type.settingDescription,
+                color = colors.ink2,
             )
         }
     }
@@ -684,23 +674,6 @@ private fun PreviewGroup(summary: String, codes: List<DisconnectCode>) {
 
 @Composable
 private fun deviceName(device: Device): String = device.name ?: stringResource(R.string.account_device_unnamed)
-
-@Composable
-private fun PreviewLine(
-    text: String,
-    color: Color = SheshTheme.colors.textSecondary,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        Box(
-            modifier = Modifier
-                .padding(top = 7.dp)
-                .size(5.dp)
-                .clip(SheshTheme.shapes.circle)
-                .background(color),
-        )
-        Text(text = text, modifier = Modifier.weight(1f), style = SheshTheme.type.dialogText, color = color)
-    }
-}
 
 @Composable
 internal fun DisconnectResultDialog(

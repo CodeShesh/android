@@ -1,77 +1,58 @@
 package net.shesh.android.ui.start
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
 import net.shesh.android.core.ShortcutState
 import net.shesh.android.settings.LanguageChoice
 import net.shesh.android.settings.ThemeChoice
 import net.shesh.android.ui.app.ErrorText
-import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
-import net.shesh.android.ui.components.GhostButton
-import net.shesh.android.ui.components.GradientText
 import net.shesh.android.ui.components.InlineMessage
+import net.shesh.android.ui.components.LinkButton
 import net.shesh.android.ui.components.LogoMark
+import net.shesh.android.ui.components.NoteBlock
 import net.shesh.android.ui.components.PasswordField
 import net.shesh.android.ui.components.PillOption
-import net.shesh.android.ui.components.PillToggle
 import net.shesh.android.ui.components.PrimaryButton
 import net.shesh.android.ui.components.SecondaryButton
-import net.shesh.android.ui.components.SheshTextField
-import net.shesh.android.ui.components.Spinner
-import net.shesh.android.ui.icons.SetupIcons
+import net.shesh.android.ui.components.SegmentedToggle
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
@@ -88,135 +69,6 @@ data class CreateVaultActions(
     val onSubmit: () -> Unit,
 )
 
-@Composable
-fun CreateVaultScreen(
-    state: CreateVaultUiState,
-    actions: CreateVaultActions,
-    appearance: AppearancePickers,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = SheshTheme.spacing
-    val focusManager = LocalFocusManager.current
-    AuthBackground(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .imePadding(),
-        ) {
-            AppearanceToggles(
-                appearance = appearance,
-                modifier = Modifier.padding(horizontal = spacing.xl, vertical = spacing.xs),
-            )
-            AuthColumn(modifier = Modifier.weight(1f)) {
-                AuthBrand(modifier = Modifier.padding(bottom = spacing.xs))
-                AuthTitle(text = stringResource(R.string.create_title))
-                AuthSubtitle(text = stringResource(R.string.create_subtitle))
-                Column(
-                    modifier = Modifier
-                        .padding(top = 10.dp)
-                        .widthIn(max = spacing.contentMaxWidth)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    LabeledField(label = stringResource(R.string.create_password_label)) {
-                        PasswordField(
-                            value = state.password,
-                            onValueChange = actions.onPasswordChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = stringResource(R.string.create_password_placeholder),
-                            enabled = !state.busy,
-                            isError = state.tooShort,
-                            imeAction = ImeAction.Next,
-                            onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
-                        )
-                        StrengthMeter(strength = state.strength)
-                    }
-                    if (state.tooShort) {
-                        AnnouncedError(text = stringResource(R.string.error_password_too_short))
-                    }
-                    LabeledField(label = stringResource(R.string.create_confirm_label)) {
-                        PasswordField(
-                            value = state.confirmation,
-                            onValueChange = actions.onConfirmationChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = stringResource(R.string.create_confirm_placeholder),
-                            enabled = !state.busy,
-                            isError = state.mismatch,
-                            onImeAction = actions.onSubmit,
-                        )
-                    }
-                    if (state.mismatch) {
-                        AnnouncedError(text = stringResource(R.string.create_mismatch))
-                    }
-                    Banner(text = stringResource(R.string.create_warning), tone = BannerTone.WARNING)
-                    state.errorCode?.let { code ->
-                        AnnouncedError(text = stringResource(ErrorText.of(code)))
-                    }
-                    PrimaryButton(
-                        text = stringResource(if (state.busy) R.string.create_creating else R.string.create_submit),
-                        onClick = actions.onSubmit,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = state.password.isNotEmpty(),
-                        loading = state.busy,
-                    )
-                }
-                Spacer(Modifier.padding(bottom = spacing.xxl))
-            }
-        }
-    }
-}
-
-@Composable
-fun WelcomeScreen(
-    onConnect: () -> Unit,
-    onUseLocally: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SheshTheme.colors
-    val spacing = SheshTheme.spacing
-    AuthBackground(modifier = modifier) {
-        AuthColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-        ) {
-            AuthBrand(modifier = Modifier.padding(bottom = spacing.xs))
-            AuthTitle(text = stringResource(R.string.welcome_title))
-            AuthSubtitle(text = stringResource(R.string.welcome_subtitle))
-            Column(
-                modifier = Modifier
-                    .padding(top = spacing.md)
-                    .widthIn(max = spacing.contentMaxWidth)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(spacing.lg),
-            ) {
-                PrimaryButton(
-                    text = stringResource(R.string.welcome_connect),
-                    onClick = onConnect,
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = SheshIcons.User,
-                )
-                SecondaryButton(
-                    text = stringResource(R.string.welcome_local),
-                    onClick = onUseLocally,
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = SheshIcons.Lock,
-                )
-            }
-            Text(
-                text = stringResource(R.string.welcome_hint),
-                modifier = Modifier
-                    .padding(top = spacing.xl)
-                    .widthIn(max = spacing.contentMaxWidth),
-                style = SheshTheme.type.caption,
-                color = colors.textMuted,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
 data class UnlockActions(
     val onPasswordChange: (String) -> Unit,
     val onSubmit: () -> Unit,
@@ -225,9 +77,21 @@ data class UnlockActions(
 
 private const val HEBREW_LANGUAGE = "he"
 private const val HEBREW_LEGACY_LANGUAGE = "iw"
-private val GlowRadius = 150.dp
-private val GlowCenterY = 60.dp
-private val UnlockLogoSize = 76.dp
+private const val STRENGTH_SEGMENTS = 4
+private val AuthLogoHeight = 84.dp
+private val AuthTopGap = 40.dp
+private val AuthBottomGap = 24.dp
+private val AppNameGap = 10.dp
+private val HeadingGap = 30.dp
+private val SubtitleGap = 6.dp
+private val FormGap = 26.dp
+private val FormSpacing = 12.dp
+private val LinkGap = 6.dp
+private val AuthTextMaxWidth = 320.dp
+private val StrengthSegmentHeight = 5.dp
+private val StrengthSegmentGap = 5.dp
+private val StrengthSegmentShape = RoundedCornerShape(3.dp)
+private val StrengthHintMinWidth = 44.dp
 
 @Composable
 fun shownLanguage(choice: LanguageChoice): LanguageChoice {
@@ -240,6 +104,7 @@ fun shownLanguage(choice: LanguageChoice): LanguageChoice {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppearanceToggles(
     appearance: AppearancePickers,
@@ -250,26 +115,25 @@ fun AppearanceToggles(
         else -> appearance.theme
     }
     val shownLanguage = shownLanguage(appearance.language)
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        PillToggle(
-            options = listOf(
-                PillOption(ThemeChoice.LIGHT, stringResource(R.string.appearance_theme_light), SheshIcons.Sun),
-                PillOption(ThemeChoice.DARK, stringResource(R.string.appearance_theme_dark), SheshIcons.Moon),
-            ),
-            selected = shownTheme,
-            onSelect = appearance.onThemeChange,
-        )
-        PillToggle(
+        SegmentedToggle(
             options = listOf(
                 PillOption(LanguageChoice.HEBREW, stringResource(R.string.appearance_language_hebrew)),
                 PillOption(LanguageChoice.ENGLISH, stringResource(R.string.appearance_language_english)),
             ),
             selected = shownLanguage,
             onSelect = appearance.onLanguageChange,
+        )
+        SegmentedToggle(
+            options = listOf(
+                PillOption(ThemeChoice.LIGHT, stringResource(R.string.appearance_theme_light), SheshIcons.Sun),
+                PillOption(ThemeChoice.DARK, stringResource(R.string.appearance_theme_dark), SheshIcons.Moon),
+            ),
+            selected = shownTheme,
+            onSelect = appearance.onThemeChange,
         )
     }
 }
@@ -279,49 +143,22 @@ fun AuthBackground(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val colors = SheshTheme.colors
-    val glow = colors.backgroundGlow
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.bgPrimary)
-            .drawBehind {
-                val center = Offset(size.width / 2f, GlowCenterY.toPx())
-                val radius = GlowRadius.toPx()
-                drawCircle(
-                    brush = Brush.radialGradient(colors = listOf(glow, Color.Transparent), center = center, radius = radius),
-                    radius = radius,
-                    center = center,
-                )
-            },
+            .background(SheshTheme.colors.page),
     ) {
         content()
     }
 }
 
 @Composable
-fun AuthBrand(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        LogoMark(size = UnlockLogoSize, glow = true)
-        GradientText(text = stringResource(R.string.app_name), style = SheshTheme.type.brandTitle)
-    }
-}
-
-@Composable
-fun UnlockScreen(
-    state: UnlockUiState,
-    actions: UnlockActions,
+internal fun AuthPage(
     appearance: AppearancePickers,
     modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = SheshTheme.colors
-    val type = SheshTheme.type
     val spacing = SheshTheme.spacing
-    val submit = actions.onSubmit
     AuthBackground(modifier = modifier) {
         Column(
             modifier = Modifier
@@ -338,443 +175,252 @@ fun UnlockScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.authEdge, vertical = spacing.xl),
-                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+                    .padding(start = spacing.authEdge, end = spacing.authEdge, top = AuthTopGap, bottom = AuthBottomGap),
                 horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AuthBrand(modifier = Modifier.padding(bottom = spacing.xs))
-                Text(
-                    text = stringResource(R.string.unlock_title),
-                    modifier = Modifier.semantics { heading() },
-                    style = type.authTitle,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.unlock_subtitle),
-                    modifier = Modifier.widthIn(max = 320.dp),
-                    style = type.authSubtitle,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-                Column(
-                    modifier = Modifier
-                        .padding(top = 10.dp)
-                        .widthIn(max = spacing.contentMaxWidth)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    if (state.shortcut == ShortcutState.INVALIDATED) {
-                        Banner(text = stringResource(R.string.unlock_shortcut_invalidated), tone = BannerTone.WARNING)
-                    }
-                    PasswordField(
-                        value = state.password,
-                        onValueChange = actions.onPasswordChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = stringResource(R.string.unlock_password_placeholder),
-                        enabled = !state.busy,
-                        isError = state.errorCode != null,
-                        onImeAction = submit,
-                    )
-                    state.errorCode?.let { code ->
-                        InlineMessage(text = stringResource(ErrorText.of(code)))
-                    }
-                    PrimaryButton(
-                        text = stringResource(if (state.busy) R.string.unlock_unlocking else R.string.unlock_submit),
-                        onClick = submit,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = state.password.isNotEmpty(),
-                        loading = state.busy,
-                    )
-                    if (state.shortcut == ShortcutState.ON) {
-                        SecondaryButton(
-                            text = stringResource(R.string.unlock_shortcut_button),
-                            onClick = actions.onOpenShortcut,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !state.busy,
-                            icon = SheshIcons.ShieldCheck,
-                        )
-                    }
-                }
-                Spacer(Modifier.padding(bottom = spacing.xxl))
-            }
+                content = content,
+            )
         }
     }
 }
 
-data class ConnectActions(
-    val onServerUrlChange: (String) -> Unit,
-    val onToggleAdvanced: () -> Unit,
-    val onStart: () -> Unit,
-    val onOpenBrowser: (String) -> Unit,
-    val onCancel: () -> Unit,
-    val onRetry: () -> Unit,
-    val onDone: () -> Unit,
-    val onBack: () -> Unit,
-    val onDisconnectAndConnect: () -> Unit,
-)
-
 @Composable
-fun ConnectScreen(
-    state: ConnectUiState,
-    actions: ConnectActions,
-    modifier: Modifier = Modifier,
+internal fun ColumnScope.AuthHead(
+    title: String,
+    subtitle: String? = null,
 ) {
-    val spacing = SheshTheme.spacing
-    BackHandler {
-        when (state.step) {
-            ConnectStep.FORM -> actions.onBack()
-            ConnectStep.WAITING -> actions.onCancel()
-            else -> actions.onDone()
-        }
-    }
-    AuthBackground(modifier = modifier) {
-        AuthColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .imePadding(),
-        ) {
-            AuthBrand(modifier = Modifier.padding(bottom = spacing.xs))
-            AuthTitle(text = stringResource(R.string.connect_title))
-            when (state.step) {
-                ConnectStep.FORM -> ConnectForm(state = state, actions = actions)
-                ConnectStep.WAITING -> ConnectWaiting(approvalUrl = state.approvalUrl, offline = state.offline, actions = actions)
-                ConnectStep.APPROVED -> ConnectOutcome(
-                    tone = OutcomeTone.SUCCESS,
-                    title = stringResource(R.string.connect_approved_title),
-                    text = stringResource(R.string.connect_approved_text),
-                    primaryLabel = stringResource(R.string.common_continue),
-                    onPrimary = actions.onDone,
-                )
-                ConnectStep.EXPIRED -> ConnectOutcome(
-                    tone = OutcomeTone.WARNING,
-                    title = stringResource(R.string.connect_expired_title),
-                    text = stringResource(R.string.connect_expired_text),
-                    primaryLabel = stringResource(R.string.connect_retry),
-                    onPrimary = actions.onRetry,
-                    onBack = actions.onBack,
-                )
-                ConnectStep.ACCOUNT_MISMATCH -> ConnectOutcome(
-                    tone = OutcomeTone.ERROR,
-                    title = stringResource(R.string.connect_mismatch_title),
-                    text = stringResource(R.string.error_link_account_mismatch),
-                    primaryLabel = stringResource(R.string.connect_retry),
-                    onPrimary = actions.onRetry,
-                    onBack = actions.onBack,
-                )
-                ConnectStep.ACCOUNT_UNKNOWN -> ConnectOutcome(
-                    tone = OutcomeTone.ERROR,
-                    title = stringResource(R.string.connect_unknown_title),
-                    text = stringResource(R.string.connect_unknown_text),
-                    primaryLabel = stringResource(R.string.connect_unknown_action),
-                    onPrimary = actions.onDisconnectAndConnect,
-                    onBack = actions.onDone,
-                )
-            }
-            Spacer(Modifier.padding(bottom = spacing.xxl))
-        }
+    val colors = SheshTheme.colors
+    val type = SheshTheme.type
+    LogoMark(size = AuthLogoHeight)
+    Text(
+        text = stringResource(R.string.app_name),
+        modifier = Modifier.padding(top = AppNameGap),
+        style = type.appName,
+        color = colors.ink,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        text = title,
+        modifier = Modifier
+            .padding(top = HeadingGap)
+            .semantics { heading() },
+        style = type.authHeading,
+        color = colors.ink,
+        textAlign = TextAlign.Center,
+    )
+    if (subtitle != null) {
+        AuthText(text = subtitle, modifier = Modifier.padding(top = SubtitleGap))
     }
 }
 
-private enum class OutcomeTone { SUCCESS, WARNING, ERROR }
-
 @Composable
-private fun ConnectStepColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .widthIn(max = SheshTheme.spacing.contentMaxWidth)
-            .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        content = content,
+internal fun AuthText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.widthIn(max = AuthTextMaxWidth),
+        style = SheshTheme.type.authText,
+        color = SheshTheme.colors.ink2,
+        textAlign = TextAlign.Center,
     )
 }
 
 @Composable
-private fun ConnectForm(state: ConnectUiState, actions: ConnectActions) {
-    val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.control
-    val advancedOpen = state.showAdvanced || (state.errorCode != null && state.serverUrl.isNotEmpty())
-    ConnectStepColumn {
-        AuthSubtitle(text = stringResource(R.string.connect_subtitle))
-        AdvancedToggle(
-            text = stringResource(R.string.connect_advanced),
-            open = advancedOpen,
-            onClick = actions.onToggleAdvanced,
-        )
-        if (advancedOpen) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(colors.bgSecondary)
-                    .border(1.dp, colors.border, shape)
-                    .padding(SheshTheme.spacing.lg),
-            ) {
-                LabeledField(label = stringResource(R.string.connect_server_label)) {
-                    SheshTextField(
-                        value = state.serverUrl,
-                        onValueChange = actions.onServerUrlChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = stringResource(R.string.connect_server_placeholder),
-                        isError = state.errorCode != null,
-                        leftToRight = true,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Go,
-                            autoCorrectEnabled = false,
-                        ),
-                        keyboardActions = KeyboardActions(onAny = { actions.onStart() }),
-                    )
-                }
-            }
-        }
-        state.errorCode?.let { code ->
-            AnnouncedError(text = stringResource(ErrorText.of(code)))
-        }
-        PrimaryButton(
-            text = stringResource(R.string.connect_start),
-            onClick = actions.onStart,
-            modifier = Modifier.fillMaxWidth(),
-            icon = SetupIcons.ExternalLink,
-        )
-        GhostButton(
-            text = stringResource(R.string.common_back),
-            onClick = actions.onBack,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+internal fun AuthNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.widthIn(max = AuthTextMaxWidth),
+        style = SheshTheme.type.caption,
+        color = SheshTheme.colors.ink2,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
-private fun ConnectWaiting(approvalUrl: String?, offline: Boolean, actions: ConnectActions) {
-    val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.small
-    ConnectStepColumn {
-        Spinner(
-            modifier = Modifier.padding(vertical = SheshTheme.spacing.md),
-            trackColor = colors.border,
-            size = ConnectSpinnerSize,
-            strokeWidth = 3.dp,
-        )
-        AuthSubtitle(
-            text = stringResource(R.string.connect_waiting),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Text(
-            text = stringResource(R.string.connect_waiting_hint),
-            style = SheshTheme.type.caption,
-            color = colors.textMuted,
-            textAlign = TextAlign.Center,
-        )
-        if (offline) {
-            Text(
-                text = stringResource(R.string.connect_offline_title),
-                style = SheshTheme.type.caption,
-                color = colors.warning,
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (approvalUrl != null) {
-            LabeledField(label = stringResource(R.string.connect_address_label)) {
-                Text(
-                    text = approvalUrl,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(colors.bgInput)
-                        .border(1.dp, colors.border, shape)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    style = SheshTheme.type.mono.copy(textDirection = TextDirection.Ltr),
-                    color = colors.textSecondary,
-                )
-            }
-            PrimaryButton(
-                text = stringResource(R.string.connect_open_browser),
-                onClick = { actions.onOpenBrowser(approvalUrl) },
-                modifier = Modifier.fillMaxWidth(),
-                icon = SetupIcons.ExternalLink,
-            )
-        }
-        GhostButton(
-            text = stringResource(R.string.common_cancel),
-            onClick = actions.onCancel,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun ConnectOutcome(
-    tone: OutcomeTone,
-    title: String,
-    text: String,
-    primaryLabel: String,
-    onPrimary: () -> Unit,
-    onBack: (() -> Unit)? = null,
-) {
-    val colors = SheshTheme.colors
-    val tileShape = SheshTheme.shapes.dialogIcon
-    val tileBackground = when (tone) {
-        OutcomeTone.SUCCESS -> colors.successBg
-        OutcomeTone.WARNING -> colors.warningBg
-        OutcomeTone.ERROR -> colors.dangerBg
-    }
-    val tileBorder = when (tone) {
-        OutcomeTone.SUCCESS -> colors.successBorder
-        OutcomeTone.WARNING -> colors.warningBorder
-        OutcomeTone.ERROR -> colors.dangerBorder
-    }
-    val glyphColor = when (tone) {
-        OutcomeTone.SUCCESS -> colors.success
-        OutcomeTone.WARNING -> colors.noticeWarningText
-        OutcomeTone.ERROR -> colors.danger
-    }
-    val glyph = if (tone == OutcomeTone.SUCCESS) SheshIcons.Check else SheshIcons.AlertTriangle
-    ConnectStepColumn {
-        Box(
-            modifier = Modifier
-                .padding(top = SheshTheme.spacing.xs)
-                .size(OutcomeTile)
-                .clip(tileShape)
-                .background(tileBackground)
-                .border(1.dp, tileBorder, tileShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(imageVector = glyph, contentDescription = null, modifier = Modifier.size(OutcomeGlyph), tint = glyphColor)
-        }
-        Text(
-            text = title,
-            modifier = Modifier.semantics {
-                heading()
-                liveRegion = LiveRegionMode.Polite
-            },
-            style = SheshTheme.type.dialogTitle,
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-        )
-        AuthSubtitle(text = text)
-        PrimaryButton(text = primaryLabel, onClick = onPrimary, modifier = Modifier.fillMaxWidth())
-        if (onBack != null) {
-            GhostButton(text = stringResource(R.string.common_back), onClick = onBack, modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
-private fun AdvancedToggle(
-    text: String,
-    open: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SheshTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(SheshTheme.shapes.small)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(vertical = SheshTheme.spacing.sm),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.weight(1f),
-            style = SheshTheme.type.buttonSmall,
-            color = colors.accentLight,
-        )
-        Icon(
-            imageVector = SheshIcons.ChevronDown,
-            contentDescription = null,
-            modifier = Modifier
-                .size(18.dp)
-                .rotate(if (open) CHEVRON_OPEN_DEGREES else 0f),
-            tint = colors.accentLight,
-        )
-    }
-}
-
-private val StrengthSegmentHeight = 5.dp
-private val StrengthSegmentShape = RoundedCornerShape(3.dp)
-private val StrengthHintMinWidth = 44.dp
-private val ConnectSpinnerSize = 44.dp
-private val OutcomeTile = 64.dp
-private val OutcomeGlyph = 28.dp
-private const val STRENGTH_SEGMENTS = 4
-private const val CHEVRON_OPEN_DEGREES = 180f
-
-@Composable
-private fun AuthColumn(
+internal fun AuthForm(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val spacing = SheshTheme.spacing
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing.authEdge, vertical = spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            .padding(top = FormGap)
+            .widthIn(max = SheshTheme.spacing.contentMaxWidth)
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(FormSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content,
     )
 }
 
 @Composable
-private fun AuthTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier.semantics { heading() },
-        style = SheshTheme.type.authTitle,
-        color = SheshTheme.colors.textPrimary,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun AuthSubtitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier.widthIn(max = 320.dp),
-        style = SheshTheme.type.authSubtitle,
-        color = SheshTheme.colors.textSecondary,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun FieldLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text.uppercase(),
-        modifier = modifier.fillMaxWidth(),
-        style = SheshTheme.type.fieldLabel,
-        color = SheshTheme.colors.textMuted,
-    )
-}
-
-@Composable
-private fun LabeledField(
+internal fun LabeledField(
     label: String,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SheshTheme.spacing.md)) {
-        FieldLabel(text = label)
+    val spacing = SheshTheme.spacing
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        Text(
+            text = label,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.rowInset),
+            style = SheshTheme.type.sectionLabel,
+            color = SheshTheme.colors.ink2,
+        )
         content()
     }
 }
 
 @Composable
-private fun AnnouncedError(text: String, modifier: Modifier = Modifier) {
+internal fun AnnouncedError(text: String, modifier: Modifier = Modifier) {
     InlineMessage(text = text, modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
+fun CreateVaultScreen(
+    state: CreateVaultUiState,
+    actions: CreateVaultActions,
+    appearance: AppearancePickers,
+    modifier: Modifier = Modifier,
+) {
+    val fieldColor = SheshTheme.colors.surface
+    val focusManager = LocalFocusManager.current
+    AuthPage(modifier = modifier, appearance = appearance) {
+        AuthHead(
+            title = stringResource(R.string.create_title),
+            subtitle = stringResource(R.string.create_subtitle),
+        )
+        AuthForm {
+            LabeledField(label = stringResource(R.string.create_password_label)) {
+                PasswordField(
+                    value = state.password,
+                    onValueChange = actions.onPasswordChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = stringResource(R.string.create_password_placeholder),
+                    enabled = !state.busy,
+                    isError = state.tooShort,
+                    imeAction = ImeAction.Next,
+                    onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
+                    containerColor = fieldColor,
+                )
+                StrengthMeter(strength = state.strength)
+            }
+            if (state.tooShort) {
+                AnnouncedError(text = stringResource(R.string.error_password_too_short))
+            }
+            LabeledField(label = stringResource(R.string.create_confirm_label)) {
+                PasswordField(
+                    value = state.confirmation,
+                    onValueChange = actions.onConfirmationChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = stringResource(R.string.create_confirm_placeholder),
+                    enabled = !state.busy,
+                    isError = state.mismatch,
+                    onImeAction = actions.onSubmit,
+                    containerColor = fieldColor,
+                )
+            }
+            if (state.mismatch) {
+                AnnouncedError(text = stringResource(R.string.create_mismatch))
+            }
+            NoteBlock(text = stringResource(R.string.create_warning), tone = BannerTone.WARNING)
+            state.errorCode?.let { code ->
+                AnnouncedError(text = stringResource(ErrorText.of(code)))
+            }
+            PrimaryButton(
+                text = stringResource(if (state.busy) R.string.create_creating else R.string.create_submit),
+                onClick = actions.onSubmit,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.password.isNotEmpty(),
+                loading = state.busy,
+            )
+        }
+    }
+}
+
+@Composable
+fun WelcomeScreen(
+    onConnect: () -> Unit,
+    onUseLocally: () -> Unit,
+    appearance: AppearancePickers,
+    modifier: Modifier = Modifier,
+) {
+    AuthPage(appearance = appearance, modifier = modifier) {
+        AuthHead(
+            title = stringResource(R.string.welcome_title),
+            subtitle = stringResource(R.string.welcome_subtitle),
+        )
+        AuthForm {
+            PrimaryButton(
+                text = stringResource(R.string.welcome_connect),
+                onClick = onConnect,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SecondaryButton(
+                text = stringResource(R.string.welcome_local),
+                onClick = onUseLocally,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        AuthNote(
+            text = stringResource(R.string.welcome_hint),
+            modifier = Modifier.padding(top = SheshTheme.spacing.xl),
+        )
+    }
+}
+
+@Composable
+fun UnlockScreen(
+    state: UnlockUiState,
+    actions: UnlockActions,
+    appearance: AppearancePickers,
+    modifier: Modifier = Modifier,
+) {
+    AuthPage(modifier = modifier, appearance = appearance) {
+        AuthHead(
+            title = stringResource(R.string.unlock_title),
+            subtitle = stringResource(R.string.unlock_subtitle),
+        )
+        AuthForm {
+            if (state.shortcut == ShortcutState.INVALIDATED) {
+                NoteBlock(text = stringResource(R.string.unlock_shortcut_invalidated), tone = BannerTone.WARNING)
+            }
+            PasswordField(
+                value = state.password,
+                onValueChange = actions.onPasswordChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(R.string.unlock_password_placeholder),
+                enabled = !state.busy,
+                isError = state.errorCode != null,
+                onImeAction = actions.onSubmit,
+                containerColor = SheshTheme.colors.surface,
+            )
+            state.errorCode?.let { code ->
+                InlineMessage(text = stringResource(ErrorText.of(code)))
+            }
+            PrimaryButton(
+                text = stringResource(if (state.busy) R.string.unlock_unlocking else R.string.unlock_submit),
+                onClick = actions.onSubmit,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.password.isNotEmpty(),
+                loading = state.busy,
+            )
+        }
+        if (state.shortcut == ShortcutState.ON) {
+            LinkButton(
+                text = stringResource(R.string.unlock_shortcut_button),
+                onClick = actions.onOpenShortcut,
+                modifier = Modifier.padding(top = LinkGap),
+                icon = SheshIcons.Fingerprint,
+                enabled = !state.busy,
+            )
+        }
+    }
 }
 
 @Composable
 private fun StrengthMeter(strength: PasswordStrength, modifier: Modifier = Modifier) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
     val level = when (strength) {
         PasswordStrength.EMPTY -> 0
         PasswordStrength.WEAK -> 1
@@ -783,11 +429,11 @@ private fun StrengthMeter(strength: PasswordStrength, modifier: Modifier = Modif
         PasswordStrength.STRONG -> 4
     }
     val levelColor = when (strength) {
-        PasswordStrength.EMPTY -> colors.track
-        PasswordStrength.WEAK -> colors.danger
-        PasswordStrength.FAIR -> colors.warning
-        PasswordStrength.GOOD -> colors.warning
-        PasswordStrength.STRONG -> colors.success
+        PasswordStrength.EMPTY -> colors.fill2
+        PasswordStrength.WEAK -> colors.urgent
+        PasswordStrength.FAIR -> colors.warn
+        PasswordStrength.GOOD -> colors.warn
+        PasswordStrength.STRONG -> colors.ok
     }
     val label = when (strength) {
         PasswordStrength.EMPTY -> null
@@ -800,19 +446,20 @@ private fun StrengthMeter(strength: PasswordStrength, modifier: Modifier = Modif
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = spacing.rowInset)
             .clearAndSetSemantics {
                 if (spoken != null) {
                     contentDescription = spoken
                     liveRegion = LiveRegionMode.Polite
                 }
             },
-        horizontalArrangement = Arrangement.spacedBy(SheshTheme.spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(StrengthSegmentGap)) {
             repeat(STRENGTH_SEGMENTS) { index ->
                 val segmentColor by animateColorAsState(
-                    targetValue = if (index < level) levelColor else colors.track,
+                    targetValue = if (index < level) levelColor else colors.fill2,
                 )
                 Box(
                     modifier = Modifier
@@ -826,8 +473,8 @@ private fun StrengthMeter(strength: PasswordStrength, modifier: Modifier = Modif
         Text(
             text = label.orEmpty(),
             modifier = Modifier.widthIn(min = StrengthHintMinWidth),
-            style = SheshTheme.type.buttonMini,
-            color = if (strength == PasswordStrength.WEAK) colors.danger else colors.textSecondary,
+            style = SheshTheme.type.sectionLabel,
+            color = if (strength == PasswordStrength.WEAK) colors.urgent else colors.ink2,
             textAlign = TextAlign.End,
         )
     }

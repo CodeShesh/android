@@ -1,18 +1,22 @@
 package net.shesh.android.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -22,23 +26,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
-private const val DISABLED_ALPHA = 0.55f
-private val SwitchWidth = 44.dp
-private val SwitchHeight = 26.dp
-private val SwitchThumb = 18.dp
-private val SwitchInset = 4.dp
+private const val DISABLED_ALPHA = 0.45f
+private val SwitchWidth = 46.dp
+private val SwitchHeight = 28.dp
+private val SwitchThumb = 24.dp
+private val SwitchInset = 2.dp
 private val SwitchTravel = 18.dp
-private val RowIconTile = 40.dp
-private val RowIconGlyph = 20.dp
+private val SwitchThumbElevation = 2.dp
+private val TopicTileSize = 32.dp
+private val TopicGlyph = 18.dp
+private val RowChevron = 18.dp
+private val ValueChevron = 15.dp
+private val ValueMaxWidth = 168.dp
+
+enum class SettingTone { PLAIN, ACTION, DANGER, WARNING }
 
 @Composable
 fun SectionHeader(
@@ -46,27 +57,23 @@ fun SectionHeader(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = text.uppercase(),
+        text = text,
         modifier = modifier.semantics { heading() },
-        style = SheshTheme.type.fieldLabel,
-        color = SheshTheme.colors.textMuted,
+        style = SheshTheme.type.sectionLabel,
+        color = SheshTheme.colors.ink2,
     )
 }
 
 @Composable
-fun SheshSwitch(
-    checked: Boolean,
-    modifier: Modifier = Modifier,
-) {
+private fun SwitchMark(checked: Boolean) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.pill
     val travel by animateDpAsState(targetValue = if (checked) SwitchTravel else 0.dp)
+    val track by animateColorAsState(targetValue = if (checked) colors.accent else colors.fill2)
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(width = SwitchWidth, height = SwitchHeight)
-            .clip(shape)
-            .background(if (checked) colors.accent else colors.switchBg)
-            .border(1.dp, if (checked) colors.accentLight else colors.border, shape),
+            .clip(SheshTheme.shapes.pill)
+            .background(track),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
@@ -74,101 +81,155 @@ fun SheshSwitch(
                 .padding(start = SwitchInset)
                 .offset(x = travel)
                 .size(SwitchThumb)
-                .clip(SheshTheme.shapes.circle)
-                .background(if (checked) colors.onAccent else colors.textSecondary),
+                .shadow(SwitchThumbElevation, SheshTheme.shapes.circle)
+                .background(colors.switchThumb, SheshTheme.shapes.circle),
         )
     }
 }
 
 @Composable
-fun ToggleRow(
+private fun TopicTile(icon: ImageVector, tone: SettingTone) {
+    val colors = SheshTheme.colors
+    val (tint, glyph) = when (tone) {
+        SettingTone.DANGER -> colors.urgentTint to colors.urgent
+        SettingTone.WARNING -> colors.warnTint to colors.warn
+        SettingTone.PLAIN, SettingTone.ACTION -> colors.accentTint to colors.accentText
+    }
+    Box(
+        modifier = Modifier
+            .size(TopicTileSize)
+            .clip(SheshTheme.shapes.topicTile)
+            .background(tint),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(TopicGlyph),
+            tint = glyph,
+        )
+    }
+}
+
+@Composable
+private fun SettingRowLayout(
+    title: String,
+    description: String?,
+    leadingIcon: ImageVector?,
+    tone: SettingTone,
+    enabled: Boolean,
+    modifier: Modifier,
+    alignWithTopics: Boolean = false,
+    trailing: @Composable RowScope.() -> Unit,
+) {
+    val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
+    val type = SheshTheme.type
+    val topic = leadingIcon != null || alignWithTopics
+    val titleColor = when (tone) {
+        SettingTone.PLAIN, SettingTone.WARNING -> colors.ink
+        SettingTone.ACTION -> colors.accentText
+        SettingTone.DANGER -> colors.urgent
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .heightIn(min = if (topic) spacing.topicRowMinHeight else spacing.settingRowMinHeight)
+            .padding(horizontal = spacing.rowInset, vertical = if (topic) 9.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = if (tone == SettingTone.WARNING) Alignment.Top else Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            TopicTile(icon = leadingIcon, tone = tone)
+        } else if (alignWithTopics) {
+            Spacer(modifier = Modifier.width(TopicTileSize))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = title, style = if (topic) type.topicLabel else type.settingLabel, color = titleColor)
+            if (description != null) {
+                Text(text = description, style = type.settingDescription, color = colors.ink2)
+            }
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun RowChevronGlyph(compact: Boolean = false, icon: ImageVector = SheshIcons.ChevronForward) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.size(if (compact) ValueChevron else RowChevron),
+        tint = SheshTheme.colors.ink3,
+    )
+}
+
+@Composable
+fun SettingRow(
+    title: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    value: String? = null,
+    leadingIcon: ImageVector? = null,
+    tone: SettingTone = SettingTone.PLAIN,
+    showChevron: Boolean = onClick != null && tone == SettingTone.PLAIN,
+    enabled: Boolean = true,
+    chevronIcon: ImageVector = SheshIcons.ChevronForward,
+    onClickLabel: String? = null,
+    alignWithTopics: Boolean = false,
+) {
+    val click = if (onClick != null) {
+        Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier
+    }
+    SettingRowLayout(
+        title = title,
+        description = description,
+        leadingIcon = leadingIcon,
+        tone = tone,
+        enabled = enabled,
+        modifier = modifier.then(click),
+        alignWithTopics = alignWithTopics,
+    ) {
+        if (value != null || showChevron) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (value != null) {
+                    Text(
+                        text = value,
+                        modifier = Modifier.widthIn(max = ValueMaxWidth),
+                        style = SheshTheme.type.settingValue,
+                        color = SheshTheme.colors.ink2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (showChevron) RowChevronGlyph(compact = value != null, icon = chevronIcon)
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     description: String? = null,
+    leadingIcon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    val colors = SheshTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    SettingRowLayout(
+        title = title,
+        description = description,
+        leadingIcon = leadingIcon,
+        tone = SettingTone.PLAIN,
+        enabled = enabled,
+        modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(text = title, style = SheshTheme.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colors.textPrimary)
-            if (description != null) {
-                Text(text = description, style = SheshTheme.type.cardAccount, color = colors.textMuted)
-            }
-        }
-        SheshSwitch(checked = checked)
-    }
-}
-
-@Composable
-fun ListRow(
-    title: String,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    icon: ImageVector? = null,
-    onClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    showChevron: Boolean = onClick != null && enabled,
-    danger: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.control
-    val clickModifier = if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier
-    val titleColor: Color = if (danger) colors.danger else colors.textPrimary
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.bgCard)
-            .border(1.dp, colors.border, shape)
-            .then(clickModifier)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .heightIn(min = SheshTheme.spacing.touchTarget)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(RowIconTile)
-                    .clip(SheshTheme.shapes.logoTile)
-                    .background(if (danger) colors.dangerBg else colors.accentBg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(RowIconGlyph),
-                    tint = if (danger) colors.danger else colors.accentLight,
-                )
-            }
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(text = title, style = SheshTheme.type.rowTitle, color = titleColor)
-            if (description != null) {
-                Text(text = description, style = SheshTheme.type.rowText, color = colors.textMuted)
-            }
-        }
-        if (trailing != null) trailing()
-        if (showChevron) {
-            Icon(
-                imageVector = SheshIcons.ChevronForward,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = colors.textMuted,
-            )
-        }
+        SwitchMark(checked = checked)
     }
 }

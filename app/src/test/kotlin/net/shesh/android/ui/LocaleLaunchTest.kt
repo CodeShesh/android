@@ -4,9 +4,10 @@ import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.core.os.LocaleListCompat
 import androidx.test.core.app.ActivityScenario
@@ -59,7 +60,7 @@ class LocaleLaunchTest {
                 assertEquals(direction, activity.resources.configuration.layoutDirection)
                 showPassword = activity.getString(R.string.common_show_password)
             }
-            compose.onNodeWithText(title).assertIsDisplayed()
+            compose.onNode(hasText(title) and isHeading()).assertIsDisplayed()
             val icon = compose.onAllNodesWithContentDescription(showPassword)[0].getBoundsInRoot()
             val root = compose.onRoot().getBoundsInRoot()
             val iconCenter = (icon.left + icon.right) / 2
@@ -73,7 +74,7 @@ class LocaleLaunchTest {
     }
 
     private companion object {
-        const val HEBREW_TITLE = "יצירת כספת חדשה"
-        const val ENGLISH_TITLE = "Create a New Vault"
+        const val HEBREW_TITLE = "יצירת הכספת"
+        const val ENGLISH_TITLE = "Create a new vault"
     }
 }

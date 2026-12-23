@@ -5,9 +5,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,8 +50,8 @@ class LargeFontTest {
                 }
             }
         }
-        compose.onNodeWithText(context.getString(R.string.create_title)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.create_submit)).performScrollTo().assertIsDisplayed().assertIsEnabled()
+        compose.onNode(hasText(context.getString(R.string.create_title)) and isHeading()).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText(context.getString(R.string.create_submit)) and hasClickAction()).performScrollTo().assertIsDisplayed().assertIsEnabled()
     }
 
     @Test
