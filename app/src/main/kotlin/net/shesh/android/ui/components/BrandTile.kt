@@ -56,7 +56,7 @@ fun brandInitials(label: String): BrandInitials {
     }
     return BrandInitials(
         letters = letters.map(::upperCaseByCodePoint),
-        rightToLeft = words.isNotEmpty() && !Bidi(name, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight(),
+        rightToLeft = !Bidi(letters.joinToString(""), Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight(),
     )
 }
 

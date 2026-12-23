@@ -182,6 +182,11 @@ class BrandTileTest {
     }
 
     @Test
+    fun aSkippedFlagDoesNotSetTheDirection() {
+        assertEquals(BrandInitials(listOf("1", "ב"), rightToLeft = true), brandInitials("$FLAG 1 בנק"))
+    }
+
+    @Test
     fun theWidestLettersStayWholeInsideEveryTile() {
         show()
         TILE_SIZES.forEach { shownSize ->
