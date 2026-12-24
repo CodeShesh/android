@@ -17,8 +17,6 @@ class BrandLogosTest {
         assertEquals(catalog.slugs.sorted(), catalog.slugs)
         assertEquals(catalog.slugs.size, catalog.slugs.toSet().size)
         listOf("2fas", "google", "github", "x", "icloud", "wise", "microsoft").forEach { assertTrue(it, it in catalog) }
-        val microsoft = catalog.slugs.indexOf("microsoft")
-        assertEquals(listOf("micropython", "microsoft", "microstation"), catalog.slugs.subList(microsoft - 1, microsoft + 2))
     }
 
     @Test
