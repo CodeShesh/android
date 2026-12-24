@@ -68,7 +68,7 @@ import net.shesh.android.core.Phone
 import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
-import net.shesh.android.ui.components.BrandTile
+import net.shesh.android.ui.components.BrandSlot
 import net.shesh.android.ui.components.ConfirmDialog
 import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.GroupedSurface
@@ -420,7 +420,7 @@ private fun LogoGroup(state: CodeFormUiState, onOpen: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BrandTile(logo = state.logo, label = state.label, size = LogoPreviewSize)
+            BrandSlot(logo = state.logo, label = state.label, size = LogoPreviewSize)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
                 Text(
                     text = stringResource(R.string.edit_logo_pick),
@@ -543,7 +543,7 @@ private fun LogoOption(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        BrandTile(logo = logo, label = label, size = LogoOptionSize)
+        BrandSlot(logo = logo, label = label, size = LogoOptionSize)
     }
 }
 

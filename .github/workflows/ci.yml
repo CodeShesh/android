@@ -22,7 +22,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Test the release tools
+      - name: Test the tools
         run: python3 -I -m unittest discover -s tools -p "test_*.py"
 
       - name: Set up the Android build

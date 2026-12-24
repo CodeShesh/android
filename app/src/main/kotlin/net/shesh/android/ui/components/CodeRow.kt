@@ -256,7 +256,7 @@ fun CodeRow(
         Layout(
             content = {
                 if (selecting) SelectionCheck(checked = selected, modifier = Modifier.layoutId(RowSlot.CHECK))
-                BrandTile(logo = logo, label = label, modifier = Modifier.layoutId(RowSlot.TILE))
+                BrandSlot(logo = logo, label = label, modifier = Modifier.layoutId(RowSlot.TILE))
                 Column(modifier = Modifier.layoutId(RowSlot.NAME), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(text = label, style = type.rowName, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     AccountLine(

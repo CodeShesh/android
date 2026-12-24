@@ -55,7 +55,7 @@ import net.shesh.android.ui.components.AddPillButton
 import net.shesh.android.ui.components.BadgeTone
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
-import net.shesh.android.ui.components.BrandTile
+import net.shesh.android.ui.components.BrandSlot
 import net.shesh.android.ui.components.EmptyState
 import net.shesh.android.ui.components.GhostButton
 import net.shesh.android.ui.components.GroupedSurface
@@ -653,7 +653,7 @@ private fun CodeChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SelectionCheck(checked = checked)
-        BrandTile(logo = code.logo, label = label)
+        BrandSlot(logo = code.logo, label = label)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(
                 text = label,
