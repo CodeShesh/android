@@ -70,12 +70,12 @@ object BrandLogos {
 
     fun parse(icons: Reader, colours: Reader, fullColour: Reader): BrandCatalog {
         val painted = HashMap<String, List<String>>()
-        colours.records().forEach { fields ->
+        colours.forEachRecord { fields ->
             require(fields.size == COLOUR_FIELDS) { fields.first() }
             painted[fields[0]] = fields
         }
         val logos = HashMap<String, BrandLogo>()
-        icons.records().forEach { fields ->
+        icons.forEachRecord { fields ->
             require(fields.size == 2) { fields.first() }
             val paint = painted[fields[0]]
             logos[fields[0]] = BrandLogo(
@@ -84,15 +84,15 @@ object BrandLogos {
                 inkOnDark = paint != null && INK_ON_DARK in paint[2],
             )
         }
-        fullColour.records().forEach { fields ->
+        fullColour.forEachRecord { fields ->
             require(fields.size > 1 && fields.size % 2 == 1) { fields.first() }
             logos[fields[0]] = BrandLogo(fields.drop(1).chunked(2).map { (fill, path) -> BrandLayer(path, colourOf(fill)) })
         }
         return BrandCatalog(logos.entries.sortedBy { it.key }.associate { it.key to it.value })
     }
 
-    private fun Reader.records(): List<List<String>> =
-        buffered().readLines().filter { it.isNotEmpty() }.map { it.split(FIELD_SEPARATOR) }
+    private fun Reader.forEachRecord(read: (List<String>) -> Unit) =
+        buffered().forEachLine { line -> if (line.isNotEmpty()) read(line.split(FIELD_SEPARATOR)) }
 
     private fun colourOf(hex: String): Color = Color(OPAQUE or hex.toLong(HEX))
 

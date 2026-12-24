@@ -158,7 +158,7 @@ class BrandLogosTest {
     fun pickerShowsTheShortListUntilTheUserSearches() {
         val shortList = BrandLogos.PICKER_SLUGS.filter { it in catalog }
         assertEquals(shortList, catalog.pickerSlugs("", null))
-        assertEquals(BrandLogos.PICKER_SLUGS.take(3), shortList.take(3))
+        assertEquals(listOf("google", "microsoft", "github"), shortList.take(3))
         assertEquals(listOf("2fas") + shortList, catalog.pickerSlugs("  ", "2fas"))
         assertEquals(shortList, catalog.pickerSlugs("", "google"))
         assertEquals(shortList, catalog.pickerSlugs("", "slack"))

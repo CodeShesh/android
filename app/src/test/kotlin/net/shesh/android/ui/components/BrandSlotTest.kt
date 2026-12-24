@@ -311,6 +311,16 @@ class BrandSlotTest {
     }
 
     @Test
+    fun aChangedLogoIsDrawnInPlaceOfThePreviousOne() {
+        show()
+        tile = Tile(MICROSOFT_SERVICE)
+        assertEquals(MICROSOFT_COLOURS, quadrantColours())
+        tile = Tile(UNKNOWN_BRAND, logo = FULL_WIDTH_LOGO)
+        assertEquals(setOf(GITHUB_BLACK), paintedColours() intersect (MICROSOFT_COLOURS + GITHUB_BLACK).toSet())
+        assertEquals(with(compose.density) { (size * LOGO_SHARE).toPx() }, paintedWidth().toFloat(), PIXEL)
+    }
+
+    @Test
     fun aDarkLogoTurnsToTheTextColourWhenTheThemeTurnsDark() {
         show()
         tile = Tile(UNKNOWN_BRAND, logo = FULL_WIDTH_LOGO)
