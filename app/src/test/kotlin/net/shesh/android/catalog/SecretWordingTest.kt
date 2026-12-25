@@ -36,7 +36,7 @@ class SecretWordingTest {
         PIN.containsMatchIn(text) || text.contains(SECRET, ignoreCase = true) || HEBREW_SECRET in text
 
     private fun textsIn(directory: String): List<ShownText> =
-        File(RES_DIR, directory).listFiles { file -> file.extension == XML && file.name != GENERATED_FILE }.orEmpty()
+        File(RES_DIR, directory).listFiles { file -> file.extension == XML }.orEmpty()
             .sortedBy { it.name }
             .flatMap { file ->
                 DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement.childElements().flatMap { element ->
@@ -54,7 +54,6 @@ class SecretWordingTest {
 
     private companion object {
         const val RES_DIR = "src/main/res"
-        const val GENERATED_FILE = "errors.xml"
         const val XML = "xml"
         const val STRING_TAG = "string"
         const val PLURALS_TAG = "plurals"
