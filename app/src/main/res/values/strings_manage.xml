@@ -15,37 +15,35 @@
     <string name="phones_verified">Verified</string>
     <string name="phones_unverified">Unverified</string>
     <string name="phones_disabled">Inactive</string>
-    <string name="phones_reveal_pin_for">Reveal PIN for %1$s</string>
-    <string name="phones_set_pin_for">Set PIN for %1$s</string>
-    <string name="phones_reveal_pin_label">Your voice PIN code:</string>
-    <string name="phones_hide_pin">Hide PIN</string>
+    <string name="phones_reveal_pin_for">Reveal personal code for %1$s</string>
+    <string name="phones_set_pin_for">Set personal code for %1$s</string>
+    <string name="phones_reveal_pin_label">Your personal call code:</string>
+    <string name="phones_hide_pin">Hide personal code</string>
     <string name="phones_all_codes_default">All codes (default)</string>
     <string name="phones_no_codes_associated">No codes associated</string>
-    <string name="phones_chosen_codes">Chosen codes</string>
-    <string name="phones_edit_codes">Choose codes</string>
+    <string name="phones_edit_codes">Assign code</string>
+    <string name="phones_chip_remove">Remove %1$s</string>
     <string name="phones_unnamed_code">Unnamed code</string>
     <string name="phones_codes_title">Codes for %1$s</string>
-    <string name="phones_mode_chosen">Only the codes I choose</string>
-    <string name="phones_mode_none">No codes</string>
     <string name="phones_no_codes_available">No codes available</string>
     <string name="phones_save_changes">Save changes</string>
-    <string name="phones_set_pin_title">Set Voice PIN</string>
-    <string name="phones_new_pin_label">New PIN code (up to 12 digits):</string>
-    <string name="phones_new_pin_placeholder">PIN code</string>
+    <string name="phones_set_pin_title">Set personal call code</string>
+    <string name="phones_new_pin_label">New personal call code (4 to 12 digits):</string>
+    <string name="phones_new_pin_placeholder">Personal code</string>
     <string name="phones_pin_password_label">Account password to verify:</string>
     <string name="phones_account_password_placeholder">Account password</string>
     <string name="phones_save">Save</string>
-    <string name="phones_reveal_title">Reveal PIN</string>
-    <string name="phones_reveal_password">Enter account password to verify:</string>
-    <string name="phones_reveal_hides_itself">The PIN is shown for %1$d seconds and then hides itself.</string>
+    <string name="phones_reveal_title">Reveal personal call code</string>
+    <string name="phones_reveal_password">Enter your account password to verify:</string>
+    <string name="phones_reveal_hides_itself">The personal code is shown for %1$d seconds and then hides itself.</string>
     <string name="phones_reveal_show">Verify &amp; reveal</string>
     <plurals name="phones_reveal_countdown">
         <item quantity="one">Closing in %1$d second...</item>
         <item quantity="other">Closing in %1$d seconds...</item>
     </plurals>
     <plurals name="phones_codes_not_here">
-        <item quantity="one">%1$d more code is linked on the account but isn\'t on this phone. It stays linked.</item>
-        <item quantity="other">%1$d more codes are linked on the account but aren\'t on this phone. They stay linked.</item>
+        <item quantity="one">%1$d more code is assigned on the account but isn\'t on this phone. It stays assigned.</item>
+        <item quantity="other">%1$d more codes are assigned on the account but aren\'t on this phone. They stay assigned.</item>
     </plurals>
     <plurals name="phones_codes_chosen_count">
         <item quantity="one">%1$d code chosen</item>
@@ -63,10 +61,10 @@
     <string name="account_organization">Organization</string>
     <string name="account_policy">Organization policy</string>
     <string name="account_policy_desc">Set by %1$s</string>
-    <string name="account_limits_usage">Limits &amp; Usage</string>
-    <string name="account_limit_codes">2FA Credentials</string>
-    <string name="account_limit_phones">Phone Numbers</string>
-    <string name="account_limit_over">This account holds %1$d codes but the plan allows %2$d. The extra codes stay on this device and cannot sync until you free up space.</string>
+    <string name="account_limits_usage">Limits and usage</string>
+    <string name="account_limit_codes">Verification codes</string>
+    <string name="account_limit_phones">Phone numbers</string>
+    <string name="account_limit_over">This account holds %1$d codes but the plan allows %2$d. The extra codes stay on this phone and cannot sync until you free up space.</string>
     <string name="account_unlimited">Unlimited</string>
     <string name="account_usage_of">%1$d / %2$d</string>
     <string name="account_usage_unlimited">%1$d / %2$s</string>
@@ -77,15 +75,15 @@
     <string name="account_never_synced">Not yet</string>
     <string name="account_sync_now">Sync now</string>
     <string name="account_offline_hint">The server can\'t be reached. Your codes are stored on this phone and keep working; syncing resumes automatically.</string>
-    <string name="account_devices_title">Linked devices</string>
+    <string name="account_devices_title">Connected devices</string>
     <string name="account_devices_desc">Devices that are connected to this account with the Code Shesh app.</string>
-    <string name="account_devices_empty">No linked devices</string>
+    <string name="account_devices_empty">No connected devices</string>
     <string name="account_device_this">This phone</string>
     <string name="account_device_version">Version %1$s</string>
     <string name="account_device_last_seen">Last seen %1$s</string>
     <string name="account_device_never_seen">Not seen yet</string>
     <string name="account_device_unnamed">Unnamed device</string>
-    <string name="account_disconnect_changed">Something changed since you opened this. Check the details again.</string>
+    <string name="account_disconnect_changed">Something changed since you opened this window. Check the details again before you disconnect.</string>
     <plurals name="account_disconnect_pending">
         <item quantity="one">%1$d change hasn\'t reached the account yet. The app sends it first. If it can\'t, a change to an account code is lost.</item>
         <item quantity="other">%1$d changes haven\'t reached the account yet. The app sends them first. If it can\'t, changes to account codes are lost.</item>
@@ -96,15 +94,18 @@
     </plurals>
     <string name="account_revoke">Remove</string>
     <string name="account_revoke_title">Remove device</string>
-    <string name="account_revoke_confirm">Disconnect %1$s from the account? It will stop syncing with this account.</string>
+    <string name="account_revoke_confirm">Disconnect %1$s from your account? It will stop syncing, and the codes from your account will be removed from it the next time it connects.</string>
     <string name="account_disconnect">Disconnect account</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_desc">Opens the Code Shesh website.</string>
+    <string name="account_delete_org_desc">This account is managed by %1$s. To delete it, contact the organization\'s admin.</string>
     <string name="account_disconnect_title">Disconnect the account from this phone?</string>
     <string name="account_disconnect_intro">Codes that are synced stay in your account. This is what happens on this phone:</string>
     <string name="account_disconnect_others_stay">Other devices stay connected.</string>
     <string name="account_disconnect_confirm">Disconnect</string>
     <string name="account_disconnected_title">Account disconnected</string>
     <string name="account_disconnected_text">The account was disconnected from this phone. The account\'s codes were removed from here and stay in your account.</string>
-    <string name="account_disconnected_offline">No server connection. This phone was disconnected here. If it still appears under linked devices on the website, you can remove it there.</string>
+    <string name="account_disconnected_offline">No server connection. This phone was disconnected here. If it still appears under connected devices on the website, you can remove it there.</string>
     <plurals name="account_disconnect_removed">
         <item quantity="one">%1$d account code will be removed from this phone.</item>
         <item quantity="other">%1$d account codes will be removed from this phone.</item>
@@ -114,7 +115,7 @@
         <item quantity="other">%1$d codes will stay on this phone.</item>
     </plurals>
 
-    <string name="import_title">Import Authentication Codes</string>
+    <string name="import_title">Import verification codes</string>
     <string name="import_source_title">Import from</string>
     <string name="import_instructions_title">How to export from the app:</string>
     <string name="import_source_google">Google Authenticator</string>
@@ -139,12 +140,10 @@
     <string name="import_source_plain_desc">Paste otpauth:// links manually</string>
     <string name="import_image_title">Choose a QR image</string>
     <string name="import_image_desc">Choose an image of the QR code that is saved on this phone</string>
-    <string name="import_select_image">Select image</string>
     <string name="import_text_file_title">Upload a text file</string>
     <string name="import_text_file_desc">A TXT file with otpauth:// links</string>
     <string name="import_file_title">Tap to select a file</string>
     <string name="import_file_desc">A JSON or CSV file of your authenticator app</string>
-    <string name="import_select_file">Select file</string>
     <string name="import_paste_label">Or paste the links here</string>
     <string name="import_paste_placeholder">otpauth://totp/...</string>
     <string name="import_use_pasted">Use the pasted text</string>
@@ -191,11 +190,11 @@
         <item quantity="other">%1$d codes were not imported. Your plan\'s code limit was reached</item>
     </plurals>
 
-    <string name="export_title">Export Authentication Codes</string>
+    <string name="export_title">Export verification codes</string>
     <string name="export_warning">The exported file will contain all your authentication keys in plain text. Anyone who gains access to this file will be able to clone all your codes. Store the file securely and delete it after use.</string>
     <string name="export_warning_encrypted">The file holds all of your codes. It is locked with the password you choose below, so keep that password safe and never send the two together.</string>
     <string name="export_ack">I understand this file contains all my authentication keys and I am responsible for keeping it safe</string>
-    <string name="export_format_label">Export Format</string>
+    <string name="export_format_label">Export format</string>
     <string name="export_format_encrypted">Encrypted</string>
     <string name="export_format_encrypted_desc">Recommended. Opens with a password</string>
     <string name="export_format_json">JSON</string>
@@ -212,24 +211,23 @@
     <string name="export_file_password_too_short">The file password needs at least %1$d characters.</string>
     <string name="export_master_password_label">Vault password to confirm</string>
     <string name="export_master_password_note">This is your vault password, not the password for the file.</string>
-    <string name="export_confirm">Export &amp; Save</string>
+    <string name="export_confirm">Export and save</string>
     <string name="export_confirm_shortcut">Confirm with fingerprint or screen lock</string>
     <string name="export_saved">The file is saved. Keep it somewhere only you can reach.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_open_account">open the account</string>
     <string name="settings_account_connected">Connected</string>
-    <string name="settings_local_only_desc">This device is local-only. Connecting an account syncs codes with Code Shesh.</string>
-    <string name="settings_connect_account">Connect account</string>
+    <string name="settings_local_only">Your codes are stored only on this phone</string>
+    <string name="settings_local_only_desc">They have no backup. If this phone is lost or breaks, the codes are lost with it. Syncing with a Code Shesh account keeps them safe.</string>
+    <string name="settings_connect_account">Sync with an account</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_section_security">Security</string>
     <string name="settings_section_display">Display</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_section_expanded">Expanded</string>
-    <string name="settings_section_collapsed">Collapsed</string>
     <string name="settings_export_import_desc">Back up your codes or transfer them from another app</string>
-    <string name="settings_export">Export Codes</string>
-    <string name="settings_import">Import Codes</string>
+    <string name="settings_export">Export codes</string>
+    <string name="settings_import">Import codes</string>
     <string name="settings_folders_desc">Create, rename or delete folders. Deleting a folder does not delete the codes inside it.</string>
     <string name="settings_change_password">Change vault password</string>
     <string name="settings_auto_lock">Auto-lock</string>
@@ -238,9 +236,16 @@
     <string name="settings_clipboard_clear">Auto-clear clipboard</string>
     <string name="settings_screen_capture">Allow screen capture</string>
     <string name="settings_screen_capture_not_saved">Couldn\'t confirm that this setting was saved. Screen capture may be allowed the next time you open the app.</string>
-    <string name="settings_screen_capture_desc">When on, your codes and secret keys can appear in screenshots, screen recordings, screen sharing and the recent apps view</string>
+    <string name="settings_delete_app_data">Delete app data</string>
+    <string name="settings_delete_app_data_desc">Erases the vault and the settings on this phone.</string>
+    <string name="settings_delete_app_data_title">Delete all app data?</string>
+    <string name="settings_delete_app_data_text">The codes on this phone will be deleted for good and cannot be recovered. Files you exported stay where you saved them. The app will close. Open it again to start over.</string>
+    <string name="settings_delete_app_data_export">Export codes first</string>
+    <string name="settings_delete_app_data_confirm">Delete</string>
+    <string name="settings_delete_app_data_failed">The app data could not be deleted. Try again, or clear the app\'s storage in Android settings. If an organization manages this phone, ask its administrator.</string>
+    <string name="settings_screen_capture_desc">When on, your codes and setup keys can appear in screenshots, screen recordings, screen sharing and the recent apps view</string>
     <string name="settings_screen_capture_confirm_title">Allow screen capture?</string>
-    <string name="settings_screen_capture_confirm_text">Your codes and secret keys can then appear in screenshots, screen recordings, screen sharing and the recent apps view.</string>
+    <string name="settings_screen_capture_confirm_text">Your codes and setup keys can then appear in screenshots, screen recordings, screen sharing and the recent apps view.</string>
     <string name="settings_screen_capture_allow">Allow</string>
     <string name="settings_shortcut">Unlock with fingerprint or face</string>
     <string name="settings_shortcut_desc">Open the vault with this phone\'s fingerprint, face or screen lock instead of typing the vault password</string>
@@ -254,14 +259,14 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_language">Language</string>
-    <string name="settings_language_follow_account">Sync with account (Default)</string>
+    <string name="settings_language_follow_account">Sync with account (default)</string>
     <string name="settings_select_change">change</string>
     <string name="settings_version">Version</string>
     <string name="settings_about">About Code Shesh</string>
     <string name="settings_analytics">Send usage data</string>
-    <string name="settings_analytics_desc">It includes a random ID for this installation. No codes or account details are sent.</string>
+    <string name="settings_analytics_desc">Helps us improve Code Shesh. It includes a random ID for this installation. No codes or account details are sent.</string>
     <string name="settings_crash">Send crash reports</string>
-    <string name="settings_crash_desc">Sends technical crash details with this installation\'s identifier. No codes or account details.</string>
+    <string name="settings_crash_desc">Sends technical crash details to fix bugs, with a random ID for this installation. No codes or account details are sent.</string>
     <string name="settings_footer">Version %1$s · %2$s</string>
     <plurals name="settings_auto_lock_after">
         <item quantity="one">After %1$d minute</item>
@@ -272,8 +277,8 @@
         <item quantity="other">Your organization requires the vault to lock after %1$d minutes at most.</item>
     </plurals>
     <plurals name="settings_clipboard_clear_desc">
-        <item quantity="one">Erase a copied code %1$d second after copying, if Code Shesh is still open then</item>
-        <item quantity="other">Erase a copied code %1$d seconds after copying, if Code Shesh is still open then</item>
+        <item quantity="one">Erases a copied code %1$d second after copying, if Code Shesh is still open</item>
+        <item quantity="other">Erases a copied code %1$d seconds after copying, if Code Shesh is still open</item>
     </plurals>
 
     <string name="password_title">Change vault password</string>
@@ -283,7 +288,7 @@
     <string name="password_confirm">Confirm new password</string>
     <string name="password_confirm_placeholder">Type the password again</string>
     <string name="password_mismatch">Passwords do not match</string>
-    <string name="password_forget_warning">Note: if you forget the vault password the vault cannot be recovered. There is no cloud backup.</string>
+    <string name="password_forget_warning">Note: if you forget the vault password, the vault cannot be recovered. There is no cloud backup.</string>
     <string name="password_submit">Update password</string>
     <string name="password_submitting">Updating...</string>
 
@@ -326,7 +331,7 @@
     <string name="wall_update_title">Update required</string>
     <string name="wall_update_text">This version is no longer supported. Update the app to keep using it.</string>
     <string name="wall_unlinked_title">Account disconnected</string>
-    <string name="wall_unlinked_text">This phone was disconnected from the account on the website or from another device.</string>
+    <string name="wall_unlinked_text">This phone was disconnected from the account, on the website or from another device. The synced codes were removed from it.</string>
     <plurals name="wall_unlinked_removed">
         <item quantity="one">%1$d account code was removed from this phone.</item>
         <item quantity="other">%1$d account codes were removed from this phone.</item>
@@ -336,7 +341,7 @@
         <item quantity="other">%1$d codes stay on this phone.</item>
     </plurals>
     <string name="wall_crash_title">Send a crash report?</string>
-    <string name="wall_crash_text">Code Shesh closed unexpectedly. Sending the crash report helps us fix the problem. It holds the technical details of the crash, this installation\'s identifier (which the server can associate with this phone\'s link to an account), the app and Android versions and the phone model. No codes, names or account details are sent.</string>
+    <string name="wall_crash_text">Code Shesh closed unexpectedly. Sending the crash report helps us fix the problem. It holds the technical details of the crash, this installation\'s identifier (which the server can associate with this phone\'s connection to an account), the app and Android versions and the phone model. No codes, names or account details are sent.</string>
     <string name="wall_crash_remembered">Your choice is remembered. You can change it in Settings.</string>
     <string name="wall_crash_send">Send</string>
     <string name="wall_crash_dont_send">Don\'t send</string>

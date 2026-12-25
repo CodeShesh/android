@@ -86,6 +86,7 @@ class FakeCore(
         private set
     var heartbeats: Int = 0
         private set
+    var codeValuesWithheld: Boolean = false
     private val values = HashMap<Pair<String, Long>, String>()
 
     private val _vaultState = MutableStateFlow(VaultState.NO_VAULT)
@@ -237,7 +238,21 @@ class FakeCore(
         _shortcut.value = if (enabled) ShortcutState.ON else ShortcutState.OFF
     }
 
-    override suspend fun codeValues(): Map<String, CodeValue> = if (conditions.updateRequired) emptyMap() else codeValuesAt(clock())
+    override suspend fun codeValues(): Map<String, CodeValue> =
+        if (conditions.updateRequired || codeValuesWithheld) emptyMap() else codeValuesAt(clock())
+
+    fun failSyncOf(codeId: String) {
+        codes.replaceAll { if (it.id == codeId) it.copy(syncErrorCode = SYNC_ERROR_CODE) else it }
+        publish()
+    }
+
+    fun disableEveryPhone() {
+        phones.replaceAll { it.copy(isDisabled = true) }
+    }
+
+    fun changePhones(change: (Phone) -> Phone?) {
+        phones = phones.mapNotNull(change).toMutableList()
+    }
 
     fun codeValuesAt(now: Long): Map<String, CodeValue> = codes.associate { code ->
         val window = now / 1000 / code.period
@@ -675,12 +690,13 @@ class FakeCore(
 
     override suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection) {
         work()
-        val codeIds = when (selection) {
-            PhoneSelection.All -> null
-            PhoneSelection.None -> emptyList()
-            is PhoneSelection.Chosen -> selection.codeIds
+        phones.replaceAll {
+            when {
+                it.id != phone.id -> it
+                selection is PhoneSelection.Chosen -> it.copy(codeIds = selection.codeIds)
+                else -> it.copy(codeIds = null, codesNotOnThisPhone = emptyList())
+            }
         }
-        phones.replaceAll { if (it.id == phone.id) it.copy(codeIds = codeIds) else it }
     }
 
     override suspend fun changePhoneCodes(phoneId: String, add: List<String>, remove: List<String>) {
@@ -818,10 +834,18 @@ class FakeCore(
             needsReauth = conditions.needsReauth,
             lastSyncAt = clock() - 120_000,
         )
-        phones = mutableListOf(
-            Phone(UUID.randomUUID().toString(), DEMO_PHONE_1, isPrimary = true, hasPin = true, isVerified = true, isDisabled = false, codeIds = null),
-            Phone(UUID.randomUUID().toString(), DEMO_PHONE_2, isPrimary = false, hasPin = false, isVerified = true, isDisabled = true, codeIds = emptyList()),
-        )
+        phones = if (conditions.phonesHoldChosenCodes) {
+            val onAccount = codes.filter { it.onAccount && !it.isShared }.map { it.id }
+            mutableListOf(
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_1, isPrimary = true, hasPin = true, isVerified = true, isDisabled = false, codeIds = onAccount.take(1)),
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_2, isPrimary = false, hasPin = true, isVerified = true, isDisabled = false, codeIds = onAccount.drop(1).take(1)),
+            )
+        } else {
+            mutableListOf(
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_1, isPrimary = true, hasPin = true, isVerified = true, isDisabled = false, codeIds = null),
+                Phone(UUID.randomUUID().toString(), DEMO_PHONE_2, isPrimary = false, hasPin = false, isVerified = true, isDisabled = true, codeIds = emptyList()),
+            )
+        }
         devices = mutableListOf(
             Device(UUID.randomUUID().toString(), DEMO_DEVICE_THIS, APP_VERSION, clock(), isThisDevice = true),
             Device(UUID.randomUUID().toString(), DEMO_DEVICE_OTHER, APP_VERSION, clock() - 86_400_000L * 3, isThisDevice = false),

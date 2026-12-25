@@ -10,16 +10,16 @@
     <string name="common_show_password">הצגת הסיסמה</string>
     <string name="common_hide_password">הסתרת הסיסמה</string>
     <string name="nav_codes">קודים</string>
-    <string name="nav_phones">טלפונים</string>
     <string name="nav_account">חשבון</string>
+    <string name="nav_settings">הגדרות</string>
     <string name="appearance_theme_light">ערכת נושא בהירה</string>
     <string name="appearance_theme_dark">ערכת נושא כהה</string>
     <string name="appearance_language_hebrew">עברית</string>
     <string name="appearance_language_english">English</string>
     <string name="unlock_title">פתיחת הכספת</string>
     <string name="unlock_subtitle">הזינו את סיסמת הכספת כדי להיכנס.</string>
-    <string name="unlock_password_placeholder">סיסמת כספת</string>
-    <string name="unlock_submit">פתחו</string>
+    <string name="unlock_password_placeholder">סיסמת הכספת</string>
+    <string name="unlock_submit">כניסה</string>
     <string name="unlock_unlocking">פותחים...</string>
     <string name="unlock_shortcut_button">פתיחה בטביעת אצבע או בנעילת המסך</string>
     <string name="unlock_shortcut_invalidated">לא הצלחנו להשתמש בפתיחה המהירה, ולכן היא כובתה. פתחו עם הסיסמה. אפשר להפעיל אותה שוב בהגדרות.</string>
@@ -32,20 +32,17 @@
     <string name="codes_search_empty_desc">נסו מונח חיפוש אחר</string>
     <string name="codes_copied">הועתק!</string>
     <string name="codes_all_folders">הכל</string>
-    <string name="codes_seconds_short">%1$d שנ׳</string>
-    <string name="codes_next">הבא:</string>
+    <string name="codes_next">הבא</string>
     <string name="codes_digits_placeholder">------</string>
     <string name="codes_add">הוספת קוד</string>
-    <string name="codes_settings">הגדרות</string>
     <string name="codes_manage_folders">ניהול תיקיות</string>
     <string name="codes_lock_vault">נעילת הכספת</string>
-    <string name="codes_select_mode">בחירה מרובה</string>
     <string name="codes_folder_empty">אין קודים בתיקייה זו</string>
     <string name="codes_limit_reached">הגעתם למגבלת הקודים של התוכנית שלכם (%1$d). כדי להוסיף קוד חדש, מחקו קוד שאינכם צריכים או שדרגו את התוכנית באתר קוד שש.</string>
     <string name="codes_quota_usage">%1$d מתוך %2$d קודים בתוכנית שלכם</string>
     <string name="codes_org_badge">קוד של הארגון</string>
     <string name="codes_org_badge_explained">הקוד הזה שייך לארגון ושותף איתכם. אפשר להשתמש בו בכל מקום, ואי אפשר לשנות את שמו או למחוק אותו.</string>
-    <string name="codes_org_badge_explained_named">הקוד הזה שייך ל%1$s ושותף איתכם. אפשר להשתמש בו בכל מקום, ואי אפשר לשנות את שמו או למחוק אותו.</string>
+    <string name="codes_org_badge_explained_named">הקוד הזה שייך לארגון %1$s ושותף איתכם. אפשר להשתמש בו בכל מקום, ואי אפשר לשנות את שמו או למחוק אותו.</string>
     <string name="codes_org_collection_hint">הקודים האלה מגיעים מהארגון שלכם.</string>
     <string name="codes_org_collections_hide">הסתרת התיקיות של הארגון</string>
     <string name="codes_org_collections_show">הצגת התיקיות של הארגון</string>
@@ -54,8 +51,8 @@
     <string name="codes_locked_title">הקודים שלכם צריכים חיבור</string>
     <string name="codes_locked_body">הארגון שלכם מתיר להשתמש באפליקציה הזאת רק כל עוד היא מצליחה להגיע לשרת ולקבל אישור שאתם עדיין רשאים להשתמש בה. כבר זמן מה היא לא מצליחה, ולכן היא הפסיקה להציג את הקודים.</string>
     <string name="codes_locked_denied_title">החשבון שלכם אינו פעיל</string>
-    <string name="codes_locked_denied_body">האפליקציה הצליחה להגיע לשרת, והשרת אומר שאי אפשר להשתמש בחשבון הזה כרגע. הקודים נשארים במכשיר הזה ושום דבר לא נמחק, אבל האפליקציה לא תוכל להציג אותם עד שהחשבון יחזור להיות פעיל. פנו למי שמנהל את הארגון שלכם.</string>
-    <string name="codes_locked_nothing_deleted">שום דבר לא נמחק. כל הקודים עדיין כאן, וכולם יחזרו ברגע שהאפליקציה תצליח להגיע לשרת.</string>
+    <string name="codes_locked_denied_body">האפליקציה הצליחה להגיע לשרת, והשרת אומר שאי אפשר להשתמש בחשבון הזה כרגע. הקודים האישיים שלכם נשארים בטלפון הזה, אבל האפליקציה לא תוכל להציג קודים עד שהחשבון יחזור להיות פעיל. פנו למי שמנהל את הארגון שלכם.</string>
+    <string name="codes_locked_nothing_deleted">שום דבר לא נמחק. כשבדיקה תצליח, האפליקציה תציג שוב את הקודים.</string>
     <string name="codes_locked_retry">נסו שוב עכשיו</string>
     <string name="codes_locked_trying">מנסים להגיע לשרת...</string>
     <string name="codes_bulk_select_all">בחירת הכל</string>
@@ -73,11 +70,11 @@
     <string name="codes_bulk_none_synced">אף אחד מהקודים שנבחרו לא סונכרן לחשבון עדיין</string>
     <string name="sync_local">מקומי</string>
     <string name="sync_synced">מסונכרן</string>
-    <string name="sync_syncing">מסנכרן...</string>
+    <string name="sync_syncing">מסנכרנים...</string>
     <string name="sync_offline">אין חיבור לשרת</string>
     <string name="sync_error">שגיאת סנכרון</string>
     <string name="sync_reauth">נדרש חיבור מחדש</string>
-    <string name="sync_connect">התחברות</string>
+    <string name="sync_connect">סנכרון</string>
     <string name="menu_copy_code">העתקת קוד</string>
     <string name="menu_select">בחירה</string>
     <string name="menu_edit">עריכה</string>
@@ -94,11 +91,16 @@
     <string name="add_paste_link">הדבקת קישור הגדרה</string>
     <string name="add_paste_link_desc">הדביקו קישור otpauth שהעתקתם</string>
     <string name="add_manual">הזנה ידנית</string>
-    <string name="add_manual_desc">הקלדת מפתח סודי ושם שירות באופן ידני</string>
+    <string name="add_manual_desc">הקלדת מפתח הגדרה ושם שירות באופן ידני</string>
     <string name="add_import">ייבוא קודים</string>
     <string name="add_import_desc">העברת קודים מאפליקציית אימות אחרת או מקובץ גיבוי</string>
     <string name="a11y_code_value">קוד %1$s</string>
-    <string name="a11y_code_menu">פעולות נוספות עבור %1$s</string>
+    <plurals name="a11y_code_seconds_left">
+        <item quantity="one">נותרה שנייה אחת</item>
+        <item quantity="two">נותרו %1$d שניות</item>
+        <item quantity="many">נותרו %1$d שניות</item>
+        <item quantity="other">נותרו %1$d שניות</item>
+    </plurals>
     <plurals name="codes_bulk_selected">
         <item quantity="one">נבחר פריט אחד</item>
         <item quantity="two">נבחרו %1$d פריטים</item>
@@ -106,16 +108,22 @@
         <item quantity="other">נבחרו %1$d פריטים</item>
     </plurals>
     <plurals name="codes_bulk_delete_confirm">
-        <item quantity="one">למחוק את הקוד שנבחר? לא ניתן לבטל את הפעולה.</item>
-        <item quantity="two">למחוק %1$d קודים שנבחרו? לא ניתן לבטל את הפעולה.</item>
-        <item quantity="many">למחוק %1$d קודים שנבחרו? לא ניתן לבטל את הפעולה.</item>
-        <item quantity="other">למחוק %1$d קודים שנבחרו? לא ניתן לבטל את הפעולה.</item>
+        <item quantity="one">למחוק את הקוד שנבחר? השירות ימשיך לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליו. לא ניתן לבטל את הפעולה.</item>
+        <item quantity="two">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. לא ניתן לבטל את הפעולה.</item>
+        <item quantity="many">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. לא ניתן לבטל את הפעולה.</item>
+        <item quantity="other">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. לא ניתן לבטל את הפעולה.</item>
     </plurals>
     <plurals name="codes_bulk_delete_confirm_synced">
-        <item quantity="one">למחוק את הקוד שנבחר? אפשר יהיה לשחזר אותו מסל המיחזור באתר קוד שש במשך 30 יום.</item>
-        <item quantity="two">למחוק %1$d קודים שנבחרו? קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום.</item>
-        <item quantity="many">למחוק %1$d קודים שנבחרו? קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום.</item>
-        <item quantity="other">למחוק %1$d קודים שנבחרו? קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום.</item>
+        <item quantity="one">למחוק את הקוד שנבחר? השירות ימשיך לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליו. אפשר יהיה לשחזר את הקוד מסל המיחזור באתר קוד שש במשך 30 יום.</item>
+        <item quantity="two">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום.</item>
+        <item quantity="many">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום.</item>
+        <item quantity="other">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום.</item>
+    </plurals>
+    <plurals name="codes_bulk_delete_confirm_mixed">
+        <item quantity="one">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום. את שאר הקודים לא ניתן יהיה לשחזר.</item>
+        <item quantity="two">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום. את שאר הקודים לא ניתן יהיה לשחזר.</item>
+        <item quantity="many">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום. את שאר הקודים לא ניתן יהיה לשחזר.</item>
+        <item quantity="other">למחוק %1$d קודים שנבחרו? השירותים האלה ימשיכו לבקש קוד אימות בכניסה, לכן ודאו קודם שיש לכם דרך אחרת להיכנס אליהם. קודים שמסונכרנים לחשבון אפשר יהיה לשחזר מסל המיחזור באתר קוד שש במשך 30 יום. את שאר הקודים לא ניתן יהיה לשחזר.</item>
     </plurals>
     <plurals name="codes_bulk_delete_done">
         <item quantity="one">קוד אחד נמחק</item>

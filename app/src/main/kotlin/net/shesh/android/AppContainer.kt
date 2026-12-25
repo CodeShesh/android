@@ -1,5 +1,6 @@
 package net.shesh.android
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
@@ -53,6 +54,7 @@ class AppContainer(
     val autoLock = AutoLock(core, scope, elapsedRealtime).also { it.start() }
     val handoff = CodeHandoff()
     val clipboard = SensitiveClipboard(SystemClipboard(context.applicationContext), scope, elapsedRealtime) { preferences.clipboardClearSeconds.value }
+    private val appContext = context.applicationContext
     private val inFront = foreground.stateIn(scope, SharingStarted.Eagerly, false)
     val accountSync = AccountSync(core, scope, inFront).also { it.start() }
 
@@ -65,6 +67,12 @@ class AppContainer(
                 if (vault == VaultState.UNLOCKED && preferences.linkedServerUrl != url) preferences.linkedServerUrl = url
             }
         }
+    }
+
+    fun deleteAppData(): Boolean = try {
+        appContext.getSystemService(ActivityManager::class.java)?.clearApplicationUserData() == true
+    } catch (_: SecurityException) {
+        false
     }
 
     companion object {

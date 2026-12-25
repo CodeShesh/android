@@ -29,21 +29,21 @@ import net.shesh.android.ui.components.topDivider
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
-enum class MainTab { CODES, PHONES, ACCOUNT }
+enum class MainTab { CODES, ACCOUNT, SETTINGS }
 
-private val BottomBarHeight = 58.dp
-private val NavIconSize = 20.dp
+private val BottomBarHeight = 56.dp
+private val NavIconSize = 22.dp
 
 private fun MainTab.icon(): ImageVector = when (this) {
-    MainTab.CODES -> SheshIcons.Shield
-    MainTab.PHONES -> SheshIcons.Phone
+    MainTab.CODES -> SheshIcons.Key
     MainTab.ACCOUNT -> SheshIcons.User
+    MainTab.SETTINGS -> SheshIcons.Settings
 }
 
 private fun MainTab.labelRes(): Int = when (this) {
     MainTab.CODES -> R.string.nav_codes
-    MainTab.PHONES -> R.string.nav_phones
     MainTab.ACCOUNT -> R.string.nav_account
+    MainTab.SETTINGS -> R.string.nav_settings
 }
 
 @Composable
@@ -56,8 +56,8 @@ fun MainBottomBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.bgSecondary)
-            .topDivider(colors.border)
+            .background(colors.page)
+            .topDivider(colors.line)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 6.dp)
             .selectableGroup(),
@@ -65,20 +65,20 @@ fun MainBottomBar(
     ) {
         MainTab.entries.forEach { tab ->
             val isSelected = tab == selected
-            val contentColor = if (isSelected) colors.accentLight else colors.textSecondary
+            val contentColor = if (isSelected) colors.accentText else colors.ink3
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
                     .heightIn(min = BottomBarHeight)
-                    .padding(vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                    .padding(top = 7.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(imageVector = tab.icon(), contentDescription = null, modifier = Modifier.size(NavIconSize), tint = contentColor)
                 Text(
                     text = stringResource(tab.labelRes()),
-                    style = SheshTheme.type.navLabel,
+                    style = SheshTheme.type.tabLabel,
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

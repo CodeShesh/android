@@ -49,6 +49,7 @@ class ImportScreenTest {
                     onBack = vm::back,
                     onDone = vm::reset,
                 ),
+                parentLabel = context.getString(R.string.settings_section_data),
             )
         }
     }
@@ -89,6 +90,28 @@ class ImportScreenTest {
 
         assertEquals(ImportStep.SOURCE, vm.state.value.step)
         compose.onNodeWithText(context.getString(R.string.import_source_title), substring = true, ignoreCase = true).assertExists()
+    }
+
+    @Test
+    fun theBackLabelNamesWhereBackLeadsAtEachStep() {
+        val parent = context.getString(R.string.settings_section_data)
+        val preview = runBlocking { core.importPreview(ByteArray(1), SCANNED_NAME, null) }
+        val vm = ImportViewModel(core)
+        show(vm)
+
+        compose.onNodeWithText(parent).assertExists()
+
+        compose.runOnIdle { vm.useScan(preview) }
+        compose.onNodeWithText(parent).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.common_back)).assertExists()
+
+        val count = preview.items.size
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.import_confirm, count, count)).performClick()
+        compose.waitUntil { vm.state.value.step == ImportStep.DONE }
+
+        compose.onNodeWithText(parent).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.common_back)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.nav_codes)).assertExists()
     }
 
     private companion object {

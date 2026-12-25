@@ -2,7 +2,7 @@ package net.shesh.android.ui.codes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -11,16 +11,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -35,13 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -55,32 +55,29 @@ import net.shesh.android.ui.app.ErrorText
 import net.shesh.android.ui.components.AddFab
 import net.shesh.android.ui.components.Banner
 import net.shesh.android.ui.components.BannerTone
-import net.shesh.android.ui.components.BrandHeader
-import net.shesh.android.ui.components.BrandTile
-import net.shesh.android.ui.components.ChoiceCard
-import net.shesh.android.ui.components.CodeCard
+import net.shesh.android.ui.components.BarAction
+import net.shesh.android.ui.components.BottomActionBar
+import net.shesh.android.ui.components.CodeRow as CodeListRow
 import net.shesh.android.ui.components.ConfirmDialog
-import net.shesh.android.ui.components.CountBadge
-import net.shesh.android.ui.components.DashedNote
 import net.shesh.android.ui.components.EmptyState
 import net.shesh.android.ui.components.FilterPill
-import net.shesh.android.ui.components.GhostButton
+import net.shesh.android.ui.components.GroupedSurface
 import net.shesh.android.ui.components.InfoDialog
+import net.shesh.android.ui.components.LogoMark
 import net.shesh.android.ui.components.MenuHeader
 import net.shesh.android.ui.components.MenuItem
-import net.shesh.android.ui.components.MenuSeparator
-import net.shesh.android.ui.components.MiniButton
+import net.shesh.android.ui.components.NoteBlock
+import net.shesh.android.ui.components.OptionRow
 import net.shesh.android.ui.components.PillButton
 import net.shesh.android.ui.components.SearchField
-import net.shesh.android.ui.components.SheetHeader
+import net.shesh.android.ui.components.SelectionTopBar
+import net.shesh.android.ui.components.SheetHeadRow
 import net.shesh.android.ui.components.SheshBottomSheet
 import net.shesh.android.ui.components.SheshIconButton
 import net.shesh.android.ui.components.SheshToastHost
 import net.shesh.android.ui.components.Spinner
-import net.shesh.android.ui.components.ToolbarButton
-import net.shesh.android.ui.components.TouchTarget
-import net.shesh.android.ui.components.bidiIsolated
-import net.shesh.android.ui.components.bottomDivider
+import net.shesh.android.ui.components.groupContainerColor
+import net.shesh.android.ui.components.groupedItem
 import net.shesh.android.ui.components.ltrIsolated
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
@@ -88,11 +85,12 @@ import net.shesh.android.ui.theme.SheshTheme
 data class CodesActions(
     val onCopy: (CodeRow) -> Unit,
     val onCardAction: (CodeRow, CardAction) -> Unit,
+    val onCopySelected: () -> Unit,
+    val onEditSelected: () -> Unit,
     val onLongPress: (CodeRow) -> Unit,
     val onToggleSelected: (CodeRow) -> Unit,
     val onSelectAll: () -> Unit,
     val onStopSelecting: () -> Unit,
-    val onStartSelecting: () -> Unit,
     val onBulk: (BulkAction, String?) -> Unit,
     val onConfirmBulk: () -> Unit,
     val onCancelBulk: () -> Unit,
@@ -105,8 +103,6 @@ data class CodesActions(
     val onSetCollectionsHidden: (Boolean) -> Unit,
     val onManageFolders: () -> Unit,
     val onRefresh: () -> Unit,
-    val onLock: () -> Unit,
-    val onSettings: () -> Unit,
     val onReconnect: () -> Unit,
     val onConnect: () -> Unit,
     val onRetryLocked: () -> Unit,
@@ -114,23 +110,32 @@ data class CodesActions(
     val onDismissError: () -> Unit,
 )
 
-private const val INLINE_CARD_MIN_WIDTH = 400f
-private const val LARGE_TEXT_SCALE = 1.3f
+private const val NOTES_MAX_SHARE = 0.4f
 private const val FOLDER_KEY = "folder:"
 private const val COLLECTION_KEY = "collection:"
 private const val EMPTY_QUERY = ""
-private val ListEdge = 10.dp
-private val FabClearance = 96.dp
-private val BulkBarClearance = 190.dp
-private val ToastClearance = 88.dp
-private val BarElevation = 16.dp
-private val ChipDot = 7.dp
-private val ChipSpinner = 10.dp
-private val SearchRowButton = 48.dp
+private val HeaderEdge = 16.dp
+private val HeaderMinHeight = 48.dp
+private val HeaderButtonGap = 12.dp
+private val SearchEdge = 16.dp
+private val FilterStartEdge = 8.dp
+private val FilterEndEdge = 4.dp
+private val ListTopEdge = 4.dp
+private val ListItemGap = 8.dp
+private val AddButtonEdge = 16.dp
+private val AddButtonLift = 20.dp
+private val AddButtonClearance = 96.dp
+private val SelectionListClearance = 16.dp
+private val ToastLift = 16.dp
+private val StatusMinHeight = 26.dp
+private val StatusMark = 6.dp
+private val StatusSpinner = 10.dp
+private val HintGlyph = 13.dp
+private val MenuHairlineInset = 48.dp
 
 private enum class BulkMenu { FOLDERS, PHONES }
 
-private enum class SyncChipState { LOCAL, SYNCED, SYNCING, OFFLINE, ERROR, REAUTH }
+private enum class SyncLineState { SYNCED, SYNCING, OFFLINE, ERROR, REAUTH }
 
 @Composable
 fun CodesScreen(
@@ -140,7 +145,6 @@ fun CodesScreen(
 ) {
     val colors = SheshTheme.colors
     val focusManager = LocalFocusManager.current
-    var menuCodeId by rememberSaveable { mutableStateOf<String?>(null) }
     var bulkMenu by rememberSaveable { mutableStateOf<BulkMenu?>(null) }
 
     BackHandler(enabled = state.searchOpen && !state.selecting) {
@@ -150,15 +154,14 @@ fun CodesScreen(
     BackHandler(enabled = state.selecting) { actions.onStopSelecting() }
     LaunchedEffect(state.selecting, state.linked) {
         if (state.selecting && state.linked) actions.onLoadPhones()
-        if (!state.selecting) bulkMenu = null
+    }
+    val nothingSelected = state.selected.isEmpty()
+    LaunchedEffect(nothingSelected) {
+        if (nothingSelected) bulkMenu = null
     }
 
-    val navigationInset = if (state.linked) {
-        0.dp
-    } else {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    }
     val locked = state.codesLock != CodesLock.NONE
+    val addButtonShown = !state.selecting && !locked
     val bulkResult = state.bulkResult
     val toastMessage = when {
         state.copiedCodeId != null -> stringResource(R.string.codes_copied)
@@ -169,13 +172,24 @@ fun CodesScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.bgPrimary),
+            .background(colors.page),
     ) {
-        val fontScale = LocalDensity.current.fontScale
-        val stacked = maxWidth.value / fontScale < INLINE_CARD_MIN_WIDTH
-        val largeText = fontScale > LARGE_TEXT_SCALE
+        val notesMaxHeight = maxHeight * NOTES_MAX_SHARE
         Column(modifier = Modifier.fillMaxSize()) {
-            CodesHeader(state = state, actions = actions, largeText = largeText)
+            if (state.selecting) {
+                val count = state.selected.size
+                SelectionTopBar(
+                    title = pluralStringResource(R.plurals.codes_bulk_selected, count, count),
+                    doneLabel = stringResource(R.string.codes_bulk_done),
+                    onDone = actions.onStopSelecting,
+                    selectAllLabel = stringResource(R.string.codes_bulk_select_all),
+                    onSelectAll = actions.onSelectAll,
+                )
+            } else {
+                CodesHeader(state = state, actions = actions)
+            }
+            SearchRow(state = state, actions = actions)
+            FilterRow(state = state, actions = actions)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -186,60 +200,44 @@ fun CodesScreen(
                         lock = state.codesLock,
                         busy = state.busy,
                         onRetry = actions.onRetryLocked,
-                        bottomPadding = navigationInset,
                     )
                 } else {
                     CodesList(
                         state = state,
                         actions = actions,
-                        stacked = stacked,
-                        bottomPadding = navigationInset + if (state.selecting) BulkBarClearance else FabClearance,
-                        onOpenMenu = { menuCodeId = it },
+                        bottomPadding = if (state.selecting) SelectionListClearance else AddButtonClearance,
                     )
                 }
+                if (addButtonShown) {
+                    AddFab(
+                        contentDescription = stringResource(R.string.codes_add),
+                        onClick = actions.onAdd,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = AddButtonEdge, bottom = AddButtonLift),
+                    )
+                }
+                SheshToastHost(
+                    message = toastMessage,
+                    onDismiss = {
+                        if (state.copiedCodeId != null) actions.onDismissCopied() else actions.onDismissBulkResult()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            bottom = if (addButtonShown) AddButtonClearance else ToastLift,
+                        ),
+                )
+            }
+            if (state.selecting) {
+                SelectionNotes(row = state.selectedCode, modifier = Modifier.heightIn(max = notesMaxHeight))
+                BottomActionBar(actions = selectionBarActions(state = state, actions = actions, onOpenMenu = { bulkMenu = it }))
             }
         }
-        if (!state.selecting && !locked) {
-            AddFab(
-                contentDescription = stringResource(R.string.codes_add),
-                onClick = actions.onAdd,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 18.dp, bottom = 18.dp + navigationInset),
-            )
-        }
-        if (state.selecting) {
-            BulkBar(
-                state = state,
-                actions = actions,
-                onOpenMenu = { bulkMenu = it },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp + navigationInset),
-            )
-        }
-        SheshToastHost(
-            message = toastMessage,
-            onDismiss = {
-                if (state.copiedCodeId != null) actions.onDismissCopied() else actions.onDismissBulkResult()
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 24.dp, end = 24.dp, bottom = ToastClearance + navigationInset),
-        )
     }
 
-    val menuRow = menuCodeId?.let { id -> state.rows.firstOrNull { it.code.id == id } }
-    if (menuRow != null && !state.selecting) {
-        CardMenuSheet(
-            row = menuRow,
-            onDismiss = { menuCodeId = null },
-            onAction = { action ->
-                menuCodeId = null
-                actions.onCardAction(menuRow, action)
-            },
-        )
-    }
     when (bulkMenu) {
         BulkMenu.FOLDERS -> BulkFoldersSheet(
             state = state,
@@ -270,113 +268,132 @@ fun CodesScreen(
 private fun CodesHeader(
     state: CodesUiState,
     actions: CodesActions,
-    largeText: Boolean,
 ) {
-    val colors = SheshTheme.colors
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.bgPrimary)
-            .bottomDivider(colors.border)
-            .padding(start = 14.dp, end = 14.dp, top = 8.dp),
+            .padding(start = HeaderEdge, end = HeaderEdge, top = 8.dp, bottom = 2.dp)
+            .heightIn(min = HeaderMinHeight),
+        horizontalArrangement = Arrangement.spacedBy(HeaderButtonGap),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (largeText) {
-            BrandHeader(modifier = Modifier.padding(top = 4.dp))
-            SyncControls(state = state, actions = actions)
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BrandHeader(modifier = Modifier.weight(1f))
-                SyncControls(state = state, actions = actions)
-            }
+        HeaderBrand(state = state, actions = actions, modifier = Modifier.weight(1f))
+        if (!state.linked) {
+            PillButton(text = stringResource(R.string.sync_connect), onClick = actions.onConnect, filled = true, prominent = true)
         }
-        SearchRow(state = state, actions = actions)
-        FilterRow(state = state, actions = actions)
     }
 }
 
 @Composable
-private fun SyncControls(
+private fun HeaderBrand(
     state: CodesUiState,
     actions: CodesActions,
+    modifier: Modifier = Modifier,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SyncChip(state = state, actions = actions)
-        if (!state.linked) {
-            PillButton(text = stringResource(R.string.sync_connect), onClick = actions.onConnect)
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LogoMark()
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(
+                text = stringResource(R.string.app_name),
+                modifier = Modifier.semantics { heading() },
+                style = SheshTheme.type.brandName,
+                color = SheshTheme.colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (state.linked) {
+                AccountSyncLine(state = state, actions = actions)
+            } else {
+                LocalVaultLine(onConnect = actions.onConnect)
+            }
         }
     }
 }
 
 @Composable
-private fun SyncChip(
+private fun StatusLine(
+    text: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    mark: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .clip(SheshTheme.shapes.search)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = StatusMinHeight),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        mark?.invoke()
+        Text(text = text, style = SheshTheme.type.brandStatus, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun StatusDot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(StatusMark)
+            .clip(SheshTheme.shapes.circle)
+            .background(color),
+    )
+}
+
+@Composable
+private fun LocalVaultLine(onConnect: () -> Unit) {
+    val colors = SheshTheme.colors
+    StatusLine(
+        text = stringResource(R.string.sync_local),
+        color = colors.ink2,
+        onClick = onConnect,
+        mark = { StatusDot(color = colors.ink3) },
+    )
+}
+
+@Composable
+private fun AccountSyncLine(
     state: CodesUiState,
     actions: CodesActions,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.pill
-    val chip = when {
-        !state.linked -> SyncChipState.LOCAL
-        state.needsReauth -> SyncChipState.REAUTH
+    val line = when {
+        state.needsReauth -> SyncLineState.REAUTH
         else -> when (state.syncStatus) {
-            SyncStatus.SYNCING -> SyncChipState.SYNCING
-            SyncStatus.OFFLINE -> SyncChipState.OFFLINE
-            SyncStatus.ERROR -> SyncChipState.ERROR
-            SyncStatus.SYNCED, SyncStatus.IDLE -> SyncChipState.SYNCED
+            SyncStatus.SYNCING -> SyncLineState.SYNCING
+            SyncStatus.OFFLINE -> SyncLineState.OFFLINE
+            SyncStatus.ERROR -> SyncLineState.ERROR
+            SyncStatus.SYNCED, SyncStatus.IDLE -> SyncLineState.SYNCED
         }
     }
     val label = stringResource(
-        when (chip) {
-            SyncChipState.LOCAL -> R.string.sync_local
-            SyncChipState.SYNCED -> R.string.sync_synced
-            SyncChipState.SYNCING -> R.string.sync_syncing
-            SyncChipState.OFFLINE -> R.string.sync_offline
-            SyncChipState.ERROR -> R.string.sync_error
-            SyncChipState.REAUTH -> R.string.sync_reauth
+        when (line) {
+            SyncLineState.SYNCED -> R.string.sync_synced
+            SyncLineState.SYNCING -> R.string.sync_syncing
+            SyncLineState.OFFLINE -> R.string.sync_offline
+            SyncLineState.ERROR -> R.string.sync_error
+            SyncLineState.REAUTH -> R.string.sync_reauth
         },
     )
-    val contentColor = when (chip) {
-        SyncChipState.SYNCED -> colors.success
-        SyncChipState.ERROR, SyncChipState.REAUTH -> colors.warning
-        SyncChipState.OFFLINE -> colors.textMuted
-        SyncChipState.LOCAL, SyncChipState.SYNCING -> colors.textSecondary
-    }
-    val borderColor = when (chip) {
-        SyncChipState.SYNCED -> colors.successBg
-        SyncChipState.ERROR, SyncChipState.REAUTH -> colors.warningBorder
-        else -> colors.border
-    }
-    val onClick = when (chip) {
-        SyncChipState.LOCAL -> actions.onConnect
-        SyncChipState.REAUTH -> actions.onReconnect
-        else -> actions.onRefresh
-    }
-    TouchTarget(onClick = onClick) {
-        Row(
-            modifier = Modifier
-                .clip(shape)
-                .background(colors.bgCard)
-                .border(1.dp, borderColor, shape)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            when (chip) {
-                SyncChipState.SYNCING -> Spinner(color = colors.accentLight, trackColor = colors.border, size = ChipSpinner)
-                SyncChipState.OFFLINE -> Box(
-                    modifier = Modifier
-                        .size(ChipDot)
-                        .border(1.5.dp, colors.textMuted, SheshTheme.shapes.circle),
-                )
-                else -> Box(
-                    modifier = Modifier
-                        .size(ChipDot)
-                        .clip(SheshTheme.shapes.circle)
-                        .background(if (chip == SyncChipState.LOCAL) colors.textMuted else contentColor),
-                )
+    val needsAttention = line == SyncLineState.ERROR || line == SyncLineState.REAUTH
+    StatusLine(
+        text = label,
+        color = if (needsAttention) colors.warn else colors.ink2,
+        onClick = if (line == SyncLineState.REAUTH) actions.onReconnect else actions.onRefresh,
+        mark = {
+            when (line) {
+                SyncLineState.SYNCING -> Spinner(size = StatusSpinner)
+                SyncLineState.SYNCED -> StatusDot(color = colors.ok)
+                SyncLineState.OFFLINE -> StatusDot(color = colors.ink3)
+                SyncLineState.ERROR, SyncLineState.REAUTH -> StatusDot(color = colors.warn)
             }
-            Text(text = label, style = SheshTheme.type.chip, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -390,12 +407,12 @@ private fun SearchRow(
     LaunchedEffect(focused) {
         if (focused && !state.searchOpen) actions.onToggleSearch()
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Box(modifier = Modifier.padding(start = SearchEdge, end = SearchEdge, top = 4.dp)) {
         SearchField(
             value = state.query,
             onValueChange = actions.onQueryChange,
             placeholder = stringResource(R.string.codes_search),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
             showClear = state.searchOpen || state.query.isNotEmpty(),
             onClear = {
                 focusManager.clearFocus()
@@ -403,25 +420,6 @@ private fun SearchRow(
             },
             onSearch = { focusManager.clearFocus() },
             interactionSource = source,
-        )
-        SheshIconButton(
-            icon = SheshIcons.Lock,
-            contentDescription = stringResource(R.string.codes_lock_vault),
-            onClick = actions.onLock,
-            visualSize = SearchRowButton,
-        )
-        SheshIconButton(
-            icon = SheshIcons.SelectMultiple,
-            contentDescription = stringResource(R.string.codes_select_mode),
-            onClick = if (state.selecting) actions.onStopSelecting else actions.onStartSelecting,
-            active = state.selecting,
-            visualSize = SearchRowButton,
-        )
-        SheshIconButton(
-            icon = SheshIcons.Settings,
-            contentDescription = stringResource(R.string.codes_settings),
-            onClick = actions.onSettings,
-            visualSize = SearchRowButton,
         )
     }
 }
@@ -431,10 +429,13 @@ private fun FilterRow(
     state: CodesUiState,
     actions: CodesActions,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.padding(start = FilterStartEdge, end = FilterEndEdge, top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         LazyRow(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item {
@@ -483,21 +484,23 @@ private fun FilterRow(
 private fun CodesList(
     state: CodesUiState,
     actions: CodesActions,
-    stacked: Boolean,
     bottomPadding: Dp,
-    onOpenMenu: (String) -> Unit,
 ) {
     val colors = SheshTheme.colors
+    val spacing = SheshTheme.spacing
+    val groupColor = groupContainerColor()
+    val groupRadius = SheshTheme.shapes.groupRadius
     val quota = state.quota
+    val gapBelow = Modifier.padding(bottom = ListItemGap)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = ListEdge, end = ListEdge, top = ListEdge, bottom = bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(start = spacing.groupMargin, end = spacing.groupMargin, top = ListTopEdge, bottom = bottomPadding),
     ) {
         if (state.needsReauth) {
             item {
                 Banner(
                     text = stringResource(R.string.codes_reauth_text),
+                    modifier = gapBelow,
                     tone = BannerTone.WARNING,
                     title = stringResource(R.string.sync_reauth),
                     actionLabel = stringResource(R.string.codes_reauth_action),
@@ -507,43 +510,47 @@ private fun CodesList(
         }
         if (state.atCodeLimit && quota != null) {
             item {
-                Banner(text = stringResource(R.string.codes_limit_reached, quota.max), tone = BannerTone.WARNING)
+                Banner(text = stringResource(R.string.codes_limit_reached, quota.max), modifier = gapBelow, tone = BannerTone.WARNING)
             }
         }
         state.errorCode?.let { code ->
             item {
-                Banner(text = stringResource(ErrorText.of(code)), tone = BannerTone.ERROR, onDismiss = actions.onDismissError)
+                Banner(
+                    text = stringResource(ErrorText.of(code)),
+                    modifier = gapBelow,
+                    tone = BannerTone.ERROR,
+                    onDismiss = actions.onDismissError,
+                )
             }
         }
         if (state.filter is CodesFilter.InCollection) {
             item {
                 Row(
-                    modifier = Modifier.padding(horizontal = 2.dp),
+                    modifier = Modifier.padding(start = spacing.rowInset, end = spacing.rowInset, bottom = ListItemGap),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         imageVector = SheshIcons.Building,
                         contentDescription = null,
-                        modifier = Modifier.size(13.dp),
-                        tint = colors.accentLight,
+                        modifier = Modifier.size(HintGlyph),
+                        tint = colors.accentText,
                     )
                     Text(
                         text = stringResource(R.string.codes_org_collection_hint),
-                        style = SheshTheme.type.chip,
-                        color = colors.textSecondary,
+                        style = SheshTheme.type.caption,
+                        color = colors.ink2,
                     )
                 }
             }
         }
         when {
-            state.rows.isNotEmpty() -> items(state.rows, key = { it.code.id }) { row ->
-                CodeRowCard(
+            state.rows.isNotEmpty() -> itemsIndexed(state.rows, key = { _, row -> row.code.id }) { index, row ->
+                CodeListItem(
                     row = row,
                     state = state,
                     actions = actions,
-                    stacked = stacked,
-                    onOpenMenu = { onOpenMenu(row.code.id) },
+                    modifier = Modifier.groupedItem(index, state.rows.size, groupColor, colors.line, groupRadius, spacing.hairlineInsetCode),
                 )
             }
             state.totalCodes == 0 -> item {
@@ -564,10 +571,7 @@ private fun CodesList(
                 )
             }
             else -> item {
-                DashedNote(
-                    text = stringResource(R.string.codes_folder_empty),
-                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
-                )
+                NoteBlock(text = stringResource(R.string.codes_folder_empty), icon = SheshIcons.Folder)
             }
         }
         if (quota != null && !state.atCodeLimit && state.rows.isNotEmpty()) {
@@ -576,22 +580,14 @@ private fun CodesList(
                     text = stringResource(R.string.codes_quota_usage, quota.used, quota.max),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    style = SheshTheme.type.cardAccount,
-                    color = colors.textMuted,
+                        .padding(top = 12.dp),
+                    style = SheshTheme.type.rowAccount,
+                    color = colors.ink2,
                     textAlign = TextAlign.Center,
                 )
             }
         }
     }
-}
-
-private fun cardActionIcon(action: CardAction): ImageVector = when (action) {
-    CardAction.COPY -> SheshIcons.Copy
-    CardAction.SELECT -> SheshIcons.SelectMultiple
-    CardAction.EDIT -> SheshIcons.Edit
-    CardAction.ASSIGN_PHONES -> SheshIcons.Phone
-    CardAction.DELETE -> SheshIcons.Trash
 }
 
 @Composable
@@ -606,12 +602,11 @@ private fun cardActionLabel(action: CardAction, shared: Boolean): String = strin
 )
 
 @Composable
-private fun CodeRowCard(
+private fun CodeListItem(
     row: CodeRow,
     state: CodesUiState,
     actions: CodesActions,
-    stacked: Boolean,
-    onOpenMenu: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val code = row.code
     val menuActions = if (state.selecting) emptyList() else row.actions.filter { it != CardAction.COPY }
@@ -624,7 +619,7 @@ private fun CodeRowCard(
     val organizationTag = if (code.isShared) code.sharedBy ?: stringResource(R.string.codes_org_badge) else null
     val warningTag = if (code.syncErrorCode != null) stringResource(R.string.sync_error) else null
     val onLongClick: (() -> Unit)? = if (state.selecting) null else ({ actions.onLongPress(row) })
-    CodeCard(
+    CodeListRow(
         label = code.label,
         account = code.account,
         logo = code.logo,
@@ -633,14 +628,13 @@ private fun CodeRowCard(
         secondsLeft = row.value?.secondsLeft ?: code.period,
         period = row.value?.period ?: code.period,
         onClick = { if (state.selecting) actions.onToggleSelected(row) else actions.onCopy(row) },
+        modifier = modifier,
         onLongClick = onLongClick,
-        onMenuClick = onOpenMenu,
-        menuContentDescription = stringResource(R.string.a11y_code_menu, code.label),
         clickLabel = stringResource(if (state.selecting) R.string.menu_select else R.string.menu_copy_code),
         longClickLabel = stringResource(R.string.menu_select),
-        stacked = stacked,
         selecting = state.selecting,
         selected = code.id in state.selected,
+        copiedLabel = if (state.copiedCodeId == code.id) stringResource(R.string.codes_copied) else null,
         organizationTag = organizationTag,
         collectionNames = row.collectionNames,
         warningTag = warningTag,
@@ -653,18 +647,16 @@ private fun LockedWall(
     lock: CodesLock,
     busy: Boolean,
     onRetry: () -> Unit,
-    bottomPadding: Dp,
 ) {
     val denied = lock == CodesLock.ACCOUNT_NOT_ACTIVE
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = bottomPadding),
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
     ) {
         EmptyState(
-            icon = SheshIcons.Wifi,
+            icon = if (denied) SheshIcons.AlertTriangle else SheshIcons.Wifi,
             title = stringResource(if (denied) R.string.codes_locked_denied_title else R.string.codes_locked_title),
             description = stringResource(if (denied) R.string.codes_locked_denied_body else R.string.codes_locked_body),
             actionLabel = stringResource(if (busy) R.string.codes_locked_trying else R.string.codes_locked_retry),
@@ -676,7 +668,7 @@ private fun LockedWall(
                     Text(
                         text = stringResource(R.string.codes_locked_nothing_deleted),
                         style = SheshTheme.type.emptyText,
-                        color = SheshTheme.colors.textMuted,
+                        color = SheshTheme.colors.ink2,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -686,107 +678,88 @@ private fun LockedWall(
 }
 
 @Composable
-private fun BulkBar(
+private fun selectionBarActions(
     state: CodesUiState,
     actions: CodesActions,
     onOpenMenu: (BulkMenu) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.card
+): List<BarAction> {
     val count = state.selected.size
     val usable = count > 0 && !state.busy
     val phonesUsable = state.linked && state.phones.any { !it.isDisabled }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(BarElevation, shape, clip = false, ambientColor = colors.shadow, spotColor = colors.shadow)
-            .clip(shape)
-            .background(colors.bgSecondary)
-            .border(1.dp, colors.borderHover, shape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CountBadge(count = count)
-            Text(
-                text = pluralStringResource(R.plurals.codes_bulk_selected, count, count),
-                modifier = Modifier.weight(1f),
-                style = SheshTheme.type.bulkButton,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    val onlySelected = state.selectedCode
+    return buildList {
+        if (count == 1) {
+            add(
+                BarAction(
+                    icon = SheshIcons.Copy,
+                    label = stringResource(R.string.menu_copy_code),
+                    onClick = actions.onCopySelected,
+                    enabled = onlySelected?.value != null,
+                ),
             )
-            MiniButton(text = stringResource(R.string.codes_bulk_select_all), onClick = actions.onSelectAll)
-            MiniButton(text = stringResource(R.string.codes_bulk_done), onClick = actions.onStopSelecting)
+            add(
+                BarAction(
+                    icon = SheshIcons.Edit,
+                    label = stringResource(R.string.menu_edit),
+                    onClick = actions.onEditSelected,
+                ),
+            )
         }
-        Row(
-            modifier = Modifier.padding(bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ToolbarButton(
-                text = stringResource(R.string.codes_bulk_folders),
+        add(
+            BarAction(
                 icon = SheshIcons.Folder,
+                label = stringResource(R.string.codes_bulk_folders),
                 onClick = { onOpenMenu(BulkMenu.FOLDERS) },
-                modifier = Modifier.weight(1f),
                 enabled = usable,
-                opensMenu = true,
-            )
-            if (phonesUsable) {
-                ToolbarButton(
-                    text = stringResource(R.string.codes_bulk_phones),
+            ),
+        )
+        if (phonesUsable) {
+            add(
+                BarAction(
                     icon = SheshIcons.Phone,
+                    label = stringResource(R.string.codes_bulk_phones),
                     onClick = { onOpenMenu(BulkMenu.PHONES) },
-                    modifier = Modifier.weight(1f),
                     enabled = usable,
-                    opensMenu = true,
-                )
-            }
-            ToolbarButton(
-                text = stringResource(R.string.codes_bulk_delete),
+                ),
+            )
+        }
+        add(
+            BarAction(
                 icon = SheshIcons.Trash,
+                label = stringResource(R.string.codes_bulk_delete),
                 onClick = { actions.onBulk(BulkAction.DELETE, null) },
-                modifier = Modifier.weight(1f),
                 enabled = usable,
                 danger = true,
-            )
-        }
+            ),
+        )
     }
 }
 
 @Composable
-private fun CardMenuSheet(
-    row: CodeRow,
-    onDismiss: () -> Unit,
-    onAction: (CardAction) -> Unit,
+private fun SelectionNotes(
+    row: CodeRow?,
+    modifier: Modifier = Modifier,
 ) {
-    val colors = SheshTheme.colors
-    val code = row.code
+    val code = row?.code ?: return
+    val syncError = code.syncErrorCode
+    if (syncError == null && !code.isShared) return
     val sharedBy = code.sharedBy
-    SheshBottomSheet(onDismissRequest = onDismiss) {
-        Row(
-            modifier = Modifier.padding(bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BrandTile(logo = code.logo, label = code.label)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = code.label, style = SheshTheme.type.dialogTitle, color = colors.textPrimary)
-                if (code.account.isNotBlank()) {
-                    Text(text = code.account.bidiIsolated(), style = SheshTheme.type.caption, color = colors.textSecondary)
-                }
-            }
-        }
-        code.syncErrorCode?.let { error ->
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = SheshTheme.spacing.groupMargin, vertical = ListItemGap),
+        verticalArrangement = Arrangement.spacedBy(ListItemGap),
+    ) {
+        if (syncError != null) {
             Banner(
-                text = stringResource(ErrorText.of(error)),
+                text = stringResource(ErrorText.of(syncError)),
                 tone = BannerTone.WARNING,
                 title = stringResource(R.string.sync_error),
             )
         }
         if (code.isShared) {
-            Banner(
+            NoteBlock(
                 text = if (sharedBy != null) {
                     stringResource(R.string.codes_org_badge_explained_named, sharedBy)
                 } else {
@@ -795,16 +768,12 @@ private fun CardMenuSheet(
                 icon = SheshIcons.Building,
             )
         }
-        row.actions.forEach { action ->
-            if (action == CardAction.DELETE) MenuSeparator()
-            MenuItem(
-                label = cardActionLabel(action, code.isShared),
-                icon = cardActionIcon(action),
-                onClick = { onAction(action) },
-                danger = action == CardAction.DELETE,
-            )
-        }
     }
+}
+
+@Composable
+private fun MenuGroup(content: @Composable () -> Unit) {
+    GroupedSurface(hairlineInset = MenuHairlineInset, content = content)
 }
 
 @Composable
@@ -814,25 +783,33 @@ private fun BulkFoldersSheet(
     onBulk: (BulkAction, String?) -> Unit,
 ) {
     SheshBottomSheet(onDismissRequest = onDismiss) {
+        SheetHeadRow(
+            title = stringResource(R.string.codes_bulk_folders),
+            cancelLabel = stringResource(R.string.common_cancel),
+            onCancel = onDismiss,
+        )
         if (state.folders.isEmpty()) {
             MenuHeader(text = stringResource(R.string.codes_bulk_folders_none))
         } else {
             MenuHeader(text = stringResource(R.string.codes_bulk_folders_assign))
-            state.folders.forEach { folder ->
-                MenuItem(
-                    label = folder.name,
-                    icon = SheshIcons.Folder,
-                    onClick = { onBulk(BulkAction.ADD_TO_FOLDER, folder.id) },
-                )
+            MenuGroup {
+                state.folders.forEach { folder ->
+                    MenuItem(
+                        label = folder.name,
+                        icon = SheshIcons.Folder,
+                        onClick = { onBulk(BulkAction.ADD_TO_FOLDER, folder.id) },
+                    )
+                }
             }
-            MenuSeparator()
         }
-        MenuItem(
-            label = stringResource(R.string.codes_bulk_folders_remove),
-            icon = SheshIcons.Trash,
-            onClick = { onBulk(BulkAction.CLEAR_FOLDERS, null) },
-            danger = true,
-        )
+        MenuGroup {
+            MenuItem(
+                label = stringResource(R.string.codes_bulk_folders_remove),
+                icon = SheshIcons.Trash,
+                onClick = { onBulk(BulkAction.CLEAR_FOLDERS, null) },
+                danger = true,
+            )
+        }
     }
 }
 
@@ -844,24 +821,32 @@ private fun BulkPhonesSheet(
 ) {
     val phones = state.phones.filter { !it.isDisabled }
     SheshBottomSheet(onDismissRequest = onDismiss) {
+        SheetHeadRow(
+            title = stringResource(R.string.codes_bulk_phones),
+            cancelLabel = stringResource(R.string.common_cancel),
+            onCancel = onDismiss,
+        )
         MenuHeader(text = stringResource(R.string.codes_bulk_phones_attach))
-        phones.forEach { phone ->
-            MenuItem(
-                label = phone.number.ltrIsolated(),
-                icon = SheshIcons.Phone,
-                onClick = { onBulk(BulkAction.ASSIGN_PHONE, phone.id) },
-                hint = if (phone.codeIds == null) stringResource(R.string.codes_bulk_phone_all_hint) else null,
-            )
+        MenuGroup {
+            phones.forEach { phone ->
+                MenuItem(
+                    label = phone.number.ltrIsolated(),
+                    icon = SheshIcons.Phone,
+                    onClick = { onBulk(BulkAction.ASSIGN_PHONE, phone.id) },
+                    hint = if (phone.codeIds == null) stringResource(R.string.codes_bulk_phone_all_hint) else null,
+                )
+            }
         }
-        MenuSeparator()
         MenuHeader(text = stringResource(R.string.codes_bulk_phones_detach))
-        phones.forEach { phone ->
-            MenuItem(
-                label = phone.number.ltrIsolated(),
-                icon = SheshIcons.Trash,
-                onClick = { onBulk(BulkAction.UNASSIGN_PHONE, phone.id) },
-                danger = true,
-            )
+        MenuGroup {
+            phones.forEach { phone ->
+                MenuItem(
+                    label = phone.number.ltrIsolated(),
+                    icon = SheshIcons.Trash,
+                    onClick = { onBulk(BulkAction.UNASSIGN_PHONE, phone.id) },
+                    danger = true,
+                )
+            }
         }
     }
 }
@@ -882,7 +867,11 @@ private fun BulkConfirmDialog(
         } else {
             ConfirmDialog(
                 text = pluralStringResource(
-                    if (preview.syncedToTrash > 0) R.plurals.codes_bulk_delete_confirm_synced else R.plurals.codes_bulk_delete_confirm,
+                    when {
+                        preview.syncedToTrash == 0 -> R.plurals.codes_bulk_delete_confirm
+                        preview.localDeletedForGood == 0 -> R.plurals.codes_bulk_delete_confirm_synced
+                        else -> R.plurals.codes_bulk_delete_confirm_mixed
+                    },
                     preview.changed,
                     preview.changed,
                 ),
@@ -941,48 +930,52 @@ fun AddCodeSheet(
     modifier: Modifier = Modifier,
 ) {
     SheshBottomSheet(onDismissRequest = actions.onDismiss, modifier = modifier) {
-        SheetHeader(
+        SheetHeadRow(
             title = stringResource(R.string.add_title),
-            icon = SheshIcons.Plus,
-            description = stringResource(R.string.add_desc),
+            cancelLabel = stringResource(R.string.common_cancel),
+            onCancel = actions.onDismiss,
         )
-        ChoiceCard(
-            icon = SheshIcons.Scan,
-            title = stringResource(R.string.add_scan),
-            description = stringResource(R.string.add_scan_desc),
-            onClick = actions.onScan,
-            badge = stringResource(R.string.add_recommended),
-        )
-        ChoiceCard(
-            icon = SheshIcons.Image,
-            title = stringResource(R.string.add_image),
-            description = stringResource(R.string.add_image_desc),
-            onClick = actions.onPickImage,
-        )
-        ChoiceCard(
-            icon = SheshIcons.Clipboard,
-            title = stringResource(R.string.add_paste_link),
-            description = stringResource(R.string.add_paste_link_desc),
-            onClick = actions.onPasteLink,
-        )
-        ChoiceCard(
-            icon = SheshIcons.Edit,
-            title = stringResource(R.string.add_manual),
-            description = stringResource(R.string.add_manual_desc),
-            onClick = actions.onTypeIn,
-        )
-        ChoiceCard(
-            icon = SheshIcons.Download,
-            title = stringResource(R.string.add_import),
-            description = stringResource(R.string.add_import_desc),
-            onClick = actions.onImport,
-        )
-        GhostButton(
-            text = stringResource(R.string.common_cancel),
-            onClick = actions.onDismiss,
+        Text(
+            text = stringResource(R.string.add_desc),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp),
+                .padding(horizontal = 4.dp),
+            style = SheshTheme.type.sheetDescription,
+            color = SheshTheme.colors.ink2,
+            textAlign = TextAlign.Center,
         )
+        GroupedSurface(hairlineInset = SheshTheme.spacing.hairlineInsetOption) {
+            OptionRow(
+                icon = SheshIcons.Scan,
+                title = stringResource(R.string.add_scan),
+                description = stringResource(R.string.add_scan_desc),
+                onClick = actions.onScan,
+                pill = stringResource(R.string.add_recommended),
+            )
+            OptionRow(
+                icon = SheshIcons.Image,
+                title = stringResource(R.string.add_image),
+                description = stringResource(R.string.add_image_desc),
+                onClick = actions.onPickImage,
+            )
+            OptionRow(
+                icon = SheshIcons.Clipboard,
+                title = stringResource(R.string.add_paste_link),
+                description = stringResource(R.string.add_paste_link_desc),
+                onClick = actions.onPasteLink,
+            )
+            OptionRow(
+                icon = SheshIcons.Edit,
+                title = stringResource(R.string.add_manual),
+                description = stringResource(R.string.add_manual_desc),
+                onClick = actions.onTypeIn,
+            )
+            OptionRow(
+                icon = SheshIcons.Download,
+                title = stringResource(R.string.add_import),
+                description = stringResource(R.string.add_import_desc),
+                onClick = actions.onImport,
+            )
+        }
     }
 }

@@ -11,5 +11,7 @@ captures/
 *.aab
 *.keystore
 *.jks
+*.p12
 
 /rust/target/
+__pycache__/

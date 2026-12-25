@@ -1,0 +1,24 @@
+Code Shesh keeps your two-factor authentication codes (TOTP) in an encrypted vault on your phone. Codes are generated on the phone itself, so they work with no network and no account.
+
+Code Shesh is a 2FA hub, not a password manager: it stores the second factor, never your passwords.
+
+Your vault
+- Encrypted on your phone and opened with your vault password, or with your fingerprint, face or screen lock once you turn that on.
+- Locks itself after a time you choose, and can clear a copied code from the clipboard.
+- Screen capture is blocked unless you allow it in the settings.
+
+Adding codes
+- Scan a QR code with the camera, or choose an image of one.
+- Paste an otpauth:// link, or type the details.
+- Import from other authenticator apps and backup files, and export your codes when you want to move them.
+
+Staying organized
+- Folders and search keep a long list in order.
+- Hebrew and English, with right-to-left layout, and a light, dark or system theme.
+
+Your account, if you want one
+Connect the app to your Code Shesh account to keep codes and folders in sync with the website, the desktop app, the browser extension and your other phones. If you belong to an organization, you also see the codes it shares with you. The app works fully without an account.
+
+If you forget your vault password, nobody can open the vault for you, so keep it safe. Codes you synced to your account stay in your account.
+
+Questions or problems: https://shesh.net/contact

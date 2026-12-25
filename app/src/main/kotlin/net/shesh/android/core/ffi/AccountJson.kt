@@ -68,7 +68,6 @@ internal object PhoneCodeIds {
 
     fun csv(selection: PhoneSelection, serverIdByLocal: Map<String, String>, unseenServerIds: List<String>): String? = when (selection) {
         PhoneSelection.All -> null
-        PhoneSelection.None -> ""
         is PhoneSelection.Chosen -> (selection.codeIds.mapNotNull { serverIdByLocal[it] } + unseenServerIds).distinct().joinToString(",")
     }
 }

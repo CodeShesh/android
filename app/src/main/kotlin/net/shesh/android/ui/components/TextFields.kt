@@ -1,9 +1,8 @@
 package net.shesh.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,12 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -39,14 +37,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.shesh.android.R
 import net.shesh.android.ui.icons.SheshIcons
 import net.shesh.android.ui.theme.SheshTheme
 
-private val FocusGlowSpread = 4.dp
 private val ClearButtonSize = 22.dp
 private val ClearGlyphSize = 12.dp
+private val SearchGlyphSize = 18.dp
 
 @Composable
 fun SheshTextField(
@@ -59,27 +58,22 @@ fun SheshTextField(
     singleLine: Boolean = true,
     leftToRight: Boolean = false,
     textStyle: TextStyle = SheshTheme.type.input,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    containerColor: Color = SheshTheme.colors.fill,
+    shape: Shape = SheshTheme.shapes.field,
+    minHeight: Dp = SheshTheme.spacing.fieldHeight,
 ) {
     val colors = SheshTheme.colors
-    val shapes = SheshTheme.shapes
-    val focused by interactionSource.collectIsFocusedAsState()
-    val borderColor = when {
-        isError -> colors.danger
-        focused -> colors.borderFocus
-        else -> colors.border
-    }
     val resolvedStyle = textStyle.copy(
-        color = colors.textPrimary,
+        color = colors.ink,
         textDirection = if (leftToRight) TextDirection.Ltr else TextDirection.Content,
     )
-    val glowColor = colors.focusGlow
-    val glowRadius = shapes.radiusSm + FocusGlowSpread
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -91,29 +85,17 @@ fun SheshTextField(
         singleLine = singleLine,
         visualTransformation = visualTransformation,
         interactionSource = interactionSource,
-        cursorBrush = SolidColor(colors.accentLight),
+        cursorBrush = SolidColor(colors.accentText),
         decorationBox = { innerTextField ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .drawBehind {
-                        if (focused) {
-                            val spread = FocusGlowSpread.toPx()
-                            val radius = glowRadius.toPx()
-                            drawRoundRect(
-                                color = glowColor,
-                                topLeft = Offset(-spread, -spread),
-                                size = Size(size.width + spread * 2f, size.height + spread * 2f),
-                                cornerRadius = CornerRadius(radius, radius),
-                            )
-                        }
-                    }
-                    .clip(shapes.control)
-                    .background(if (focused) colors.bgSecondary else colors.bgInput)
-                    .border(1.dp, borderColor, shapes.control)
-                    .heightIn(min = SheshTheme.spacing.touchTarget),
+                    .clip(shape)
+                    .background(if (isError) colors.urgentTint else containerColor)
+                    .heightIn(min = minHeight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (leading != null) leading()
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -121,7 +103,12 @@ fun SheshTextField(
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (value.isEmpty() && placeholder != null) {
-                        Text(text = placeholder, style = textStyle.copy(textDirection = resolvedStyle.textDirection), color = colors.textMuted, maxLines = if (singleLine) 1 else Int.MAX_VALUE)
+                        Text(
+                            text = placeholder,
+                            style = textStyle.copy(textDirection = resolvedStyle.textDirection),
+                            color = colors.ink3,
+                            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                        )
                     }
                     innerTextField()
                 }
@@ -142,6 +129,7 @@ fun PasswordField(
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: () -> Unit = {},
     leftToRight: Boolean = false,
+    containerColor: Color = SheshTheme.colors.fill,
 ) {
     var revealed by rememberSaveable { mutableStateOf(false) }
     val colors = SheshTheme.colors
@@ -165,9 +153,11 @@ fun PasswordField(
                 icon = if (revealed) SheshIcons.EyeOff else SheshIcons.Eye,
                 contentDescription = stringResource(if (revealed) R.string.common_hide_password else R.string.common_show_password),
                 onClick = { revealed = !revealed },
-                tint = if (revealed) colors.accentLight else colors.textMuted,
+                tint = if (revealed) colors.accentText else colors.ink3,
+                iconSize = 22.dp,
             )
         },
+        containerColor = containerColor,
     )
 }
 
@@ -189,25 +179,43 @@ fun SearchField(
         modifier = modifier,
         placeholder = placeholder,
         textStyle = SheshTheme.type.searchInput,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onAny = { onSearch() }),
         interactionSource = interactionSource,
+        leading = {
+            Icon(
+                imageVector = SheshIcons.Search,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(SearchGlyphSize),
+                tint = colors.ink3,
+            )
+        },
         trailing = if (showClear) {
             {
-                TouchTarget(onClick = onClear, contentDescription = stringResource(R.string.common_clear)) {
+                val clearLabel = stringResource(R.string.common_clear)
+                Box(
+                    modifier = Modifier
+                        .size(SheshTheme.spacing.searchHeight)
+                        .clip(SheshTheme.shapes.circle)
+                        .clickable(role = Role.Button, onClick = onClear)
+                        .semantics { contentDescription = clearLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
                     Box(
                         modifier = Modifier
                             .size(ClearButtonSize)
                             .clip(SheshTheme.shapes.circle)
-                            .background(colors.surfaceHover),
+                            .background(colors.fill2),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = SheshIcons.Close,
                             contentDescription = null,
                             modifier = Modifier.size(ClearGlyphSize),
-                            tint = colors.textSecondary,
+                            tint = colors.ink2,
                         )
                     }
                 }
@@ -215,5 +223,7 @@ fun SearchField(
         } else {
             null
         },
+        shape = SheshTheme.shapes.search,
+        minHeight = SheshTheme.spacing.searchHeight,
     )
 }

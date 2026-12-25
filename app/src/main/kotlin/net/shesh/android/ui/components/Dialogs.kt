@@ -1,7 +1,6 @@
 package net.shesh.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +55,7 @@ fun SheshDialog(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val colors = SheshTheme.colors
-    val shape = SheshTheme.shapes.card
+    val shape = SheshTheme.shapes.dialog
     val centered = icon != null
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -66,7 +66,7 @@ fun SheshDialog(
         ),
     ) {
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val dim = colors.bgOverlay.alpha
+        val dim = colors.dim.alpha
         SideEffect { dialogWindow?.setDimAmount(dim) }
         Column(
             modifier = modifier
@@ -74,8 +74,7 @@ fun SheshDialog(
                 .fillMaxWidth()
                 .shadow(DialogElevation, shape, clip = false, ambientColor = colors.shadow, spotColor = colors.shadow)
                 .clip(shape)
-                .background(colors.bgSecondary)
-                .border(1.dp, colors.border, shape)
+                .background(colors.surface)
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -86,14 +85,14 @@ fun SheshDialog(
                     modifier = Modifier
                         .size(DialogIconTile)
                         .clip(SheshTheme.shapes.dialogIcon)
-                        .background(if (iconTone == DialogIconTone.DANGER) colors.dangerBg else colors.accentBg),
+                        .background(if (iconTone == DialogIconTone.DANGER) colors.urgentTint else colors.accentTint),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(DialogIconGlyph),
-                        tint = if (iconTone == DialogIconTone.DANGER) colors.danger else colors.accentLight,
+                        tint = if (iconTone == DialogIconTone.DANGER) colors.urgent else colors.accentText,
                     )
                 }
             }
@@ -101,20 +100,22 @@ fun SheshDialog(
                 Text(
                     text = title,
                     modifier = Modifier.semantics { heading() },
-                    style = SheshTheme.type.dialogTitle,
-                    color = colors.textPrimary,
+                    style = SheshTheme.type.barTitle,
+                    color = colors.ink,
                     textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 )
             }
             if (text != null) {
                 Text(
                     text = text,
-                    style = SheshTheme.type.dialogText,
-                    color = colors.textSecondary,
+                    style = SheshTheme.type.sheetDescription,
+                    color = colors.ink2,
                     textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 )
             }
-            if (content != null) content()
+            if (content != null) {
+                CompositionLocalProvider(LocalGroupContainerColor provides colors.fill) { content() }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -146,7 +147,7 @@ fun ConfirmDialog(
         text = text,
         content = if (secondaryText != null) {
             {
-                Text(text = secondaryText, style = SheshTheme.type.dialogText, color = SheshTheme.colors.textSecondary)
+                Text(text = secondaryText, style = SheshTheme.type.sheetDescription, color = SheshTheme.colors.ink2)
             }
         } else {
             null
