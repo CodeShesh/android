@@ -36,7 +36,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.shesh.android.ui.theme.SheshTheme
 
-private const val LOGO_FILL = 0.55f
+private const val LOGO_FILL = 0.75f
 private const val INITIAL_FILL = 0.425f
 private const val INITIAL_PAIR_FILL = 0.36f
 private const val MISSING_INITIAL = "?"
@@ -105,7 +105,7 @@ class BrandCatalogLoader {
         withContext(Dispatchers.IO) {
             loading.withLock {
                 if (loaded.value == null) {
-                    loaded.value = assets.open(BrandLogos.ASSET_PATH).reader(Charsets.UTF_8).use(BrandLogos::parse)
+                    loaded.value = BrandLogos.load { assets.open(it).reader(Charsets.UTF_8) }
                 }
             }
         }
@@ -125,7 +125,7 @@ fun rememberBrandCatalog(): BrandCatalog? {
 }
 
 @Composable
-fun BrandTile(
+fun BrandSlot(
     logo: String?,
     label: String,
     modifier: Modifier = Modifier,
@@ -134,18 +134,19 @@ fun BrandTile(
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.tile
     val catalog = rememberBrandCatalog()
-    val pathData = catalog?.let { found -> found.logoFor(logo, label)?.let(found::pathFor) }
+    val brand = catalog?.let { found -> found.logoFor(logo, label)?.let(found::logo) }
+    val lettersTile = if (brand == null) Modifier.clip(shape).background(colors.tile) else Modifier
     Box(
         modifier = modifier
             .size(size)
-            .clip(shape)
-            .background(colors.tile),
+            .then(lettersTile),
         contentAlignment = Alignment.Center,
     ) {
-        if (pathData != null) {
+        if (brand != null) {
             BrandMark(
-                pathData = pathData,
-                tint = colors.ink,
+                logo = brand,
+                dark = colors.isDark,
+                ink = colors.ink,
                 modifier = Modifier.fillMaxSize(LOGO_FILL),
             )
         } else {
@@ -167,15 +168,17 @@ fun BrandTile(
 }
 
 @Composable
-private fun BrandMark(pathData: String, tint: Color, modifier: Modifier = Modifier) {
-    val path = remember(pathData) { PathParser().parsePathString(pathData).toPath() }
+private fun BrandMark(logo: BrandLogo, dark: Boolean, ink: Color, modifier: Modifier = Modifier) {
+    val paths = remember(logo) { logo.layers.map { PathParser().parsePathString(it.pathData).toPath() } }
     Canvas(modifier = modifier) {
         scale(
             scaleX = size.width / BrandLogos.VIEWBOX_SIZE,
             scaleY = size.height / BrandLogos.VIEWBOX_SIZE,
             pivot = Offset.Zero,
         ) {
-            drawPath(path = path, color = tint)
+            logo.layers.forEachIndexed { index, layer ->
+                drawPath(path = paths[index], color = logo.colourOf(layer, dark, ink))
+            }
         }
     }
 }
