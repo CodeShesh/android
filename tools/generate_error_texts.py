@@ -9,7 +9,8 @@ from_desktop = ['wrong_password','corrupt_vault','not_found','invalid_secret','i
   'credential_read_only','generic','aegis_invalid_file','aegis_not_encrypted','aegis_unsupported_version','aegis_wrong_password',
   'export_password_too_short','import_password_required','export_forbidden_by_org','app_update_required',
   'server_check_required_by_org','account_access_denied','vault_exists','vault_not_found','io_error','kdf_error','crypto_error',
-  'serialization_error','lock_error','no_pending_link','invalid_export_format']
+  'serialization_error','lock_error','no_pending_link','invalid_export_format','invalid_base32_secret',
+  'personal_code_decrypt_error']
 new = {
  'invalid_otpauth_link': ("That link isn't a code setup link. It should start with otpauth://", "הקישור הזה אינו קישור להגדרת קוד. הוא צריך להתחיל ב-otpauth://"),
  'invalid_digits': ("A code can have 6, 7 or 8 digits", "קוד יכול להיות באורך 6, 7 או 8 ספרות"),
@@ -67,13 +68,11 @@ new = {
  'vault_credential_label_read_only': ("You don't have permission to rename this organization code or change its logo.", 'אין לכם הרשאה לשנות את השם או הלוגו של קוד הארגון הזה.'),
  'vault_credential_read_only': ("You don't have permission to change this organization code.", 'אין לכם הרשאה לשנות את קוד הארגון הזה.'),
  'credential_not_found': ('This code is no longer in the account. Sync and try again.', 'הקוד הזה כבר לא נמצא בחשבון. סנכרנו ונסו שוב.'),
- 'invalid_base32_secret': ("The secret key isn't valid. Check it and try again.", 'המפתח הסודי אינו תקין. בדקו אותו ונסו שוב.'),
  'not_allowed_to_share_vault_codes': ("You don't have permission to change your organization's shared codes.", 'אין לכם הרשאה לשנות את הקודים המשותפים של הארגון.'),
  'vault_entry_not_found': ('This organization code is no longer available. Sync and try again.', 'קוד הארגון הזה כבר לא זמין. סנכרנו ונסו שוב.'),
  'not_allowed_to_edit_collection': ("You don't have permission to edit codes in this folder.", 'אין לכם הרשאה לערוך קודים בתיקייה הזאת.'),
  'org_vault_not_initialized': ("Your organization's shared codes aren't set up yet. Contact whoever manages your organization.", 'הקודים המשותפים של הארגון עדיין לא הוגדרו. פנו למי שמנהל את הארגון שלכם.'),
  'too_many_password_attempts': ('Too many password attempts. Wait 15 minutes and try again.', 'יותר מדי ניסיונות סיסמה. המתינו 15 דקות ונסו שוב.'),
- 'personal_code_decrypt_error': ("Couldn't read the PIN of this phone number. Set a new PIN.", 'לא הצלחנו לקרוא את קוד ה-PIN של מספר הטלפון הזה. הגדירו PIN חדש.'),
  'invalid_credential_ids': ("Couldn't read the chosen codes. Choose them again and try again.", 'לא הצלחנו לקרוא את רשימת הקודים שנבחרו. בחרו אותם שוב ונסו שוב.'),
  'android_route_not_allowed': ("This action isn't available in the app. Use the website.", 'הפעולה הזו אינה זמינה באפליקציה. השתמשו באתר.'),
  'invalid_or_expired_link_android': ('The connection was declined or its link expired. Start connecting again.', 'החיבור נדחה או שתוקף הקישור פג. התחילו להתחבר מחדש.'),

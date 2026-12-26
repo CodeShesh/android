@@ -35,6 +35,7 @@
 - בעמוד הטלפונים בוחרים לכל טלפון "כל הקודים" או קודים מסוימים, מסירים קוד בלחיצה על ה-X שלו, והשינוי נשלח רק בלחיצה על "שמירת השינויים".
 - "מחיקת החשבון" פותחת עכשיו את הכתובת החדשה של העמוד באתר, בשפה שבה האפליקציה מוצגת.
 - הלוגואים של השירותים מוצגים עכשיו בצבע של המותג, גדולים יותר ובלי אריח מאחוריהם. קוד בלי לוגו עדיין מציג שתי אותיות על אריח. לשירותים של Microsoft יש עכשיו לוגו.
+- הודעות השגיאה משתמשות עכשיו באותם שמות כמו שאר האפליקציה: "מפתח הגדרה", "קוד אישי" ו"תיקייה".
 
 ### en
 
@@ -53,6 +54,7 @@
 - On the Phones page you choose "All codes" or specific codes for each phone, remove a code with its X, and the change is sent only when you press "Save changes".
 - "Delete account" now opens the page's new address on the website, in the language the app is shown in.
 - Brand logos now show in the brand's own colour, larger and without a tile behind them. A code without a logo still shows its two letters on a tile. Microsoft services now have their logo.
+- Error messages now use the same names as the rest of the app: "setup key", "personal code" and "folder".
 
 ## [0.1.0] - 2026-12-21
 
