@@ -864,7 +864,7 @@ class FakeCore(
             linkWhileLocked?.let { _link.value = it }
             linkWhileLocked = null
             _snapshot.value = VaultSnapshot(
-                codes = if (lockState() == CodesLock.NONE) codes.map { it.copy(serverId = if (it.onAccount) SERVER_ID_PREFIX + it.id else null) } else emptyList(),
+                codes = if (lockState() == CodesLock.NONE) codesAsTheAccountListsThem() else emptyList(),
                 folders = folders.toList(),
                 collections = collections,
                 codesLock = lockState(),
@@ -885,6 +885,12 @@ class FakeCore(
         } else {
             null
         }
+    }
+
+    private fun codesAsTheAccountListsThem(): List<Code> {
+        val (synced, local) = codes.partition { it.onAccount }
+        return synced.mapIndexed { index, code -> code.copy(serverId = SERVER_ID_PREFIX + code.id, position = index + 1) } +
+            local.map { it.copy(serverId = null, position = null) }
     }
 
     private companion object {

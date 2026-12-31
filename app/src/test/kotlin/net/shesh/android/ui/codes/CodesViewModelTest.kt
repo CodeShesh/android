@@ -106,6 +106,24 @@ class CodesViewModelTest {
     }
 
     @Test
+    fun aCodeKeepsItsNumberInASearchAndInAFolder() {
+        val core = unlockedFakeCore(FakeScenario.LINKED)
+        val viewModel = viewModelOver(core)
+        fun numbers(): Map<String, Int?> {
+            main.settle()
+            return viewModel.state.value.rows.associate { it.code.label to it.code.position }
+        }
+        val everyNumber = numbers()
+        assertEquals(mapOf(GOOGLE to 1, GITHUB to 2, BANK to 3, LOCAL_ONLY to null), everyNumber)
+
+        viewModel.onQueryChange("gIT")
+        assertEquals(mapOf(GITHUB to everyNumber[GITHUB]), numbers())
+        viewModel.onQueryChange("")
+        viewModel.selectFilter(CodesFilter.InFolder(viewModel.state.value.folders.single { it.name == WORK }.id))
+        assertEquals(mapOf(GITHUB to everyNumber[GITHUB]), numbers())
+    }
+
+    @Test
     fun collectionFilterShowsOnlySharedCodesInThatCollection() {
         val core = unlockedFakeCore(FakeScenario.ORGANIZATION)
         val viewModel = viewModelOver(core)
@@ -366,6 +384,7 @@ class CodesViewModelTest {
     }
 
     private companion object {
+        const val LOCAL_ONLY = "Router"
         const val NOW = 1_800_000_000_000L
         const val GOOGLE = "Google"
         const val GITHUB = "GitHub"

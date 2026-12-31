@@ -415,6 +415,7 @@ private fun PhoneCodesList(
 ) {
     val spacing = SheshTheme.spacing
     val notHere = phone.codesNotOnThisPhone.size
+    val numberedCodesHere = codeIds.withIndex().filterNot { (_, id) -> id in phone.codesNotOnThisPhone }
     val unnamed = stringResource(R.string.phones_unnamed_code)
     Column(
         modifier = Modifier
@@ -422,13 +423,13 @@ private fun PhoneCodesList(
             .padding(start = spacing.rowInset, end = spacing.md, top = spacing.md, bottom = spacing.xs),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        if (codeIds.isNotEmpty()) {
+        if (numberedCodesHere.isNotEmpty()) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                codeIds.forEachIndexed { index, id ->
+                numberedCodesHere.forEach { (index, id) ->
                     val code = accountCodes.firstOrNull { it.id == id }
                     CodeChip(
                         position = index + 1,
@@ -442,7 +443,7 @@ private fun PhoneCodesList(
         }
         if (notHere > 0) {
             CodesNotHereNote(count = notHere)
-        } else if (codeIds.isEmpty()) {
+        } else if (numberedCodesHere.isEmpty()) {
             Text(
                 text = stringResource(R.string.phones_no_codes_associated),
                 modifier = Modifier.padding(top = spacing.xs),
@@ -581,6 +582,7 @@ private fun PhoneCodesSheet(
     val type = SheshTheme.type
     val unnamed = stringResource(R.string.phones_unnamed_code)
     val chosen = state.codesOf(phone).codeIds
+    val chosenHere = state.accountCodes.count { it.id in chosen }
     val notHere = phone.codesNotOnThisPhone.size
     SheshBottomSheet(onDismissRequest = actions.onDismiss) {
         SheetHeadRow(
@@ -612,7 +614,7 @@ private fun PhoneCodesSheet(
             )
         } else {
             Text(
-                text = pluralStringResource(R.plurals.phones_codes_chosen_count, chosen.size, chosen.size),
+                text = pluralStringResource(R.plurals.phones_codes_chosen_count, chosenHere, chosenHere),
                 modifier = Modifier.padding(start = spacing.rowInset, end = spacing.rowInset, top = spacing.md),
                 style = type.sectionLabel,
                 color = colors.ink2,

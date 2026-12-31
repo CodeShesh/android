@@ -2,7 +2,9 @@ package net.shesh.android.ui.phones
 
 import kotlinx.coroutines.CompletableDeferred
 import net.shesh.android.core.AccountInfo
+import net.shesh.android.core.CodeDraft
 import net.shesh.android.core.CoreException
+import net.shesh.android.core.OtpAlgorithm
 import net.shesh.android.core.Phone
 import net.shesh.android.core.PhoneSelection
 import net.shesh.android.core.SheshCore
@@ -11,6 +13,7 @@ import net.shesh.android.core.fake.FakeScenario
 import net.shesh.android.support.MainDispatcherRule
 import net.shesh.android.support.blocking
 import net.shesh.android.support.codes
+import net.shesh.android.support.randomOtpSecret
 import net.shesh.android.support.randomPassword
 import net.shesh.android.support.unlockedFakeCore
 import org.junit.Assert.assertEquals
@@ -84,26 +87,30 @@ class PhonesViewModelTest {
         page.model.setAllCodes(page.first, false)
         assertFalse(page.differs(page.first))
 
-        page.model.removeCode(page.first, page.ids[0])
+        page.tick(page.first, page.ids[2])
         assertTrue(page.differs(page.first))
-        page.tick(page.first, page.ids[0])
+        page.tick(page.first, page.ids[2])
         assertFalse(page.differs(page.first))
 
-        page.tick(page.first, page.ids[2])
+        page.model.removeCode(page.first, page.ids[1])
         assertTrue(page.differs(page.first))
-        page.tick(page.first, page.ids[2])
+        page.tick(page.first, page.ids[1])
         assertFalse(page.differs(page.first))
     }
 
     @Test
-    fun aCodeRemovedAndTickedAgainReturnsToItsStoredPlace() {
+    fun aCodeRemovedAndTickedAgainMovesToTheEndAndCanBeSaved() {
         val page = Page { it.take(3) }
         page.model.removeCode(page.first, page.ids[0])
         assertEquals(page.ids.subList(1, 3), page.shown(page.first).codeIds)
 
         page.tick(page.first, page.ids[0])
-        assertEquals(page.ids.take(3), page.shown(page.first).codeIds)
-        assertFalse(page.differs(page.first))
+        val moved = listOf(page.ids[1], page.ids[2], page.ids[0])
+        assertEquals(moved, page.shown(page.first).codeIds)
+        assertTrue(page.differs(page.first))
+
+        page.save(page.first)
+        page.assertSavedOnce(PhoneSelection.Chosen(moved), stored = moved)
     }
 
     @Test
@@ -115,11 +122,12 @@ class PhonesViewModelTest {
                 page.model.setAllCodes(page.first, true)
                 page.model.setAllCodes(page.first, false)
             }
-            page.tick(page.first, page.ids[0], page.ids[3])
-            assertEquals(page.ids.take(4), page.shown(page.first).codeIds)
+            page.tick(page.first, page.ids[3], page.ids[0])
+            val chosen = listOf(page.ids[1], page.ids[2], page.ids[3], page.ids[0])
+            assertEquals(chosen, page.shown(page.first).codeIds)
 
             page.save(page.first)
-            assertEquals(listOf(PhoneSelection.Chosen(page.ids.take(4))), page.sentSelections())
+            assertEquals(listOf(PhoneSelection.Chosen(chosen)), page.sentSelections())
         }
     }
 
@@ -149,8 +157,8 @@ class PhonesViewModelTest {
 
     @Test
     fun aPhoneWithOnlyCodesThisPhoneLacksShowsAnEmptyListNotAllCodes() {
-        val page = Page(unseen = listOf(SERVER_ONLY_ID)) { emptyList() }
-        assertEquals(PhoneCodesDraft(all = false, codeIds = emptyList()), page.shown(page.first))
+        val page = Page(unseen = listOf(SERVER_ONLY_ID)) { listOf(SERVER_ONLY_ID) }
+        assertEquals(PhoneCodesDraft(all = false, codeIds = listOf(SERVER_ONLY_ID)), page.shown(page.first))
         assertFalse(page.differs(page.first))
 
         page.save(page.first)
@@ -365,7 +373,7 @@ class PhonesViewModelTest {
 
     @Test
     fun savingAllCodesForgetsTheCodesThisPhoneLacksEvenWhenTheReadFails() {
-        val page = Page(unseen = listOf(SERVER_ONLY_ID)) { it.take(1) }
+        val page = Page(unseen = listOf(SERVER_ONLY_ID)) { it.take(1) + SERVER_ONLY_ID }
         page.model.setAllCodes(page.first, true)
         page.core.readFails = true
         page.save(page.first)
@@ -374,8 +382,8 @@ class PhonesViewModelTest {
     }
 
     @Test
-    fun savingAListKeepsTheCodesThisPhoneLacks() {
-        val page = Page(unseen = listOf(SERVER_ONLY_ID)) { it.take(1) }
+    fun savingAListKeepsTheCodesThisPhoneLacksInTheirPlace() {
+        val page = Page(unseen = listOf(SERVER_ONLY_ID)) { listOf(SERVER_ONLY_ID) + it.take(1) }
         page.tick(page.first, page.ids[1])
         page.core.readFails = true
         page.save(page.first)
@@ -383,7 +391,7 @@ class PhonesViewModelTest {
         assertEquals(listOf(SERVER_ONLY_ID), page.phone(page.first).codesNotOnThisPhone)
 
         val inTheCore = blocking { page.fake.phones() }.single { it.id == page.first }
-        assertEquals(page.ids.take(2), inTheCore.codeIds)
+        assertEquals(listOf(SERVER_ONLY_ID) + page.ids.take(2), inTheCore.codeIds)
         assertEquals(listOf(SERVER_ONLY_ID), inTheCore.codesNotOnThisPhone)
     }
 
@@ -604,7 +612,7 @@ class PhonesViewModelTest {
     }
 
     @Test
-    fun aDraftLeftWithTheStoredCodesReturnsToTheirOrderAndNoLongerDiffers() {
+    fun aDraftLeftWithTheStoredCodesKeepsItsNewOrderAndStillDiffers() {
         val page = Page { it.take(2) }
         page.model.removeCode(page.first, page.ids[0])
         page.tick(page.first, page.ids[2], page.ids[0])
@@ -614,8 +622,27 @@ class PhonesViewModelTest {
         blocking { page.fake.deleteCode(page.ids[2]) }
         page.model.setAllCodes(page.second, true)
         page.save(page.second)
-        assertEquals(page.ids.take(2), page.shown(page.first).codeIds)
-        assertFalse(page.differs(page.first))
+        assertEquals(listOf(page.ids[1], page.ids[0]), page.shown(page.first).codeIds)
+        assertTrue(page.differs(page.first))
+    }
+
+    @Test
+    fun aKeptDraftStillHoldsTheCodesThisPhoneLacksAfterARead() {
+        val page = Page(unseen = listOf(SERVER_ONLY_ID)) { listOf(SERVER_ONLY_ID) + it.take(1) }
+        page.tick(page.first, page.ids[1])
+        page.reload()
+        assertEquals(listOf(SERVER_ONLY_ID) + page.ids.take(2), page.shown(page.first).codeIds)
+    }
+
+    @Test
+    fun aCodeThatIsNotOnTheAccountYetIsNotOffered() {
+        val page = Page { it.take(2) }
+        val codes = page.fake.codes()
+        val draft = CodeDraft("Local", "", randomOtpSecret(), OtpAlgorithm.SHA1, digits = 6, period = 30, logo = null, folderIds = emptyList())
+        blocking { page.fake.addCode(draft) }
+        page.reload()
+        assertEquals(codes.size + 1, page.fake.codes().size)
+        assertEquals(page.ids, page.state.accountCodes.map { it.id })
     }
 
     @Test

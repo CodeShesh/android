@@ -1,11 +1,6 @@
 package net.shesh.android.core.ffi
 
 import java.io.File
-import java.math.BigInteger
-import java.security.KeyPairGenerator
-import java.security.interfaces.ECPublicKey
-import java.security.spec.ECGenParameterSpec
-import java.util.Base64
 import java.util.UUID
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
@@ -192,9 +187,37 @@ class FfiCoreAccountTest {
         assertTrue(core.codeValues().containsKey(code.id))
     }
 
+    @Test
+    fun aSyncListsTheCodesInTheAccountsOrderWithTheNumbersItGives() = runBlocking {
+        val core = newCore().apply { createVault(password) }
+        val (first, second) = List(2) { UUID.randomUUID().toString() }
+        val withheld = UUID.randomUUID().toString()
+        val secrets = mapOf(first to randomOtpSecret(), second to randomOtpSecret())
+        fun listed(id: String, position: Int?) =
+            """{"id":"$id","label":"$id","secret_base32":"${secrets[id]}","updated_at":1,"revision":1${position?.let { ",\"position\":$it" }.orEmpty()}}"""
+        var answer = """{"credentials":[${listed(first, 1)},${listed(second, 3)}],"withheld_ids":["$withheld"]}"""
+        link(core) { request ->
+            if (!request.url.endsWith(SYNC_ROUTE)) throw HttpException.Unreachable()
+            val deviceKey = SealedAnswers.deviceKeyIn(host.sent.first { it.url.endsWith(INIT_ROUTE) })
+            SealedAnswers.seal(request, SYNC_ROUTE, deviceKey, core.installId(), answer)
+        }
+        suspend fun numbersAfterASync(): List<Pair<String, Int?>> {
+            assertEquals(emptyList<String>(), core.sync(forced = true).errors)
+            return core.snapshot.value?.codes.orEmpty().map { it.label to it.position }
+        }
+
+        assertEquals(listOf(first to 1, second to 3), numbersAfterASync())
+
+        answer = """{"credentials":[${listed(second, 1)},${listed(first, 2)}]}"""
+        assertEquals(listOf(second to 1, first to 2), numbersAfterASync())
+
+        answer = """{"credentials":[${listed(second, null)},${listed(first, null)}]}"""
+        assertEquals(listOf(second to null, first to null), numbersAfterASync())
+    }
+
     private suspend fun link(core: FfiCore, otherwise: (HttpRequest) -> HttpResponse) {
         val linkAnswer = """{"connected":true,"access_token":"${randomPassword()}","user_id":"${UUID.randomUUID()}",""" +
-            """"transport_server_public_key":"${serverPublicKey()}"}"""
+            """"transport_server_public_key":"${SealedAnswers.newPublicKey()}"}"""
         host.answer = { request ->
             when {
                 request.url.endsWith(INIT_ROUTE) -> ok(initAnswer())
@@ -204,17 +227,6 @@ class FfiCoreAccountTest {
         }
         core.linkStart(SERVER)
         assertEquals(LinkProgress.Approved, core.linkPoll())
-    }
-
-    private fun serverPublicKey(): String {
-        val pair = KeyPairGenerator.getInstance(EC).apply { initialize(ECGenParameterSpec(P256)) }.generateKeyPair()
-        val point = (pair.public as ECPublicKey).w
-        val uncompressed = byteArrayOf(UNCOMPRESSED_POINT) + point.affineX.fixed() + point.affineY.fixed()
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(uncompressed)
-    }
-
-    private fun BigInteger.fixed(): ByteArray = toByteArray().takeLast(COORDINATE_BYTES).toByteArray().let {
-        ByteArray(COORDINATE_BYTES - it.size) + it
     }
 
     private suspend fun failureOf(block: suspend () -> Unit): String? = try {
@@ -255,9 +267,5 @@ class FfiCoreAccountTest {
         const val LABEL = "Locked"
         const val DIGITS = 6
         const val PERIOD = 30
-        const val EC = "EC"
-        const val P256 = "secp256r1"
-        const val UNCOMPRESSED_POINT: Byte = 4
-        const val COORDINATE_BYTES = 32
     }
 }

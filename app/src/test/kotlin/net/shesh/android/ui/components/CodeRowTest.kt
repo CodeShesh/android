@@ -84,11 +84,13 @@ class CodeRowTest {
         account: String = ACCOUNT,
         organizationTag: String? = null,
         warningTag: String? = null,
+        number: Int? = null,
     ) {
         CodeRow(
             label = label,
             account = account,
             logo = null,
+            number = number,
             code = code,
             nextCode = NEXT_DIGITS,
             secondsLeft = secondsLeft,
@@ -166,6 +168,51 @@ class CodeRowTest {
             .assertHeightIsAtLeast(ROW_MIN_HEIGHT)
         compose.onAllNodesWithText(groupCode(DIGITS), substring = true).assertCountEquals(0)
     }
+
+    @Test
+    fun theNumberIsReadBeforeTheNameAndARowWithoutOneStartsWithTheName() {
+        var number by mutableStateOf<Int?>(NUMBERS.last())
+        show { Row(label = SHORT, number = number) }
+        fun spoken() = row(SHORT).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(spoken().startsWith("${NUMBERS.last()}, $SHORT"))
+
+        number = null
+        compose.waitForIdle()
+        assertTrue(spoken().startsWith(SHORT))
+        compose.onAllNodesWithText(NUMBERS.last().toString(), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    private fun assertTheNumberStaysOnTheLogoBesideTheName(direction: LayoutDirection) {
+        var number by mutableStateOf(NUMBERS.first())
+        var fontScale by mutableStateOf(1f)
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                WithFontScale(fontScale) { SheshTheme(dark = false) { Column { Row(label = SHORT, number = number) } } }
+            }
+        }
+        listOf(1f, 2f).forEach { scale ->
+            NUMBERS.forEach { shown ->
+                fontScale = scale
+                number = shown
+                compose.waitForIdle()
+                val case = "$shown at font scale $scale"
+                val place = compose.onNodeWithText(shown.toString(), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val name = boundsOfText(SHORT)
+                val rowPlace = row(SHORT).fetchSemanticsNode().boundsInRoot
+                val toTheName = if (direction == LayoutDirection.Ltr) name.left - place.right else place.left - name.right
+                val fromTheEdge = if (direction == LayoutDirection.Ltr) place.left - rowPlace.left else rowPlace.right - place.right
+                assertTrue("$case: beside the name", toTheName > 0)
+                assertTrue("$case: inside the row", fromTheEdge > 0 && place.top >= rowPlace.top)
+                assertFalse("$case: cut", isCut(shown.toString()))
+            }
+        }
+    }
+
+    @Test
+    fun theNumberStaysOnTheLogoBesideTheName() = assertTheNumberStaysOnTheLogoBesideTheName(LayoutDirection.Ltr)
+
+    @Test
+    fun theNumberStaysOnTheLogoBesideTheNameRightToLeft() = assertTheNumberStaysOnTheLogoBesideTheName(LayoutDirection.Rtl)
 
     @Test
     fun timeLeftIsReadWithTheRowAndNeverAnnouncedOnItsOwn() {
@@ -385,6 +432,7 @@ class CodeRowTest {
     }
 
     private companion object {
+        val NUMBERS = listOf(7, 42, 128)
         const val SHORT = "Google"
         const val LONG = "A very long service name that can never fit beside the digits on a narrow phone screen"
         const val ACCOUNT = "dana@example.com"

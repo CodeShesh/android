@@ -19,6 +19,7 @@ data class Code(
     val onAccount: Boolean,
     val syncErrorCode: String?,
     val serverId: String? = null,
+    val position: Int? = null,
 )
 
 data class CodeValue(val current: String, val next: String, val secondsLeft: Int, val period: Int)

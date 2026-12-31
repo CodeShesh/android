@@ -223,6 +223,26 @@ class PhonesScreenTest {
     }
 
     @Test
+    fun aCodeThatIsNotOnThisPhoneKeepsItsPlaceInTheNumbersAndIsNotShown() {
+        val mixed = phone.copy(codeIds = listOf(DANA, ELSEWHERE, NAMED_ONLY), codesNotOnThisPhone = listOf(ELSEWHERE))
+        show(PhonesUiState(phones = listOf(mixed), accountCodes = mailCodes))
+        assertEquals("1", textsInTheChipOf(DANA_ACCOUNT).first())
+        assertEquals("3", textsInTheChipOf(HARBOR).first())
+        compose.onAllNodes(hasContentDescription(text(R.string.phones_chip_remove, ""), substring = true)).assertCountEquals(2)
+
+        change(state.copy(dialog = PhoneDialog.Codes(PHONE_ID)))
+        compose.onAllNodesWithText(context.resources.getQuantityString(R.plurals.phones_codes_chosen_count, 2, 2)).assertCountEquals(1)
+    }
+
+    @Test
+    fun theCodesOfferedToAPhoneShowNoNumber() {
+        val numbered = mailCodes.mapIndexed { index, code -> code.copy(position = FIRST_NUMBER + index) }
+        show(PhonesUiState(phones = listOf(phone.copy(codeIds = emptyList())), accountCodes = numbered, dialog = PhoneDialog.Codes(PHONE_ID)))
+        compose.onNode(tick(DANA_ACCOUNT)).assertExists()
+        numbered.forEach { compose.onAllNodesWithText(it.position.toString(), useUnmergedTree = true).assertCountEquals(0) }
+    }
+
+    @Test
     fun theRemoveControlNamesItsCodeAndRemovesOnlyThatOne() {
         val removed = mutableListOf<Pair<String, String>>()
         show(
@@ -272,8 +292,10 @@ class PhonesScreenTest {
         val saved = mutableListOf<String>()
         show(editedPhone.copy(drafts = emptyMap()), actions.copy(onSaveCodes = saved::add))
         compose.onAllNodes(button(R.string.phones_save_changes)).assertCountEquals(0)
-        change(editedPhone.copy(drafts = mapOf(PHONE_ID to PhoneCodesDraft(all = false, codeIds = listOf(NOA, DANA)))))
+        change(editedPhone.copy(drafts = mapOf(PHONE_ID to PhoneCodesDraft(all = false, codeIds = listOf(DANA, NOA)))))
         compose.onAllNodes(button(R.string.phones_save_changes)).assertCountEquals(0)
+        change(editedPhone.copy(drafts = mapOf(PHONE_ID to PhoneCodesDraft(all = false, codeIds = listOf(NOA, DANA)))))
+        compose.onAllNodes(button(R.string.phones_save_changes)).assertCountEquals(1)
         change(editedPhone)
         compose.onNode(button(R.string.phones_save_changes)).performScrollTo().assertIsEnabled().performClick()
         assertEquals(listOf(PHONE_ID), saved)
@@ -383,7 +405,7 @@ class PhonesScreenTest {
     fun codesThatAreNotOnThisPhoneAreCountedInsteadOfSayingThereAreNone() {
         val elsewhere = listOf("code-elsewhere-1", "code-elsewhere-2")
         val note = context.resources.getQuantityString(R.plurals.phones_codes_not_here, elsewhere.size, elsewhere.size)
-        show(PhonesUiState(phones = listOf(phone.copy(codeIds = emptyList(), codesNotOnThisPhone = elsewhere)), accountCodes = mailCodes))
+        show(PhonesUiState(phones = listOf(phone.copy(codeIds = elsewhere, codesNotOnThisPhone = elsewhere)), accountCodes = mailCodes))
         compose.onAllNodesWithText(note).assertCountEquals(1)
         compose.onAllNodesWithText(text(R.string.phones_no_codes_associated)).assertCountEquals(0)
         compose.onAllNodes(button(R.string.phones_edit_codes)).assertCountEquals(1)
@@ -666,6 +688,8 @@ class PhonesScreenTest {
         const val DANA = "code-dana"
         const val NOA = "code-noa"
         const val NAMED_ONLY = "code-harbor"
+        const val ELSEWHERE = "code-elsewhere"
+        const val FIRST_NUMBER = 41
         const val MAIL = "Nordvale Mail"
         const val HARBOR = "Blue Harbor"
         const val DANA_ACCOUNT = "dana@example.com"

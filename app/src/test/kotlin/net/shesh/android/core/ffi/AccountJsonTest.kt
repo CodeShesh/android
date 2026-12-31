@@ -56,19 +56,19 @@ class AccountJsonTest {
 
     @Test
     fun codesOfOtherDevicesSurviveAnEditOfThisPhonesChoice() {
-        val phone = PhoneCodeIds.view(phoneListing("$SERVER_A,$SERVER_OTHER"), localByServerId)
-        assertEquals(listOf(LOCAL_A), phone.codeIds)
+        val phone = PhoneCodeIds.view(phoneListing("$SERVER_OTHER,$SERVER_A"), localByServerId)
+        assertEquals(listOf(SERVER_OTHER, LOCAL_A), phone.codeIds)
         assertEquals(listOf(SERVER_OTHER), phone.codesNotOnThisPhone)
 
-        val csv = PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(LOCAL_B)), serverIdByLocal, phone.codesNotOnThisPhone)
-        assertEquals("$SERVER_B,$SERVER_OTHER", csv)
+        val csv = PhoneCodeIds.csv(PhoneSelection.Chosen(phone.codeIds.orEmpty() + LOCAL_B), serverIdByLocal, phone.codesNotOnThisPhone)
+        assertEquals("$SERVER_OTHER,$SERVER_A,$SERVER_B", csv)
     }
 
     @Test
     fun aListOfOnlyUnseenCodesStaysWhenNothingIsChosenHere() {
         val phone = PhoneCodeIds.view(phoneListing(SERVER_OTHER), localByServerId)
-        assertEquals(emptyList<String>(), phone.codeIds)
-        assertEquals(SERVER_OTHER, PhoneCodeIds.csv(PhoneSelection.Chosen(emptyList()), serverIdByLocal, phone.codesNotOnThisPhone))
+        assertEquals(listOf(SERVER_OTHER), phone.codeIds)
+        assertEquals(SERVER_OTHER, PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(SERVER_OTHER)), serverIdByLocal, phone.codesNotOnThisPhone))
     }
 
     @Test

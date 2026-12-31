@@ -50,7 +50,7 @@ data class PhonesUiState(
     fun differs(phone: Phone): Boolean {
         val shown = codesOf(phone)
         if (shown.all != (phone.codeIds == null)) return true
-        return !shown.all && shown.codeIds.toSet() != phone.codeIds.orEmpty().toSet()
+        return !shown.all && shown.codeIds != phone.codeIds.orEmpty()
     }
 }
 
@@ -172,7 +172,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
         if (current.working || phone == null) {
             current
         } else {
-            val draft = change(current.codesOf(phone)).inStoredOrderOf(phone)
+            val draft = change(current.codesOf(phone))
             current.copy(drafts = current.drafts + (phoneId to draft), saveErrors = current.saveErrors - phoneId)
         }
     }
@@ -193,11 +193,6 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
 }
 
 private fun PhoneCodesDraft.without(codeId: String) = copy(codeIds = codeIds.filter { it != codeId })
-
-private fun PhoneCodesDraft.inStoredOrderOf(phone: Phone): PhoneCodesDraft {
-    val stored = phone.codeIds
-    return if (stored != null && stored.toSet() == codeIds.toSet()) copy(codeIds = stored) else this
-}
 
 private fun PhoneCodesDraft.toSelection(): PhoneSelection = if (all) PhoneSelection.All else PhoneSelection.Chosen(codeIds)
 
@@ -229,7 +224,7 @@ private fun PhonesUiState.withRead(read: List<Phone>, codes: List<Code>): Phones
         is PhoneDialog.RevealPin -> dialog.phone.id in enabled
     }
     val kept = drafts.filterKeys { it in unchanged }.mapValues { (id, draft) ->
-        draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds }).inStoredOrderOf(unchanged.getValue(id))
+        draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds || it in unchanged.getValue(id).codesNotOnThisPhone })
     }
     return copy(
         phones = read,

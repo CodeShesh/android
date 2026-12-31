@@ -623,6 +623,7 @@ private fun CodeListItem(
         label = code.label,
         account = code.account,
         logo = code.logo,
+        number = code.position,
         code = row.value?.current,
         nextCode = row.value?.next,
         secondsLeft = row.value?.secondsLeft ?: code.period,

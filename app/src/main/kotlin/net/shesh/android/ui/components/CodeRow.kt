@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +52,7 @@ import kotlin.math.roundToInt
 
 private const val RING_STEP_MILLIS = 400
 private const val RING_COLOR_MILLIS = 300
-private const val RING_MAX_FONT_SCALE = 1.5f
+private const val FIXED_SLOT_MAX_FONT_SCALE = 1.5f
 private const val RING_START_ANGLE = -90f
 private const val FULL_TURN = 360f
 private const val DESCRIPTION_SEPARATOR = ", "
@@ -61,12 +64,18 @@ private val DoneGlyph = 16.dp
 private val AccountTagGap = 8.dp
 private val SlotGap = 12.dp
 private val StackedCodeGap = 4.dp
+private val NumberSize = 17.dp
+private val NumberText = 10.dp
+private val NumberSidePadding = 4.dp
+private val NumberOutline = 1.5.dp
+private val NumberAboveLogo = 4.dp
+private val NumberBesideLogo = 5.dp
 private const val NAME_FLOOR_IN_FONT_SIZES = 4
 
 private enum class RowSlot { CHECK, TILE, NAME, DIGITS, UNDER, RING }
 
 @Composable
-private fun ringScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, RING_MAX_FONT_SCALE)
+private fun fixedSlotScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, FIXED_SLOT_MAX_FONT_SCALE)
 
 @Composable
 fun CountdownRing(
@@ -90,7 +99,7 @@ fun CountdownRing(
         animationSpec = tween(RING_COLOR_MILLIS),
     )
     val trackColor = colors.fill2
-    val scale = ringScale()
+    val scale = fixedSlotScale()
     val textSize = with(LocalDensity.current) { (RingText * scale).toSp() }
     Box(
         modifier = modifier
@@ -125,7 +134,7 @@ fun CountdownRing(
 @Composable
 private fun CopiedMark(modifier: Modifier = Modifier) {
     val colors = SheshTheme.colors
-    val scale = ringScale()
+    val scale = fixedSlotScale()
     Box(
         modifier = modifier
             .size(RingSize * scale)
@@ -134,6 +143,33 @@ private fun CopiedMark(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(imageVector = SheshIcons.Check, contentDescription = null, modifier = Modifier.size(DoneGlyph * scale), tint = colors.onAccent)
+    }
+}
+
+@Composable
+private fun CodeNumber(number: Int, modifier: Modifier = Modifier) {
+    val colors = SheshTheme.colors
+    val shape = SheshTheme.shapes.pill
+    val scale = fixedSlotScale()
+    val textSize = with(LocalDensity.current) { (NumberText * scale).toSp() }
+    Box(
+        modifier = modifier
+            .offset(x = NumberBesideLogo + NumberOutline, y = -(NumberAboveLogo + NumberOutline))
+            .background(colors.onAccent, shape)
+            .padding(NumberOutline)
+            .background(colors.accent, shape)
+            .height(NumberSize * scale)
+            .widthIn(min = NumberSize * scale)
+            .padding(horizontal = NumberSidePadding * scale),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = number.toString(),
+            style = SheshTheme.type.codeNumber.copy(fontSize = textSize),
+            color = colors.onAccent,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
@@ -204,6 +240,7 @@ fun CodeRow(
     period: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    number: Int? = null,
     onLongClick: (() -> Unit)? = null,
     clickLabel: String? = null,
     longClickLabel: String? = null,
@@ -223,6 +260,7 @@ fun CodeRow(
     val spokenCode = code?.let { stringResource(R.string.a11y_code_value, spokenDigits(it)) }
     val spokenTimeLeft = pluralStringResource(R.plurals.a11y_code_seconds_left, secondsLeft, secondsLeft)
     val description = listOfNotNull(
+        number?.toString(),
         label,
         account.takeIf { it.isNotBlank() },
         organizationTag,
@@ -256,7 +294,10 @@ fun CodeRow(
         Layout(
             content = {
                 if (selecting) SelectionCheck(checked = selected, modifier = Modifier.layoutId(RowSlot.CHECK))
-                BrandSlot(logo = logo, label = label, modifier = Modifier.layoutId(RowSlot.TILE))
+                Box(modifier = Modifier.layoutId(RowSlot.TILE)) {
+                    BrandSlot(logo = logo, label = label)
+                    if (number != null) CodeNumber(number = number, modifier = Modifier.align(Alignment.TopEnd))
+                }
                 Column(modifier = Modifier.layoutId(RowSlot.NAME), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(text = label, style = type.rowName, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     AccountLine(

@@ -688,6 +688,7 @@ class FfiCore(
                 onAccount = it.serverId != null,
                 syncErrorCode = it.rejected.firstOrNull()?.code,
                 serverId = it.serverId,
+                position = it.position?.toInt(),
             )
         },
         folders = data.folders.map { Folder(it.id, it.name) },
