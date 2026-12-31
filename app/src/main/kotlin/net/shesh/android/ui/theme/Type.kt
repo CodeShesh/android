@@ -58,6 +58,7 @@ data class SheshTypography(
     val codeNext: TextStyle = heebo(12f, FontWeight.Normal, lineHeight = 1.15f).tabular(),
     val codeNote: TextStyle = heebo(12f, FontWeight.SemiBold, lineHeight = 1.15f),
     val ringSeconds: TextStyle = heebo(11f, FontWeight.SemiBold).tabular(),
+    val codeNumber: TextStyle = heebo(10f, FontWeight.Bold).tabular(),
     val settingLabel: TextStyle = heebo(15.5f, FontWeight.Medium),
     val topicLabel: TextStyle = heebo(16f, FontWeight.Medium),
     val settingDescription: TextStyle = heebo(12.5f, FontWeight.Normal, lineHeight = 1.4f),

@@ -414,7 +414,9 @@ private fun PhoneCodesList(
     actions: PhonesActions,
 ) {
     val spacing = SheshTheme.spacing
-    val notHere = phone.codesNotOnThisPhone.size
+    val codesHere = accountCodes.associateBy { it.serverId }
+    val numberedCodesHere = codeIds.withIndex().filter { (_, id) -> id in codesHere }
+    val notHere = codeIds.size - numberedCodesHere.size
     val unnamed = stringResource(R.string.phones_unnamed_code)
     Column(
         modifier = Modifier
@@ -422,18 +424,18 @@ private fun PhoneCodesList(
             .padding(start = spacing.rowInset, end = spacing.md, top = spacing.md, bottom = spacing.xs),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        if (codeIds.isNotEmpty()) {
+        if (numberedCodesHere.isNotEmpty()) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                codeIds.forEachIndexed { index, id ->
-                    val code = accountCodes.firstOrNull { it.id == id }
+                numberedCodesHere.forEach { (index, id) ->
+                    val code = codesHere.getValue(id)
                     CodeChip(
                         position = index + 1,
-                        label = code?.label?.ifBlank { unnamed } ?: unnamed,
-                        account = code?.account.orEmpty(),
+                        label = code.label.ifBlank { unnamed },
+                        account = code.account,
                         enabled = editable,
                         onRemove = { actions.onRemoveCode(phone.id, id) },
                     )
@@ -442,7 +444,7 @@ private fun PhoneCodesList(
         }
         if (notHere > 0) {
             CodesNotHereNote(count = notHere)
-        } else if (codeIds.isEmpty()) {
+        } else if (numberedCodesHere.isEmpty()) {
             Text(
                 text = stringResource(R.string.phones_no_codes_associated),
                 modifier = Modifier.padding(top = spacing.xs),
@@ -581,7 +583,8 @@ private fun PhoneCodesSheet(
     val type = SheshTheme.type
     val unnamed = stringResource(R.string.phones_unnamed_code)
     val chosen = state.codesOf(phone).codeIds
-    val notHere = phone.codesNotOnThisPhone.size
+    val chosenHere = state.accountCodes.count { it.serverId in chosen }
+    val notHere = chosen.size - chosenHere
     SheshBottomSheet(onDismissRequest = actions.onDismiss) {
         SheetHeadRow(
             title = stringResource(R.string.phones_codes_title, phone.number.ltrIsolated()),
@@ -612,7 +615,7 @@ private fun PhoneCodesSheet(
             )
         } else {
             Text(
-                text = pluralStringResource(R.plurals.phones_codes_chosen_count, chosen.size, chosen.size),
+                text = pluralStringResource(R.plurals.phones_codes_chosen_count, chosenHere, chosenHere),
                 modifier = Modifier.padding(start = spacing.rowInset, end = spacing.rowInset, top = spacing.md),
                 style = type.sectionLabel,
                 color = colors.ink2,
@@ -622,9 +625,9 @@ private fun PhoneCodesSheet(
                     CodeChoiceRow(
                         code = code,
                         label = code.label.ifBlank { unnamed },
-                        checked = code.id in chosen,
+                        checked = code.serverId in chosen,
                         enabled = !state.working,
-                        onToggle = { actions.onToggleCode(code.id) },
+                        onToggle = { code.serverId?.let(actions.onToggleCode) },
                     )
                 }
             }

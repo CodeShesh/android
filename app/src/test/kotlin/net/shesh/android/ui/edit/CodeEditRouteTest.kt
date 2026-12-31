@@ -115,7 +115,7 @@ class CodeEditRouteTest {
         val stored = blocking { core.phones() }
         assertEquals(listOf(first, second), stored.map { it.number })
         stored.forEach { phone ->
-            assertEquals(heldBefore.getValue(phone.number) + added.id, phone.codeIds)
+            assertEquals(heldBefore.getValue(phone.number) + core.code(ADDED_LABEL).serverId, phone.codeIds)
         }
         assertTrue(heldBefore.values.all { it.size == 1 })
     }

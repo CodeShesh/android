@@ -42,6 +42,17 @@ class FakeCoreTest {
     }
 
     @Test
+    fun codesAssignedTogetherAreAddedInTheOrderTheyWereChosen() {
+        val core = unlockedFakeCore(FakeScenario.PHONES_HOLD_CHOSEN_CODES)
+        val phone = blocking { core.phones() }.first()
+        val held = phone.codeIds.orEmpty()
+        val chosen = core.codes().filter { it.onAccount && it.serverId !in held }.take(2).reversed()
+        assertEquals(2, chosen.size)
+        blocking { core.bulkApply(BulkAction.ASSIGN_PHONE, chosen.map { it.id }, phone.id) }
+        assertEquals(held + chosen.map { it.serverId }, blocking { core.phones() }.first { it.id == phone.id }.codeIds)
+    }
+
+    @Test
     fun leavingTheScreenDuringASyncStillFinishesTheSync() = runTest {
         val core = FakeCore(latencyMillis = SYNC_LATENCY_MILLIS).apply {
             applyScenario(FakeScenario.LINKED)

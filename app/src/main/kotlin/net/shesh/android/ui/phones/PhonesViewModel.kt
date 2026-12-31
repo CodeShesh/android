@@ -50,7 +50,7 @@ data class PhonesUiState(
     fun differs(phone: Phone): Boolean {
         val shown = codesOf(phone)
         if (shown.all != (phone.codeIds == null)) return true
-        return !shown.all && shown.codeIds.toSet() != phone.codeIds.orEmpty().toSet()
+        return !shown.all && shown.codeIds != phone.codeIds.orEmpty()
     }
 }
 
@@ -97,7 +97,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
         _state.update { it.copy(saveErrors = it.saveErrors - phoneId) }
         launchBusy(::setLoadError) {
             try {
-                core.setPhoneCodes(phone, selection)
+                core.setPhoneCodes(phoneId, selection)
                 _state.update { it.withSaved(phoneId, selection) }
             } catch (e: CoreException) {
                 _state.update { it.copy(saveErrors = it.saveErrors + (phoneId to e.code)) }
@@ -172,7 +172,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
         if (current.working || phone == null) {
             current
         } else {
-            val draft = change(current.codesOf(phone)).inStoredOrderOf(phone)
+            val draft = change(current.codesOf(phone))
             current.copy(drafts = current.drafts + (phoneId to draft), saveErrors = current.saveErrors - phoneId)
         }
     }
@@ -194,20 +194,12 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
 
 private fun PhoneCodesDraft.without(codeId: String) = copy(codeIds = codeIds.filter { it != codeId })
 
-private fun PhoneCodesDraft.inStoredOrderOf(phone: Phone): PhoneCodesDraft {
-    val stored = phone.codeIds
-    return if (stored != null && stored.toSet() == codeIds.toSet()) copy(codeIds = stored) else this
-}
-
 private fun PhoneCodesDraft.toSelection(): PhoneSelection = if (all) PhoneSelection.All else PhoneSelection.Chosen(codeIds)
 
 private fun Phone.holding(selection: PhoneSelection): Phone = when (selection) {
-    PhoneSelection.All -> copy(codeIds = null, codesNotOnThisPhone = emptyList())
+    PhoneSelection.All -> copy(codeIds = null)
     is PhoneSelection.Chosen -> copy(codeIds = selection.codeIds)
 }
-
-private fun Phone.hasAssignmentOf(other: Phone): Boolean =
-    codeIds == other.codeIds && codesNotOnThisPhone == other.codesNotOnThisPhone
 
 private fun PhonesUiState.withoutDialog() = copy(dialog = PhoneDialog.None, errorCode = null)
 
@@ -220,8 +212,8 @@ private fun PhonesUiState.withSaved(phoneId: String, selection: PhoneSelection) 
 private fun PhonesUiState.withRead(read: List<Phone>, codes: List<Code>): PhonesUiState {
     val shownBefore = phones.associateBy { it.id }
     val enabled = read.filterNot { it.isDisabled }.associateBy { it.id }
-    val unchanged = enabled.filter { (id, phone) -> shownBefore[id]?.hasAssignmentOf(phone) == true }
-    val accountCodeIds = codes.map { it.id }.toSet()
+    val unchanged = enabled.filter { (id, phone) -> shownBefore[id]?.let { it.codeIds == phone.codeIds } == true }
+    val accountCodeIds = codes.mapNotNull { it.serverId }.toSet()
     val keepsDialog = when (dialog) {
         PhoneDialog.None -> true
         is PhoneDialog.Codes -> dialog.phoneId in unchanged
@@ -229,7 +221,7 @@ private fun PhonesUiState.withRead(read: List<Phone>, codes: List<Code>): Phones
         is PhoneDialog.RevealPin -> dialog.phone.id in enabled
     }
     val kept = drafts.filterKeys { it in unchanged }.mapValues { (id, draft) ->
-        draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds }).inStoredOrderOf(unchanged.getValue(id))
+        draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds || it in unchanged.getValue(id).codeIds.orEmpty() })
     }
     return copy(
         phones = read,

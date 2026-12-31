@@ -9,9 +9,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccountJsonTest {
-    private val localByServerId = mapOf(SERVER_A to LOCAL_A, SERVER_B to LOCAL_B)
-    private val serverIdByLocal = localByServerId.entries.associate { (server, local) -> local to server }
-
     @Test
     fun theAccountIsReadAndUnknownFieldsAreIgnored() {
         val account = AccountJsonFormat.account(
@@ -42,50 +39,22 @@ class AccountJsonTest {
               {"id":"p2","phone_e164":"+15555550101","totp_credential_ids":""},
               {"id":"p3","phone_e164":"+15555550102","is_disabled":true,"totp_credential_ids":"$SERVER_A"}
             ]""",
-        ).map { PhoneCodeIds.view(it, localByServerId) }
+        ).map(PhoneCodeIds::view)
         assertNull(phones[0].codeIds)
         assertTrue(phones[0].isPrimary)
         assertEquals(emptyList<String>(), phones[1].codeIds)
-        assertEquals(listOf(LOCAL_A), phones[2].codeIds)
+        assertEquals(listOf(SERVER_A), phones[2].codeIds)
         assertTrue(phones[2].isDisabled)
         assertFalse(phones[1].isVerified)
 
-        assertNull(PhoneCodeIds.csv(PhoneSelection.All, serverIdByLocal, emptyList()))
-        assertEquals(SERVER_A, PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(LOCAL_A)), serverIdByLocal, emptyList()))
+        assertNull(PhoneCodeIds.csv(PhoneSelection.All))
+        assertEquals("", PhoneCodeIds.csv(PhoneSelection.Chosen(emptyList())))
+        assertEquals("$SERVER_B,$SERVER_A", PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(SERVER_B, SERVER_A))))
     }
-
-    @Test
-    fun codesOfOtherDevicesSurviveAnEditOfThisPhonesChoice() {
-        val phone = PhoneCodeIds.view(phoneListing("$SERVER_A,$SERVER_OTHER"), localByServerId)
-        assertEquals(listOf(LOCAL_A), phone.codeIds)
-        assertEquals(listOf(SERVER_OTHER), phone.codesNotOnThisPhone)
-
-        val csv = PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(LOCAL_B)), serverIdByLocal, phone.codesNotOnThisPhone)
-        assertEquals("$SERVER_B,$SERVER_OTHER", csv)
-    }
-
-    @Test
-    fun aListOfOnlyUnseenCodesStaysWhenNothingIsChosenHere() {
-        val phone = PhoneCodeIds.view(phoneListing(SERVER_OTHER), localByServerId)
-        assertEquals(emptyList<String>(), phone.codeIds)
-        assertEquals(SERVER_OTHER, PhoneCodeIds.csv(PhoneSelection.Chosen(emptyList()), serverIdByLocal, phone.codesNotOnThisPhone))
-    }
-
-    @Test
-    fun aCodeNotYetOnTheAccountIsNotSent() {
-        val csv = PhoneCodeIds.csv(PhoneSelection.Chosen(listOf(LOCAL_A, LOCAL_UNSYNCED)), serverIdByLocal, emptyList())
-        assertEquals(SERVER_A, csv)
-    }
-
-    private fun phoneListing(ids: String) = AccountJsonFormat.phones("""[{"id":"p1","phone_e164":"+15555550100","totp_credential_ids":"$ids"}]""").single()
 
     private companion object {
         const val EMAIL = "someone@example.com"
         const val SERVER_A = "7f9c1e1a-0000-4000-8000-00000000000a"
         const val SERVER_B = "7f9c1e1a-0000-4000-8000-00000000000b"
-        const val SERVER_OTHER = "7f9c1e1a-0000-4000-8000-00000000000c"
-        const val LOCAL_A = "local-a"
-        const val LOCAL_B = "local-b"
-        const val LOCAL_UNSYNCED = "local-unsynced"
     }
 }

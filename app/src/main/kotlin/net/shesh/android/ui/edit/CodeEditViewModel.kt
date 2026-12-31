@@ -98,7 +98,7 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
                 linked = linked,
             )
         }
-        if (linked && code?.onAccount == true) loadPhones()
+        code?.serverId?.takeIf { linked }?.let(::loadPhones)
         otpLink?.let(::fillFromLink)
     }
 
@@ -190,9 +190,9 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
     fun syncThenLoadPhones() = launchCore(::setBusy, ::setError) {
         accountSync.syncNow()
         val id = _state.value.codeId
-        val onAccount = core.snapshot.value?.codes?.firstOrNull { it.id == id }?.onAccount == true
-        _state.update { it.copy(onAccount = onAccount) }
-        if (onAccount) loadPhones()
+        val serverId = serverIdOf(id)
+        _state.update { it.copy(onAccount = serverId != null) }
+        serverId?.let(::loadPhones)
     }
 
     fun clearError() = _state.update { it.copy(errorCode = null) }
@@ -217,24 +217,20 @@ class CodeEditViewModel(private val core: SheshCore, private val accountSync: Ac
         }
     }
 
-    private fun loadPhones() = launchCore(::setBusy, ::setError) {
+    private fun loadPhones(serverId: String) = launchCore(::setBusy, ::setError) {
         val phones = core.phones()
-        val id = _state.value.codeId
-        _state.update { form ->
-            form.copy(
-                phones = phones,
-                phoneIds = phones.filter { phone -> id != null && (phone.codeIds == null || id in phone.codeIds) }.map { it.id }.toSet(),
-            )
-        }
+        _state.update { form -> form.copy(phones = phones, phoneIds = phones.filter { it.holds(serverId) }.map { it.id }.toSet()) }
     }
 
+    private fun serverIdOf(codeId: String?): String? = core.snapshot.value?.codes?.firstOrNull { it.id == codeId }?.serverId
+
+    private fun Phone.holds(serverId: String): Boolean = codeIds == null || serverId in codeIds
+
     private suspend fun savePhoneLinks(codeId: String, form: CodeFormUiState) {
-        val accountCodes = core.snapshot.value?.codes.orEmpty().filter { it.serverId != null }.map { it.id }
-        if (codeId !in accountCodes) return
+        val serverId = serverIdOf(codeId) ?: return
         form.phones.forEach { phone ->
-            val current = phone.codeIds ?: accountCodes
             val wanted = phone.id in form.phoneIds
-            if (wanted == (codeId in current)) return@forEach
+            if (wanted == phone.holds(serverId)) return@forEach
             val code = listOf(codeId)
             if (wanted) {
                 core.changePhoneCodes(phone.id, add = code, remove = emptyList())
