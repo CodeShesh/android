@@ -147,7 +147,7 @@ private fun CopiedMark(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CodeNumber(number: Int, modifier: Modifier = Modifier) {
+private fun CodeNumber(number: Int, modifier: Modifier) {
     val colors = SheshTheme.colors
     val shape = SheshTheme.shapes.pill
     val scale = fixedSlotScale()

@@ -50,23 +50,18 @@ internal object AccountJsonFormat {
 
 
 internal object PhoneCodeIds {
-    fun view(source: PhoneJson, localByServerId: Map<String, String>): Phone {
-        val serverIds = source.credentialIds?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
-        return Phone(
-            id = source.id,
-            number = source.number,
-            isPrimary = source.isPrimary,
-            hasPin = source.hasPin,
-            isVerified = source.isVerified == true,
-            isDisabled = source.isDisabled,
-            codeIds = serverIds?.map { localByServerId[it] ?: it },
-            codesNotOnThisPhone = serverIds.orEmpty().filterNot { it in localByServerId },
-        )
-    }
+    fun view(source: PhoneJson) = Phone(
+        id = source.id,
+        number = source.number,
+        isPrimary = source.isPrimary,
+        hasPin = source.hasPin,
+        isVerified = source.isVerified == true,
+        isDisabled = source.isDisabled,
+        codeIds = source.credentialIds?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() },
+    )
 
-    fun csv(selection: PhoneSelection, serverIdByLocal: Map<String, String>, codesNotOnThisPhone: List<String>): String? = when (selection) {
+    fun csv(selection: PhoneSelection): String? = when (selection) {
         PhoneSelection.All -> null
-        is PhoneSelection.Chosen ->
-            selection.codeIds.mapNotNull { id -> serverIdByLocal[id] ?: id.takeIf { it in codesNotOnThisPhone } }.distinct().joinToString(",")
+        is PhoneSelection.Chosen -> selection.codeIds.joinToString(",")
     }
 }

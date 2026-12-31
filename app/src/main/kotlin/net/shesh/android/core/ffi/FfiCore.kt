@@ -469,16 +469,10 @@ class FfiCore(
         refresh()
     }
 
-    override suspend fun phones(): List<Phone> {
-        val listed = AccountJsonFormat.phones(online { phonesList(it) })
-        val localByServerId = _snapshot.value?.codes.orEmpty().mapNotNull { code -> code.serverId?.let { it to code.id } }.toMap()
-        return listed.map { PhoneCodeIds.view(it, localByServerId) }
-    }
+    override suspend fun phones(): List<Phone> = AccountJsonFormat.phones(online { phonesList(it) }).map(PhoneCodeIds::view)
 
-    override suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection) {
-        val serverIdByLocal = _snapshot.value?.codes.orEmpty().mapNotNull { code -> code.serverId?.let { code.id to it } }.toMap()
-        val csv = PhoneCodeIds.csv(selection, serverIdByLocal, phone.codesNotOnThisPhone)
-        online { phoneSetCredentials(it, phone.id, csv) }
+    override suspend fun setPhoneCodes(phoneId: String, selection: PhoneSelection) {
+        online { phoneSetCredentials(it, phoneId, PhoneCodeIds.csv(selection)) }
     }
 
     override suspend fun changePhoneCodes(phoneId: String, add: List<String>, remove: List<String>) {

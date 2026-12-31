@@ -203,6 +203,7 @@ class CodeRowTest {
                 val fromTheEdge = if (direction == LayoutDirection.Ltr) place.left - rowPlace.left else rowPlace.right - place.right
                 assertTrue("$case: beside the name", toTheName > 0)
                 assertTrue("$case: inside the row", fromTheEdge > 0 && place.top >= rowPlace.top)
+                assertTrue("$case: over the logo", fromTheEdge < with(compose.density) { LOGO_END.toPx() })
                 assertFalse("$case: cut", isCut(shown.toString()))
             }
         }
@@ -455,6 +456,7 @@ class CodeRowTest {
         const val POP_DIRECTIONAL_ISOLATE = '\u2069'
         val ROW_MIN_HEIGHT = 68.dp
         val NARROW = 40.dp
+        val LOGO_END = 56.dp
         val NARROW_PHONE_LIST = 296.dp
         val TAG_ICON = 12.dp
         val TAG_ICON_GAP = 3.dp

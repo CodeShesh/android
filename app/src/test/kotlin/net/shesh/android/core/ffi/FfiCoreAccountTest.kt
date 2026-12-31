@@ -215,6 +215,28 @@ class FfiCoreAccountTest {
         assertEquals(listOf(second to null, first to null), numbersAfterASync())
     }
 
+    @Test
+    fun aPhoneListsTheSameCodesBeforeAndAfterTheyAreSyncedHere() = runBlocking {
+        val core = newCore().apply { createVault(password) }
+        val (synced, withheld) = List(2) { UUID.randomUUID().toString() }
+        val codes = """{"credentials":[{"id":"$synced","label":"$LABEL","secret_base32":"${randomOtpSecret()}","updated_at":1,"revision":1}]}"""
+        val phones = """[{"id":"${UUID.randomUUID()}","phone_e164":"+15555550100","totp_credential_ids":"$withheld,$synced"}]"""
+        link(core) { request ->
+            val deviceKey = SealedAnswers.deviceKeyIn(host.sent.first { it.url.endsWith(INIT_ROUTE) })
+            when {
+                request.url.endsWith(SYNC_ROUTE) -> SealedAnswers.seal(request, SYNC_ROUTE, deviceKey, core.installId(), codes)
+                request.url.endsWith(PHONES_ROUTE) -> SealedAnswers.seal(request, PHONES_ROUTE, deviceKey, core.installId(), phones)
+                else -> throw HttpException.Unreachable()
+            }
+        }
+        val before = core.phones()
+        assertEquals(listOf(withheld, synced), before.single().codeIds)
+
+        core.sync(forced = true)
+        assertEquals(listOf(synced), core.snapshot.value?.codes?.map { it.serverId })
+        assertEquals(before, core.phones())
+    }
+
     private suspend fun link(core: FfiCore, otherwise: (HttpRequest) -> HttpResponse) {
         val linkAnswer = """{"connected":true,"access_token":"${randomPassword()}","user_id":"${UUID.randomUUID()}",""" +
             """"transport_server_public_key":"${SealedAnswers.newPublicKey()}"}"""
@@ -260,6 +282,7 @@ class FfiCoreAccountTest {
         const val SUSPENDED_ANSWER = """{"detail":"account_suspended"}"""
         const val ACCOUNT_SUSPENDED = "account_suspended"
         const val CODES_LOCKED = "codes_locked"
+        const val PHONES_ROUTE = "/api/users/me/phones"
         const val SYNC_ROUTE = "/api/v1/android/sync"
         const val UPGRADE_REQUIRED: UShort = 426u
         const val EMPTY_JSON = "{}"

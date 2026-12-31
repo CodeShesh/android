@@ -414,8 +414,9 @@ private fun PhoneCodesList(
     actions: PhonesActions,
 ) {
     val spacing = SheshTheme.spacing
-    val notHere = phone.codesNotOnThisPhone.size
-    val numberedCodesHere = codeIds.withIndex().filterNot { (_, id) -> id in phone.codesNotOnThisPhone }
+    val codesHere = accountCodes.associateBy { it.serverId }
+    val numberedCodesHere = codeIds.withIndex().filter { (_, id) -> id in codesHere }
+    val notHere = codeIds.size - numberedCodesHere.size
     val unnamed = stringResource(R.string.phones_unnamed_code)
     Column(
         modifier = Modifier
@@ -430,11 +431,11 @@ private fun PhoneCodesList(
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 numberedCodesHere.forEach { (index, id) ->
-                    val code = accountCodes.firstOrNull { it.id == id }
+                    val code = codesHere.getValue(id)
                     CodeChip(
                         position = index + 1,
-                        label = code?.label?.ifBlank { unnamed } ?: unnamed,
-                        account = code?.account.orEmpty(),
+                        label = code.label.ifBlank { unnamed },
+                        account = code.account,
                         enabled = editable,
                         onRemove = { actions.onRemoveCode(phone.id, id) },
                     )
@@ -582,8 +583,8 @@ private fun PhoneCodesSheet(
     val type = SheshTheme.type
     val unnamed = stringResource(R.string.phones_unnamed_code)
     val chosen = state.codesOf(phone).codeIds
-    val chosenHere = state.accountCodes.count { it.id in chosen }
-    val notHere = phone.codesNotOnThisPhone.size
+    val chosenHere = state.accountCodes.count { it.serverId in chosen }
+    val notHere = chosen.size - chosenHere
     SheshBottomSheet(onDismissRequest = actions.onDismiss) {
         SheetHeadRow(
             title = stringResource(R.string.phones_codes_title, phone.number.ltrIsolated()),
@@ -624,9 +625,9 @@ private fun PhoneCodesSheet(
                     CodeChoiceRow(
                         code = code,
                         label = code.label.ifBlank { unnamed },
-                        checked = code.id in chosen,
+                        checked = code.serverId in chosen,
                         enabled = !state.working,
-                        onToggle = { actions.onToggleCode(code.id) },
+                        onToggle = { code.serverId?.let(actions.onToggleCode) },
                     )
                 }
             }

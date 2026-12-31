@@ -688,13 +688,13 @@ class FakeCore(
         return phones.toList()
     }
 
-    override suspend fun setPhoneCodes(phone: Phone, selection: PhoneSelection) {
+    override suspend fun setPhoneCodes(phoneId: String, selection: PhoneSelection) {
         work()
         phones.replaceAll {
             when {
-                it.id != phone.id -> it
+                it.id != phoneId -> it
                 selection is PhoneSelection.Chosen -> it.copy(codeIds = selection.codeIds)
-                else -> it.copy(codeIds = null, codesNotOnThisPhone = emptyList())
+                else -> it.copy(codeIds = null)
             }
         }
     }
@@ -707,14 +707,19 @@ class FakeCore(
     }
 
     private fun assign(phoneId: String, add: List<String>, remove: List<String>) {
+        val accountCodes = codes.filter { it.onAccount }.map(::serverIdOf)
         phones.replaceAll { phone ->
             when {
                 phone.id != phoneId -> phone
                 phone.codeIds == null && remove.isEmpty() -> phone
-                else -> phone.copy(codeIds = ((phone.codeIds ?: codes.filter { it.onAccount }.map { it.id }) + add - remove.toSet()).distinct())
+                else -> phone.copy(codeIds = ((phone.codeIds ?: accountCodes) + serverIdsOf(add) - serverIdsOf(remove).toSet()).distinct())
             }
         }
     }
+
+    private fun serverIdOf(code: Code): String = SERVER_ID_PREFIX + code.id
+
+    private fun serverIdsOf(ids: List<String>): List<String> = codes.filter { it.id in ids }.map(::serverIdOf)
 
     override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {
         work()
@@ -835,7 +840,7 @@ class FakeCore(
             lastSyncAt = clock() - 120_000,
         )
         phones = if (conditions.phonesHoldChosenCodes) {
-            val onAccount = codes.filter { it.onAccount && !it.isShared }.map { it.id }
+            val onAccount = codes.filter { it.onAccount && !it.isShared }.map(::serverIdOf)
             mutableListOf(
                 Phone(UUID.randomUUID().toString(), DEMO_PHONE_1, isPrimary = true, hasPin = true, isVerified = true, isDisabled = false, codeIds = onAccount.take(1)),
                 Phone(UUID.randomUUID().toString(), DEMO_PHONE_2, isPrimary = false, hasPin = true, isVerified = true, isDisabled = false, codeIds = onAccount.drop(1).take(1)),
@@ -889,7 +894,7 @@ class FakeCore(
 
     private fun codesAsTheAccountListsThem(): List<Code> {
         val (synced, local) = codes.partition { it.onAccount }
-        return synced.mapIndexed { index, code -> code.copy(serverId = SERVER_ID_PREFIX + code.id, position = index + 1) } +
+        return synced.mapIndexed { index, code -> code.copy(serverId = serverIdOf(code), position = index + 1) } +
             local.map { it.copy(serverId = null, position = null) }
     }
 

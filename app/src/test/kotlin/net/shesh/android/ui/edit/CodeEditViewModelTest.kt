@@ -63,8 +63,8 @@ class CodeEditViewModelTest {
 
         form.togglePhone(phone.id)
         form.saveAndSettle()
-        val accountCodes = requireNotNull(core.snapshot.value).codes.filter { it.onAccount }.map { it.id }
-        assertEquals(accountCodes - google.id, blocking { core.phones() }.first { it.id == phone.id }.codeIds)
+        val accountCodes = requireNotNull(core.snapshot.value).codes.mapNotNull { it.serverId }
+        assertEquals(accountCodes - google.serverId, blocking { core.phones() }.first { it.id == phone.id }.codeIds)
     }
 
     @Test

@@ -97,7 +97,7 @@ class PhonesViewModel(private val core: SheshCore) : ViewModel() {
         _state.update { it.copy(saveErrors = it.saveErrors - phoneId) }
         launchBusy(::setLoadError) {
             try {
-                core.setPhoneCodes(phone, selection)
+                core.setPhoneCodes(phoneId, selection)
                 _state.update { it.withSaved(phoneId, selection) }
             } catch (e: CoreException) {
                 _state.update { it.copy(saveErrors = it.saveErrors + (phoneId to e.code)) }
@@ -197,12 +197,9 @@ private fun PhoneCodesDraft.without(codeId: String) = copy(codeIds = codeIds.fil
 private fun PhoneCodesDraft.toSelection(): PhoneSelection = if (all) PhoneSelection.All else PhoneSelection.Chosen(codeIds)
 
 private fun Phone.holding(selection: PhoneSelection): Phone = when (selection) {
-    PhoneSelection.All -> copy(codeIds = null, codesNotOnThisPhone = emptyList())
+    PhoneSelection.All -> copy(codeIds = null)
     is PhoneSelection.Chosen -> copy(codeIds = selection.codeIds)
 }
-
-private fun Phone.hasAssignmentOf(other: Phone): Boolean =
-    codeIds == other.codeIds && codesNotOnThisPhone == other.codesNotOnThisPhone
 
 private fun PhonesUiState.withoutDialog() = copy(dialog = PhoneDialog.None, errorCode = null)
 
@@ -215,8 +212,8 @@ private fun PhonesUiState.withSaved(phoneId: String, selection: PhoneSelection) 
 private fun PhonesUiState.withRead(read: List<Phone>, codes: List<Code>): PhonesUiState {
     val shownBefore = phones.associateBy { it.id }
     val enabled = read.filterNot { it.isDisabled }.associateBy { it.id }
-    val unchanged = enabled.filter { (id, phone) -> shownBefore[id]?.hasAssignmentOf(phone) == true }
-    val accountCodeIds = codes.map { it.id }.toSet()
+    val unchanged = enabled.filter { (id, phone) -> shownBefore[id]?.let { it.codeIds == phone.codeIds } == true }
+    val accountCodeIds = codes.mapNotNull { it.serverId }.toSet()
     val keepsDialog = when (dialog) {
         PhoneDialog.None -> true
         is PhoneDialog.Codes -> dialog.phoneId in unchanged
@@ -224,7 +221,7 @@ private fun PhonesUiState.withRead(read: List<Phone>, codes: List<Code>): Phones
         is PhoneDialog.RevealPin -> dialog.phone.id in enabled
     }
     val kept = drafts.filterKeys { it in unchanged }.mapValues { (id, draft) ->
-        draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds || it in unchanged.getValue(id).codesNotOnThisPhone })
+        draft.copy(codeIds = draft.codeIds.filter { it in accountCodeIds || it in unchanged.getValue(id).codeIds.orEmpty() })
     }
     return copy(
         phones = read,

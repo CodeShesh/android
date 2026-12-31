@@ -106,7 +106,7 @@ class PhonesScreenTest {
     }
 
     private fun code(id: String, label: String, account: String) = Code(
-        id = id,
+        id = "local-$id",
         label = label,
         account = account,
         logo = null,
@@ -119,6 +119,7 @@ class PhonesScreenTest {
         sharedBy = null,
         onAccount = true,
         syncErrorCode = null,
+        serverId = id,
     )
 
     private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
@@ -224,7 +225,7 @@ class PhonesScreenTest {
 
     @Test
     fun aCodeThatIsNotOnThisPhoneKeepsItsPlaceInTheNumbersAndIsNotShown() {
-        val mixed = phone.copy(codeIds = listOf(DANA, ELSEWHERE, NAMED_ONLY), codesNotOnThisPhone = listOf(ELSEWHERE))
+        val mixed = phone.copy(codeIds = listOf(DANA, ELSEWHERE, NAMED_ONLY))
         show(PhonesUiState(phones = listOf(mixed), accountCodes = mailCodes))
         assertEquals("1", textsInTheChipOf(DANA_ACCOUNT).first())
         assertEquals("3", textsInTheChipOf(HARBOR).first())
@@ -405,7 +406,7 @@ class PhonesScreenTest {
     fun codesThatAreNotOnThisPhoneAreCountedInsteadOfSayingThereAreNone() {
         val elsewhere = listOf("code-elsewhere-1", "code-elsewhere-2")
         val note = context.resources.getQuantityString(R.plurals.phones_codes_not_here, elsewhere.size, elsewhere.size)
-        show(PhonesUiState(phones = listOf(phone.copy(codeIds = elsewhere, codesNotOnThisPhone = elsewhere)), accountCodes = mailCodes))
+        show(PhonesUiState(phones = listOf(phone.copy(codeIds = elsewhere)), accountCodes = mailCodes))
         compose.onAllNodesWithText(note).assertCountEquals(1)
         compose.onAllNodesWithText(text(R.string.phones_no_codes_associated)).assertCountEquals(0)
         compose.onAllNodes(button(R.string.phones_edit_codes)).assertCountEquals(1)
