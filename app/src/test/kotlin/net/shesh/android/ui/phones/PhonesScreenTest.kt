@@ -192,9 +192,9 @@ class PhonesScreenTest {
         val codes = (1..MANY_CODES).map { number -> code("code-$number", "Service $number", "person$number@example.com") }
         show(
             PhonesUiState(
-                phones = listOf(phone.copy(codeIds = codes.map { it.id })),
+                phones = listOf(phone.copy(codeIds = codes.mapNotNull { it.serverId })),
                 accountCodes = codes,
-                drafts = mapOf(PHONE_ID to PhoneCodesDraft(all = false, codeIds = codes.drop(1).map { it.id })),
+                drafts = mapOf(PHONE_ID to PhoneCodesDraft(all = false, codeIds = codes.drop(1).mapNotNull { it.serverId })),
             ),
             actions.copy(onSaveCodes = saved::add),
         )
@@ -438,7 +438,7 @@ class PhonesScreenTest {
                 code("code-$number", "Service $number", "person$number@example.com")
             }
         }
-        val crowded = PhonesUiState(phones = listOf(phone.copy(codeIds = codes.map { it.id })), accountCodes = codes)
+        val crowded = PhonesUiState(phones = listOf(phone.copy(codeIds = codes.mapNotNull { it.serverId })), accountCodes = codes)
         var width by mutableStateOf(CHIP_WIDTHS.first())
         var fontScale by mutableFloatStateOf(1f)
         compose.setContent {
