@@ -406,7 +406,7 @@ class FakeCore(
             BulkAction.CLEAR_FOLDERS -> codes.replaceAll { if (it.id in ids) it.copy(folderIds = emptyList()) else it }
             BulkAction.ASSIGN_PHONE, BulkAction.UNASSIGN_PHONE -> {
                 val phoneId = targetId ?: throw CoreException("not_found")
-                val eligible = codes.filter { it.id in ids && it.onAccount }.map { it.id }
+                val eligible = ids.filter { id -> codes.any { it.id == id && it.onAccount } }
                 if (action == BulkAction.ASSIGN_PHONE) assign(phoneId, eligible, emptyList()) else assign(phoneId, emptyList(), eligible)
             }
         }
@@ -719,7 +719,7 @@ class FakeCore(
 
     private fun serverIdOf(code: Code): String = SERVER_ID_PREFIX + code.id
 
-    private fun serverIdsOf(ids: List<String>): List<String> = codes.filter { it.id in ids }.map(::serverIdOf)
+    private fun serverIdsOf(ids: List<String>): List<String> = ids.map { id -> serverIdOf(codes.first { it.id == id }) }
 
     override suspend fun setPhonePin(phoneId: String, pin: String, accountPassword: String) {
         work()

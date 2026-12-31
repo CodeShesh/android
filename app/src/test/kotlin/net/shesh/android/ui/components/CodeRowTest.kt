@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -196,14 +197,16 @@ class CodeRowTest {
                 number = shown
                 compose.waitForIdle()
                 val case = "$shown at font scale $scale"
-                val place = compose.onNodeWithText(shown.toString(), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val numberText = compose.onNodeWithText(shown.toString(), useUnmergedTree = true).fetchSemanticsNode()
+                val place = numberText.boundsInRoot
+                val logo = requireNotNull(numberText.layoutInfo.parentInfo?.parentInfo).coordinates.boundsInRoot()
                 val name = boundsOfText(SHORT)
                 val rowPlace = row(SHORT).fetchSemanticsNode().boundsInRoot
                 val toTheName = if (direction == LayoutDirection.Ltr) name.left - place.right else place.left - name.right
                 val fromTheEdge = if (direction == LayoutDirection.Ltr) place.left - rowPlace.left else rowPlace.right - place.right
                 assertTrue("$case: beside the name", toTheName > 0)
                 assertTrue("$case: inside the row", fromTheEdge > 0 && place.top >= rowPlace.top)
-                assertTrue("$case: over the logo", fromTheEdge < with(compose.density) { LOGO_END.toPx() })
+                assertTrue("$case: over the logo", fromTheEdge < with(compose.density) { LOGO_END.toPx() } && place.overlaps(logo))
                 assertFalse("$case: cut", isCut(shown.toString()))
             }
         }
